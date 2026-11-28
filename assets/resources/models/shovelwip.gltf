@@ -1,0 +1,21 @@
+{
+  "asset": { "version": "2.0" },
+  "scene": 0,
+  "scenes": [{ "nodes": [0,1,2] }],
+  "nodes": [{"mesh":0},{"mesh":1},{"mesh":2}],
+  "meshes": [{"primitives":[{"attributes":{"POSITION":0,"TEXCOORD_0":1},"indices":2,"material":0}]},{"primitives":[{"attributes":{"POSITION":3,"TEXCOORD_0":4},"indices":5,"material":0}]},{"primitives":[{"attributes":{"POSITION":6,"TEXCOORD_0":7},"indices":8,"material":0}]}],
+  "materials": [{
+    "name" : "shovelwip",
+    "pbrMetallicRoughness": {
+      "baseColorTexture": { "index": 0 },
+      "metallicFactor": 0.0,
+      "roughnessFactor": 1.0
+    }
+  }],
+  "samplers": [{ "magFilter": 9728, "minFilter": 9728 }],
+  "textures": [{ "source": 0, "sampler": 0 }],
+  "images": [{ "uri": "shovelwip.png" }],
+  "accessors": [{"bufferView":0,"byteOffset":0,"componentType":5126,"count":36,"type":"VEC3","min":[-0.25,-0.25,-2],"max":[0.25,0,1]},{"bufferView":1,"byteOffset":0,"componentType":5126,"count":36,"type":"VEC2"},{"bufferView":2,"byteOffset":0,"componentType":5123,"count":36,"type":"SCALAR"},{"bufferView":3,"byteOffset":0,"componentType":5126,"count":48,"type":"VEC3","min":[-1,-0.25,1],"max":[1,0,3.25]},{"bufferView":4,"byteOffset":0,"componentType":5126,"count":48,"type":"VEC2"},{"bufferView":5,"byteOffset":0,"componentType":5123,"count":48,"type":"SCALAR"},{"bufferView":6,"byteOffset":0,"componentType":5126,"count":36,"type":"VEC3","min":[-0.75,-0.25,-2.5],"max":[0.75,0,-2]},{"bufferView":7,"byteOffset":0,"componentType":5126,"count":36,"type":"VEC2"},{"bufferView":8,"byteOffset":0,"componentType":5123,"count":36,"type":"SCALAR"}],
+  "bufferViews": [{"buffer":0,"byteOffset":0,"byteLength":432,"target":34962},{"buffer":0,"byteOffset":432,"byteLength":288,"target":34962},{"buffer":0,"byteOffset":720,"byteLength":72,"target":34963},{"buffer":0,"byteOffset":792,"byteLength":576,"target":34962},{"buffer":0,"byteOffset":1368,"byteLength":384,"target":34962},{"buffer":0,"byteOffset":1752,"byteLength":96,"target":34963},{"buffer":0,"byteOffset":1848,"byteLength":432,"target":34962},{"buffer":0,"byteOffset":2280,"byteLength":288,"target":34962},{"buffer":0,"byteOffset":2568,"byteLength":72,"target":34963}],
+  "buffers": [{ "uri": "shovelwip.bin", "byteLength": 2640 }]
+}
