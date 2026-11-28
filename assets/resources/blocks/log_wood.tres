@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://d8dthrog4ana"]
 
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_eq3n6"]
+[ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="2_a65ky"]
 [ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="2_bshw7"]
 [ext_resource type="AudioStream" uid="uid://irgygfsu4bru" path="res://assets/audio/sfx/thumph.wav" id="3_bshw7"]
 
@@ -14,6 +15,10 @@ WEST = Vector2(2, 2)
 EAST = Vector2(2, 2)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
+[sub_resource type="Resource" id="Resource_1algy"]
+script = ExtResource("2_a65ky")
+metadata/_custom_type_script = "uid://cfhgmupo5dng0"
+
 [resource]
 script = ExtResource("2_bshw7")
 id = &"log_wood"
@@ -22,4 +27,5 @@ recycle = Dictionary[StringName, int]({
 &"herba": 4
 })
 step_sound = ExtResource("3_bshw7")
+flammable = SubResource("Resource_1algy")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

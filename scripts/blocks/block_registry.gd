@@ -8,6 +8,8 @@ var _idx_by_id: Dictionary = {} # StringName -> int
 var solid_table := PackedByteArray() # solid_table[idx] = 1 if solid
 var hook_table := PackedByteArray()  # hook_table[idx] = 1 if the block has components to run
 var _scene_roots: Array[Node] = [] # templates stay alive; components live in them
+var _flammable: Array[FlammableData] = [] # idx -> FlammableData, or null
+
 
 func _ready() -> void:
 	var files := DirAccess.get_files_at(BLOCK_DIR)
@@ -48,10 +50,12 @@ func register(block: Block, fname: String = "") -> void:
 func _build_solid_table() -> void:
 	solid_table.resize(_blocks.size())
 	hook_table.resize(_blocks.size())
+	_flammable.resize(_blocks.size())
 	for i in _blocks.size():
 		var b := _blocks[i]
 		solid_table[i] = 1 if b.solid else 0
 		hook_table[i] = 1 if (b is SceneBlock and not b.components.is_empty()) else 0
+		_flammable[i] = b.flammable
 
 
 func get_by_id(id: StringName) -> Block:
@@ -68,6 +72,8 @@ func get_idx_of_block(block: Block) -> int: return _blocks.find(block)
 func id_exists(id: StringName) -> bool: return _idx_by_id.has(id)
 
 func block_exists(block: Block) -> bool: return _blocks.has(block)
+
+func get_flammable(idx: int) -> FlammableData: return _flammable[idx]
 
 func _exit_tree() -> void:
 	for r in _scene_roots: r.free()

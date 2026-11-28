@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FlammableData" format=3 uid="uid://u4audw772k14"]
+
+[ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="1_2nar6"]
+
+[resource]
+script = ExtResource("1_2nar6")
+burn_time = 10.0
+catch_rate = 0.3
+metadata/_custom_type_script = "uid://cfhgmupo5dng0"

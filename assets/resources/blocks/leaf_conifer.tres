@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_yyu6e"]
 [ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="2_mtxmi"]
+[ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="2_rxoxu"]
 [ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/ssssh.wav" id="3_mtxmi"]
 
 [sub_resource type="Resource" id="Resource_mje64"]
@@ -22,4 +23,5 @@ recycle = Dictionary[StringName, int]({
 &"herba": 1
 })
 step_sound = ExtResource("3_mtxmi")
+flammable = ExtResource("2_rxoxu")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

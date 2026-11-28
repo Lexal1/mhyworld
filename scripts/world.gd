@@ -18,8 +18,12 @@ var _spawn_chunks: Array[Vector3i] = [] # must be ready before the player is rel
 var _chunk_map := {}  # wrapped chunk position -> Chunk
 var _map_mutex := Mutex.new()
 var _entities: Node3D # parent for every spawned entity
+var fire: FireSystem
 
 func _ready() -> void:
+	fire = FireSystem.new()
+	fire.world = self
+	add_child(fire)
 	_entities = Node3D.new()
 	_entities.name = "Entities"
 	add_child(_entities)
@@ -228,6 +232,7 @@ func _on_player_place_block(pos: Vector3, block_idx: int) -> void:
 	chunk.blocks[i] = block_idx
 	chunk.blocksMutex.unlock()
 
+	fire.block_changed(chunk, i)
 	chunk.request_remesh()
 	_remesh_border_neighbors(chunk, local)
 	if is_breaking:

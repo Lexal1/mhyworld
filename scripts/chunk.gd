@@ -39,6 +39,7 @@ var st := SurfaceTool.new()
 var mesh_instance: MeshInstance3D = null
 var block_tags: Dictionary[Vector3, Variant] = {} # LightBlock stores its light here
 var _face_count := 0
+var generation := 0 ## Bumped each time new terrain is generated into this chunk.
 
 var _chunk_position := Vector3i.ZERO
 var chunk_position := Vector3i.ZERO:
@@ -120,6 +121,7 @@ func _generate() -> void:
 
 	generated_at = _chunk_position
 	blocks = new_blocks
+	generation += 1
 	blocksMutex.unlock()
 	hasChunkGenerated = true
 

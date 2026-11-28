@@ -19,7 +19,10 @@ func _ready() -> void:
 		"hurt", "Damage the entity you're looking at.")
 	LimboConsole.register_command(func(id: String, n: int): $Player.inventory.add(StringName(id), n),
 		"give", "Add an item to your inventory.")
-
+	LimboConsole.register_command(func(): _ignite_target(),
+		"ignite", "Set the block you're looking at on fire.")
+	LimboConsole.register_command(func(radius: float): $World.fire.extinguish_in_radius($Player.global_position, radius),
+		"extinguish", "Put out fires within <radius> blocks of you.")
 
 func _spawn_entity(scene_name: String) -> void:
 	var path := "res://scenes/entities/%s.tscn" % scene_name
@@ -44,6 +47,11 @@ func _on_player_die() -> void:
 	die.play()
 	await die.finished
 	get_tree().quit()
+
+
+func _ignite_target() -> void:
+	var outline: MeshInstance3D = $Player/BlockOutline
+	if outline.visible: $World.fire.ignite_at(outline.global_position)
 
 
 func _notification(what: int) -> void:

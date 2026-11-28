@@ -4,6 +4,7 @@
 [ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/tiss.wav" id="2_1huy1"]
 [ext_resource type="Script" uid="uid://7qf1mkj2bcm8" path="res://scripts/components/blocks/sprite_component.gd" id="2_j2iae"]
 [ext_resource type="Texture2D" uid="uid://dooex1b22t0kv" path="res://assets/textures/mhycraftblocks.png" id="3_1huy1"]
+[ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="3_3sr1r"]
 
 [node name="YellowFlower" type="Node" unique_id=1920317047]
 script = ExtResource("1_4u57k")
@@ -15,6 +16,7 @@ recycle = Dictionary[StringName, int]({
 &"herba": 1
 })
 step_sound = ExtResource("2_1huy1")
+flammable = ExtResource("3_3sr1r")
 metadata/_custom_type_script = "uid://b5nqgefcth643"
 
 [node name="SpriteComponent" type="Node" parent="." unique_id=1151681988]
