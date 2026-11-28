@@ -29,6 +29,7 @@ text = "paused!!! yoy"
 label_settings = SubResource("LabelSettings_imw0r")
 
 [node name="CRT" parent="." unique_id=731269213 instance=ExtResource("4_5d2l8")]
+layer = 99
 
 [node name="MenuOptions" type="VBoxContainer" parent="." unique_id=1199291724]
 layout_mode = 1
