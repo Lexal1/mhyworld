@@ -45,7 +45,7 @@ func place_on_surface(dx: int, dz: int, block_idx: int) -> void:
 	var lx := gx - _chunk_origin.x
 	var lz := gz - _chunk_origin.z
 	if lx < 0 or lx >= cs.x or lz < 0 or lz >= cs.z: return # cheap reject before sampling noise
-	var y := terrain.sample_column(gx, gz).x + 1
+	var y := terrain.surface_height(gx, gz) + 1
 	place(Vector3i(dx, y - origin.y, dz), block_idx)
 
 

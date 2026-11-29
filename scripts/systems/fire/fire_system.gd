@@ -11,6 +11,9 @@ const NEIGHBORS: Array[Vector3i] = [
 const HALF := Vector3(0.5, 0.5, 0.5)
 const UP_BIAS := 2.5   ## Catch chance multiplier for the block above a burning one.
 const DOWN_BIAS := 0.3 ## ...and for the block below. Sideways stays 1.0.
+const RAIN_EXTINGUISH_RATE := 0.9 ## Chance per second that rain puts out an exposed burning block.
+const RAIN_SHELTER_RANGE := 24    ## Blocks above to check for a roof.
+const WIND_BIAS := 1.5 ## Full wind: downwind catches 2.5x as fast, upwind almost never.
 
 var world: Node # world.gd
 
@@ -20,7 +23,9 @@ var _flame_mesh: QuadMesh
 var _flame_gradient: Gradient
 var _flame_shrink: Curve
 var _overlay_mesh: BoxMesh
+var weather: Weather
 
+var _raining := false
 
 class BurnState extends RefCounted:
 	var burning := true
@@ -35,6 +40,7 @@ class ChunkFire extends RefCounted:
 
 
 func _ready() -> void:
+	weather = get_tree().get_first_node_in_group("weather") as Weather
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
@@ -125,6 +131,10 @@ func _update_chunk(chunk: Chunk, cf: ChunkFire, dt: float) -> void:
 			continue
 		var s: BurnState = cf.states[i]
 		if s.burning:
+			if _raining and randf() < RAIN_EXTINGUISH_RATE * dt and _exposed_to_sky(chunk, i):
+				s.burning = false # recovers like extinguish_in_radius()
+				_stop_flames(s)
+				continue
 			s.amount = minf(s.amount + dt / fl.burn_time, 1.0)
 			if s.amount >= 1.0 and _burn_out(chunk, cf, i, fl): continue
 			_spread(chunk, _local_of(i), dt)
@@ -150,7 +160,11 @@ func _spread(chunk: Chunk, local: Vector3i, dt: float) -> void:
 		var fl := BlockRegistry.get_flammable(idx)
 		if fl == null: continue
 		var bias := UP_BIAS if dir.y > 0 else (DOWN_BIAS if dir.y < 0 else 1.0)
+		if dir.y == 0 and weather != null:
+			var push := Vector2(dir.x, dir.z).dot(weather.wind_normalized())
+			bias *= maxf(1.0 + push * WIND_BIAS, 0.1)
 		if randf() >= fl.catch_rate * bias * dt: continue
+
 		_ignite(c, i)
 
 
@@ -297,3 +311,12 @@ func _refresh_overlay(chunk: Chunk, cf: ChunkFire) -> void:
 		k += 1
 
 #endregion
+
+## True if nothing solid is above the block, so rain can reach it.
+func _exposed_to_sky(chunk: Chunk, i: int) -> bool:
+	var p := chunk.global_position + Vector3(_local_of(i)) + HALF
+	for k in range(1, RAIN_SHELTER_RANGE + 1):
+		var b: Block = world.get_block_at(p + Vector3.UP * k)
+		if b == null: return false # chunk busy, try again next tick
+		if b.solid: return false
+	return true

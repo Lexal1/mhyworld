@@ -3,12 +3,15 @@ class_name TerrainGenerator extends RefCounted
 
 const BIOME_DIR := "res://assets/resources/biomes/"
 const SEAM := 128
-const CLIMATE_GAIN := 1.6      ## Raw noise rarely nears +-1; this spreads biomes out.
-const BLEND_SHARPNESS := 12.0   ## Higher = sharper biome borders.
-const CAVE_THRESHOLD := 0.4    ## Lower = more caves.
-const CAVE_SURFACE_BONUS := 0.35  ## Extra threshold at the surface. Higher = fewer surface caves.
-const CAVE_SURFACE_FADE := 12.0   ## Blocks of depth over which the bonus fades to 0.
-const LAT_WEIGHT := 0.7 ## 0 = noise only, 1 = perfect latitude stripes.
+const CLIMATE_GAIN := 1.6        ## Raw noise rarely nears +-1; this spreads biomes out.
+const BLEND_SHARPNESS := 12.0    ## Higher = sharper biome borders.
+const CAVE_THRESHOLD := 0.4      ## Lower = more caves.
+const CAVE_SURFACE_BONUS := 0.35 ## Extra threshold at the surface. Higher = fewer surface caves.
+const CAVE_SURFACE_FADE := 12.0  ## Blocks of depth over which the bonus fades to 0.
+const LAT_WEIGHT := 0.7          ## 0 = noise only, 1 = perfect latitude stripes.
+const VARIATION_FRACTION := 0.01 ## How far (as a fraction of world height) terrain can stray above/below the biome height. Higher = wilder.
+const Y_STRETCH := 0.9           ## Under 1 stretches the noise vertically, giving taller cliffs.
+const SELECTOR_GAIN := 2.0       ## Higher = sharper switch between the calm and wild noise.
 
 static var _cache := {} # seed -> TerrainGenerator
 
@@ -21,6 +24,9 @@ var shape := FastNoiseLite.new()
 var temperature := FastNoiseLite.new()
 var humidity := FastNoiseLite.new()
 var caves := FastNoiseLite.new()
+var low := FastNoiseLite.new()
+var high := FastNoiseLite.new()
+var selector := FastNoiseLite.new()
 
 var biomes: Array[Biome] = []
 var features: FeaturePlacer
@@ -41,6 +47,15 @@ func _init(world_seed: int) -> void:
 	caves.seed = world_seed + 3
 	caves.frequency = 0.04
 	caves.fractal_octaves = 2
+	low.seed = world_seed + 4
+	low.frequency = 0.02
+	low.fractal_octaves = 4
+	high.seed = world_seed + 5
+	high.frequency = 0.02
+	high.fractal_octaves = 4
+	selector.seed = world_seed + 6
+	selector.frequency = 0.008
+	selector.fractal_octaves = 3
 
 	air_idx = BlockRegistry.get_idx_of(&"air")
 	stone_idx = BlockRegistry.get_idx_of(&"stone")
@@ -90,7 +105,7 @@ func _wrap2(noise: FastNoiseLite, gx: int, gz: int) -> float:
 	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
 
 
-func _wrap3(noise: FastNoiseLite, gx: int, gy: int, gz: int) -> float:
+func _wrap3(noise: FastNoiseLite, gx: int, gy: float, gz: int) -> float:
 	var n := Global.world_size
 	var x := posmod(gx, n)
 	var z := posmod(gz, n)
@@ -145,15 +160,52 @@ func sample_column(gx: int, gz: int) -> Vector2i:
 
 ## `column` is the result of sample_column(gx, gz), passed in so a whole column only samples it once.
 func block_at(gx: int, gy: int, gz: int, column: Vector2i) -> int:
-	var height := column.x
-	if gy > height: return air_idx
+	var height := column.x # now just the biome's target level, not the real surface
+	if not _solid(gx, gy, gz, height): return air_idx
 	var depth := height - gy
 	var threshold := CAVE_THRESHOLD + CAVE_SURFACE_BONUS * (1.0 - smoothstep(0.0, CAVE_SURFACE_FADE, depth))
 	if _wrap3(caves, gx, gy, gz) > threshold: return air_idx
-	if gy == height: return _surface_idx[column.y]
-	if gy >= height - biomes[column.y].filler_depth: return _filler_idx[column.y]
+
+	var filler := biomes[column.y].filler_depth
+	var k := _air_above(gx, gy, gz, height, filler + 1)
+	if k == 1: return _surface_idx[column.y]
+	if k > 0: return _filler_idx[column.y]
 	return stone_idx
 
 
 func is_solid(gx: int, gy: int, gz: int) -> bool:
 	return block_at(gx, gy, gz, sample_column(gx, gz)) != air_idx
+
+func _variation() -> float:
+	return Global.world_height * VARIATION_FRACTION
+
+
+## Two noises, and a third one decides which to use where. That's what makes some areas calm and others chaotic.
+func _density(gx: int, gy: int, gz: int, height: int) -> float:
+	var y := gy * Y_STRETCH
+	var t := clampf(_wrap3(selector, gx, y, gz) * SELECTOR_GAIN + 0.5, 0.0, 1.0)
+	var n := lerpf(_wrap3(low, gx, y, gz), _wrap3(high, gx, y, gz), t)
+	return n - (gy - height) / _variation()
+
+
+func _solid(gx: int, gy: int, gz: int, height: int) -> bool:
+	var v := _variation()
+	if gy > height + v: return false # noise can't reach this high, skip it
+	if gy < height - v: return true
+	return _density(gx, gy, gz, height) > 0.0
+
+
+## How many blocks up the first air is (1 = air directly above). 0 if none within `limit`.
+func _air_above(gx: int, gy: int, gz: int, height: int, limit: int) -> int:
+	for k in range(1, limit + 1):
+		if not _solid(gx, gy + k, gz, height): return k
+	return 0
+
+
+## Real ground height (topmost non-air block). -1 if the column is empty.
+func surface_height(gx: int, gz: int) -> int:
+	var col := sample_column(gx, gz)
+	var top := mini(col.x + ceili(_variation()), Global.world_height - 1)
+	for y in range(top, -1, -1):
+		if block_at(gx, y, gz, col) != air_idx: return y
+	return -1

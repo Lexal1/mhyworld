@@ -71,8 +71,9 @@ func apply(blocks: PackedInt32Array, chunk_origin: Vector3i) -> void:
 
 				var oy: int
 				if f.anchor == TerrainFeature.Anchor.SURFACE:
-					if _terrain.block_at(gx, col.x, gz, col) == _terrain.air_idx: continue # cave mouth
-					oy = col.x + 1
+					var sy := _terrain.surface_height(gx, gz)
+					if sy < 0: continue
+					oy = sy + 1
 				else:
 					oy = col.x - rng.randi_range(f.min_depth, f.max_depth)
 

@@ -177,7 +177,7 @@ func _place_player_at_spawn() -> void:
 	var gz := floori(player.position.z)
 
 	# Noise height ignores caves, so walk down to the first block that is really solid.
-	var ground := terrain.sample_column(gx, gz).x
+	var ground := maxi(terrain.surface_height(gx, gz), 0)
 	while ground > 0 and not terrain.is_solid(gx, ground, gz):
 		ground -= 1
 
