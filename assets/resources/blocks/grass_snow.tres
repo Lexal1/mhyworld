@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Block" format=3 uid="uid://du5rokwbyce6"]
+
+[ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_f606k"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_qywya"]
+[ext_resource type="AudioStream" uid="uid://irgygfsu4bru" path="res://assets/audio/sfx/block_heavy.wav" id="3_ratvx"]
+
+[sub_resource type="Resource" id="Resource_lu1wa"]
+script = ExtResource("1_qywya")
+TOP = Vector2(5, 3)
+BOTTOM = Vector2(2, 0)
+NORTH = Vector2(5, 4)
+SOUTH = Vector2(5, 4)
+WEST = Vector2(5, 4)
+EAST = Vector2(5, 4)
+metadata/_custom_type_script = "uid://c2j5n5wf30urt"
+
+[resource]
+script = ExtResource("1_f606k")
+id = &"grass_snow"
+atlas_position = SubResource("Resource_lu1wa")
+step_sound = ExtResource("3_ratvx")
+metadata/_custom_type_script = "uid://bvocj4r036lxu"

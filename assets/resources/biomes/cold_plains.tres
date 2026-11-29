@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Biome" format=3 uid="uid://bo05kedgd4g8j"]
+
+[ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/terrain/biome.gd" id="1_s830s"]
+
+[resource]
+script = ExtResource("1_s830s")
+id = &"cold_plains"
+temperature = -0.5
+humidity = 0.25
+amplitude = 0.06
+surface_block = &"grass_snow"
+metadata/_custom_type_script = "uid://cd1lv5412sviq"
