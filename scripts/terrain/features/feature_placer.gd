@@ -2,7 +2,7 @@
 class_name FeaturePlacer extends RefCounted
 ## Stamps every TerrainFeature into a chunk. Read-only after _init, so worker threads can share it.
 
-const FEATURE_DIR := "res://assets/resources/features/"
+const FEATURE_DIR := "res://assets/resources/biomes/features/"
 
 var _terrain: TerrainGenerator
 var _seed: int

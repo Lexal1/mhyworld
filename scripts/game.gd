@@ -2,11 +2,8 @@ extends Node3D
 
 @onready var die: AudioStreamPlayer = $die
 @onready var sky: WorldEnvironment = $World/Environment/Sky
-@onready var pause_menu: Control = $PauseMenu
 
 func _ready() -> void:
-	Global.on_pause.connect(pause_menu.show)
-	Global.on_resume.connect(pause_menu.hide)
 	LimboConsole.register_command(func(): $Player.toggle_noclip(),
 		"noclip", "Toggle noclip.")
 	LimboConsole.register_command(func(): _on_player_die(),

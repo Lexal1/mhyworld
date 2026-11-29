@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SpireFeature" format=3 uid="uid://yvxrqaxssys5"]
+
+[ext_resource type="Script" uid="uid://d1ykjrsknhrf0" path="res://scripts/terrain/features/spire_feature.gd" id="1_w0el6"]
+
+[resource]
+script = ExtResource("1_w0el6")
+id = &"spire_obsidian"
+biomes = Array[StringName]([&"blacklands", &"plains"])
+metadata/_custom_type_script = "uid://d1ykjrsknhrf0"

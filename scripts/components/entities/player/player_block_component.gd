@@ -3,9 +3,9 @@ class_name PlayerBlockComponent extends PlayerComponent
 ## Edits go out through the Player's break_block / place_block signals.
 
 const OUTLINE_IDLE := Color(1, 0.459, 0.055, 0.17) # the colour set in player.tscn
-const BREAK_SFX := preload("res://assets/audio/sfx/break.wav")
-const PLACE_SFX := preload("res://assets/audio/sfx/place.wav")
-const PICKUP_SFX := preload("res://assets/audio/sfx/poip.wav")
+const BREAK_SFX := preload("uid://bfo1tlcvugcfg")
+const PLACE_SFX := preload("uid://dp41vjlbt4jvs")
+const PICKUP_SFX := preload("uid://cjix1fey5nmg1")
 const MAX_RAY_STEPS := 64
 const MINE_SFX_INTERVAL := 0.25 ## Seconds between hit sounds while mining.
 

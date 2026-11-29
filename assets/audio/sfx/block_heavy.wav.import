@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://irgygfsu4bru"
-path="res://.godot/imported/thumph.wav-f05a19e2a15d2edefed1301d4ccb934c.sample"
+path="res://.godot/imported/block_heavy.wav-85659b49b9880255f8f021291a0631a3.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/thumph.wav"
-dest_files=["res://.godot/imported/thumph.wav-f05a19e2a15d2edefed1301d4ccb934c.sample"]
+source_file="res://assets/audio/sfx/block_heavy.wav"
+dest_files=["res://.godot/imported/block_heavy.wav-85659b49b9880255f8f021291a0631a3.sample"]
 
 [params]
 

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_6nwfi"]
 [ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_uhbup"]
 [ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="2_3v1tp"]
-[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/ssssh.wav" id="3_vd1i5"]
+[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="4_3v1tp"]
 
 [sub_resource type="Resource" id="Resource_6nwfi"]
 script = ExtResource("1_6nwfi")
@@ -31,6 +31,6 @@ recycle = Dictionary[StringName, int]({
 &"perditio": 2,
 &"terra": 5
 })
-step_sound = ExtResource("3_vd1i5")
+step_sound = ExtResource("4_3v1tp")
 flammable = SubResource("Resource_6ts04")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

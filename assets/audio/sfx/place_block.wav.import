@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://dp41vjlbt4jvs"
-path="res://.godot/imported/place.wav-a10188ae742fbf402cf915ec19b36e7a.sample"
+path="res://.godot/imported/place_block.wav-68e83b6b56c179c363e05a0b93c1a991.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/place.wav"
-dest_files=["res://.godot/imported/place.wav-a10188ae742fbf402cf915ec19b36e7a.sample"]
+source_file="res://assets/audio/sfx/place_block.wav"
+dest_files=["res://.godot/imported/place_block.wav-68e83b6b56c179c363e05a0b93c1a991.sample"]
 
 [params]
 

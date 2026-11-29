@@ -54,6 +54,7 @@ debug_shape_custom_color = Color(1, 0, 1, 0.21568628)
 
 [node name="blok" type="AudioStreamPlayer3D" parent="Head/Camera/RayCast" unique_id=1385764948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.78793)
+bus = &"SFX"
 
 [node name="HealthComponent" type="Node" parent="." unique_id=788843434]
 script = ExtResource("3_dnykm")

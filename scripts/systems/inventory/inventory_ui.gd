@@ -12,6 +12,8 @@ const COMP_TEX := preload("res://assets/textures/components.png")
 const COMP_PX := 32.0
 ## Order matches the sheet. "aer" is unused for now, but it still has to be listed so the later icons line up.
 const COMPONENT_ORDER: Array[StringName] = [&"ordo", &"terra", &"aer", &"herba", &"perditio", &"lux", &"metallum"]
+const MUSIC_BUS := &"Music"
+enum Start { CONTINUE, OPTIONS, DEBUG, SAVE, QUIT }
 
 # XP "Luna" palette
 const XP_DESKTOP := Color("3a6ea5")
@@ -66,7 +68,11 @@ var _prompt_cb := Callable()
 var _editor: ConfirmationDialog
 var _edit_text: TextEdit
 var _edit_file: InvFile
-
+var _start_btn: Button
+var _start_menu: PopupMenu
+var _info: Label
+var _options: AcceptDialog
+var _music_slider: HSlider
 
 func _ready() -> void:
 	z_index = 100 # the HUD is z 99; without this the crosshair draws over the inventory
@@ -103,7 +109,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _dialog_open() -> bool:
-	return _prompt.visible or _editor.visible or _menu.visible
+	return _prompt.visible or _editor.visible or _menu.visible or _start_menu.visible or _options.visible
 
 
 func _close() -> void:
@@ -220,11 +226,17 @@ func _build() -> void:
 	desktop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(desktop)
 
+	var outer := VBoxContainer.new()
+	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	outer.add_theme_constant_override("separation", 0)
+	add_child(outer)
+
 	var margin := MarginContainer.new()
+	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 6)
-	add_child(margin)
+	outer.add_child(margin)
 
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", _box(XP_FRAME, XP_FRAME, 3))
@@ -247,6 +259,7 @@ func _build() -> void:
 	body.add_child(_build_toolbar())
 	body.add_child(_build_main())
 	body.add_child(_build_status_bar())
+	outer.add_child(_build_taskbar())
 
 	_build_popups()
 
@@ -435,6 +448,7 @@ func _build_popups() -> void:
 	_editor.add_child(_edit_text)
 	_editor.confirmed.connect(func(): _inv.set_text(_edit_file, _edit_text.text))
 	add_child(_editor)
+	_build_start_menu()
 
 #endregion
 
@@ -931,6 +945,112 @@ class FolderView extends HFlowContainer:
 
 	func _drop_data(_at: Vector2, data: Variant) -> void:
 		dropped.emit(data["inv_file"])
+
+#endregion
+
+
+#region Start menu
+
+func _build_taskbar() -> Control:
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", _title_style())
+	var row := HBoxContainer.new()
+	bar.add_child(row)
+
+	_start_btn = Button.new()
+	_start_btn.text = "start"
+	_start_btn.focus_mode = Control.FOCUS_NONE
+	_start_btn.add_theme_stylebox_override("normal", _box(Color("3c9a3c"), Color("1f6b1f"), 1, 8, 12, 2))
+	_start_btn.add_theme_stylebox_override("hover", _box(Color("4fb84f"), Color("1f6b1f"), 1, 8, 12, 2))
+	_start_btn.add_theme_stylebox_override("pressed", _box(Color("2d7a2d"), Color("1f6b1f"), 1, 8, 12, 2))
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_start_btn.add_theme_color_override(c, Color.WHITE)
+	_start_btn.pressed.connect(_open_start_menu)
+	row.add_child(_start_btn)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+
+	_info = Label.new() # what the old pause menu label showed
+	_info.add_theme_color_override("font_color", Color.WHITE)
+	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(_info)
+	return bar
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_info.text = "seed:%s  xyz:%s" % [Global.world_seed, Vector3i(player.position)]
+
+
+func _build_start_menu() -> void:
+	_start_menu = PopupMenu.new()
+	_start_menu.add_item("Continue", Start.CONTINUE)
+	_start_menu.add_item("Options", Start.OPTIONS)
+	if OS.is_debug_build():
+		_start_menu.add_item("Debugging", Start.DEBUG)
+	_start_menu.add_item("Save", Start.SAVE)
+	_start_menu.set_item_disabled(_start_menu.get_item_index(Start.SAVE), true) # nothing to call yet
+	_start_menu.add_separator()
+	_start_menu.add_item("Quit", Start.QUIT)
+	_start_menu.id_pressed.connect(_on_start_item)
+	add_child(_start_menu)
+
+	_options = AcceptDialog.new()
+	_options.title = "Options"
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = "Music volume"
+	row.add_child(label)
+	_music_slider = HSlider.new()
+	_music_slider.max_value = 1.0
+	_music_slider.step = 0.01
+	_music_slider.custom_minimum_size.x = 160
+	_music_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_music_slider.value_changed.connect(_set_music_volume)
+	row.add_child(_music_slider)
+	_options.add_child(row)
+	add_child(_options)
+
+
+func _open_start_menu() -> void:
+	_start_menu.reset_size()
+	var p := Vector2i(_start_btn.global_position)
+	var h := int(_start_menu.get_contents_minimum_size().y)
+	_start_menu.popup(Rect2i(p.x, p.y - h, 0, 0)) # opens upwards, like XP
+
+
+func _on_start_item(id: int) -> void:
+	match id:
+		Start.CONTINUE: _close()
+		Start.OPTIONS:
+			var bus := AudioServer.get_bus_index(MUSIC_BUS)
+			if bus >= 0:
+				_music_slider.set_value_no_signal(db_to_linear(AudioServer.get_bus_volume_db(bus)))
+			_options.popup_centered(Vector2i(300, 100))
+		Start.DEBUG: LimboConsole.toggle_console()
+		Start.QUIT: _quit_to_title()
+
+
+func _set_music_volume(v: float) -> void:
+	var bus := AudioServer.get_bus_index(MUSIC_BUS)
+	if bus < 0: return
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(bus, v <= 0.0)
+
+
+## Moved over from pause_menu.gd.
+func _quit_to_title() -> void:
+	Global.gameIsQuitting = true
+	$"../World".process_mode = Node.PROCESS_MODE_DISABLED # stop queuing new chunk tasks
+	Global.Tasks.force_wait_for_tasks()
+	await get_tree().process_frame # let already-queued deferred calls run (they can add tasks)
+	Global.Tasks.force_wait_for_tasks()
+	Global.gameIsQuitting = false
+	Global.paused = false
+	Global.state = Global.GameState.TITLE
+	get_tree().change_scene_to_file("res://scenes/title_screen.tscn")
 
 #endregion
 

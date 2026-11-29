@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_mc638"]
 [ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="2_1ltw6"]
 [ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="2_nydyg"]
-[ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/tiss.wav" id="3_1ltw6"]
+[ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/block_light.wav" id="3_1ltw6"]
 
 [sub_resource type="Resource" id="Resource_mje64"]
 script = ExtResource("1_mc638")

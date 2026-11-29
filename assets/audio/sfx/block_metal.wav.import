@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://tk0c267qd2ex"
-path="res://.godot/imported/bonk.wav-6675d14913173c6f176ee0667c03b106.sample"
+path="res://.godot/imported/block_metal.wav-ea5208b77aa7de814b2f09d446f3d379.sample"
 
 [deps]
 
-source_file="res://assets/audio/sfx/bonk.wav"
-dest_files=["res://.godot/imported/bonk.wav-6675d14913173c6f176ee0667c03b106.sample"]
+source_file="res://assets/audio/sfx/block_metal.wav"
+dest_files=["res://.godot/imported/block_metal.wav-ea5208b77aa7de814b2f09d446f3d379.sample"]
 
 [params]
 

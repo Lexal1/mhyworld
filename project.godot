@@ -21,6 +21,10 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(1, 1, 1, 1)
 config/icon="uid://ds6bc2jkm0kfp"
 
+[audio]
+
+buses/default_bus_layout="uid://d3kb882age1ti"
+
 [autoload]
 
 Global="*res://scenes/global.tscn"
