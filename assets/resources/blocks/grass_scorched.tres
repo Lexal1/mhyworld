@@ -18,5 +18,9 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 script = ExtResource("1_ijkk1")
 id = &"grass_scorched"
 atlas_position = SubResource("Resource_ncih5")
+recycle = Dictionary[StringName, int]({
+&"permutatio": 2,
+&"terra": 5
+})
 step_sound = ExtResource("3_3qkbx")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

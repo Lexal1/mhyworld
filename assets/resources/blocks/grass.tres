@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_55gyr"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_t20kv"]
-[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="3_70rhc"]
+[ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="2_lpjro"]
+[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="4_h5y0j"]
 
 [sub_resource type="Resource" id="Resource_t20kv"]
 script = ExtResource("1_t20kv")
@@ -14,6 +15,13 @@ WEST = Vector2(1, 0)
 EAST = Vector2(1, 0)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
+[sub_resource type="Resource" id="Resource_rgt2t"]
+script = ExtResource("2_lpjro")
+burn_time = 7.5
+catch_rate = 0.2
+ash_block = &"grass_scorched"
+metadata/_custom_type_script = "uid://cfhgmupo5dng0"
+
 [resource]
 script = ExtResource("1_55gyr")
 id = &"grass"
@@ -22,5 +30,6 @@ recycle = Dictionary[StringName, int]({
 &"herba": 5,
 &"terra": 5
 })
-step_sound = ExtResource("3_70rhc")
+step_sound = ExtResource("4_h5y0j")
+flammable = SubResource("Resource_rgt2t")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

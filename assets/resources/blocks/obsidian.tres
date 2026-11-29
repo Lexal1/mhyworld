@@ -16,6 +16,7 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
 script = ExtResource("1_4r6ev")
+id = &"obsidian"
 atlas_position = SubResource("Resource_6sj4x")
 hardness = 2.0
 step_sound = ExtResource("3_anf74")

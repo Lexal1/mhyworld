@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_47847"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_sakq8"]
-[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="2_j6mrl"]
+[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="3_sakq8"]
 
 [sub_resource type="Resource" id="Resource_x3uqw"]
 script = ExtResource("1_sakq8")
@@ -18,5 +18,8 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 script = ExtResource("1_47847")
 id = &"ash"
 atlas_position = SubResource("Resource_x3uqw")
-step_sound = ExtResource("2_j6mrl")
+recycle = Dictionary[StringName, int]({
+&"permutatio": 1
+})
+step_sound = ExtResource("3_sakq8")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

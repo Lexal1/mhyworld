@@ -4,6 +4,12 @@
 
 [resource]
 script = ExtResource("1_w0el6")
+min_height = 24
+max_height = 48
+base_radius = 3
+lean = 0.9
 id = &"spire_obsidian"
-biomes = Array[StringName]([&"blacklands", &"plains"])
+biomes = Array[StringName]([&"blacklands"])
+cell_size = 16
+chance = 0.15
 metadata/_custom_type_script = "uid://d1ykjrsknhrf0"
