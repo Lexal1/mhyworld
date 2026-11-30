@@ -1,0 +1,442 @@
+[gd_scene format=3 uid="uid://icnvwdb1o10x"]
+
+[ext_resource type="Script" uid="uid://daojs7v7f6o1i" path="res://scripts/systems/inventory/inventory_ui.gd" id="1_ui"]
+[ext_resource type="PackedScene" uid="uid://bpau8glmpuajx" path="res://scenes/crt.tscn" id="2_crt"]
+[ext_resource type="Theme" path="res://assets/resources/theme_xp.tres" id="3_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/file_tile.tscn" id="4_tile"]
+[ext_resource type="PackedScene" path="res://scenes/ui/task_link.tscn" id="5_link"]
+[ext_resource type="PackedScene" path="res://scenes/ui/folder_view.tscn" id="6_view"]
+[ext_resource type="Texture2D" uid="uid://civayb3yvf1ph" path="res://assets/textures/gui.png" id="7_gui"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_title"]
+atlas = ExtResource("7_gui")
+region = Rect2(0, 144, 16, 16)
+
+[node name="Inventory" type="Control" unique_id=478197342]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_theme")
+script = ExtResource("1_ui")
+tile_scene = ExtResource("4_tile")
+task_link_scene = ExtResource("5_link")
+
+[node name="Desktop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.2275, 0.4314, 0.6471, 1)
+
+[node name="Outer" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+
+[node name="Margin" type="MarginContainer" parent="Outer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="Frame" type="PanelContainer" parent="Outer/Margin"]
+layout_mode = 2
+theme_type_variation = &"Frame"
+
+[node name="Content" type="VBoxContainer" parent="Outer/Margin/Frame"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleBar" type="PanelContainer" parent="Outer/Margin/Frame/Content"]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Outer/Margin/Frame/Content/TitleBar"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="Outer/Margin/Frame/Content/TitleBar/Row"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("AtlasTexture_title")
+texture_filter = 1
+expand_mode = 1
+
+[node name="Title" type="Label" parent="Outer/Margin/Frame/Content/TitleBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"WhiteLabel"
+
+[node name="Close" type="Button" parent="Outer/Margin/Frame/Content/TitleBar/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CloseButton"
+text = "X"
+
+[node name="BodyPanel" type="PanelContainer" parent="Outer/Margin/Frame/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"BodyPanel"
+
+[node name="Body" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="MenuBar" type="HBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="FileMenu" type="MenuButton" parent="Outer/Margin/Frame/Content/BodyPanel/Body/MenuBar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "File"
+
+[node name="EditMenu" type="MenuButton" parent="Outer/Margin/Frame/Content/BodyPanel/Body/MenuBar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Edit"
+
+[node name="Toolbar" type="HBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Back" type="Button" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Back"
+
+[node name="Forward" type="Button" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Forward"
+
+[node name="Up" type="Button" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "Up one level (drop items here to move them up)"
+text = "Up"
+
+[node name="Separator" type="VSeparator" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+layout_mode = 2
+
+[node name="AddressLabel" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+layout_mode = 2
+text = "Address"
+
+[node name="Address" type="LineEdit" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Go" type="Button" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Toolbar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Go"
+
+[node name="Main" type="HBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="SidePanel" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main"]
+custom_minimum_size = Vector2(176, 0)
+layout_mode = 2
+theme_type_variation = &"SidePanel"
+
+[node name="SideScroll" type="ScrollContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="Side" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="TasksGroup" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/TasksGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupHead"
+
+[node name="Label" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/TasksGroup/Head"]
+layout_mode = 2
+theme_type_variation = &"BlueLabel"
+text = "File and Folder Tasks"
+
+[node name="Panel" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/TasksGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupBody"
+
+[node name="TaskLinks" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/TasksGroup/Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="NewFolderLink" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/TasksGroup/Panel/TaskLinks" instance=ExtResource("5_link")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Make a new folder"
+
+[node name="NewTextLink" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/TasksGroup/Panel/TaskLinks" instance=ExtResource("5_link")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Make a new text file"
+
+[node name="PlacesGroup" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/PlacesGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupHead"
+
+[node name="Label" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/PlacesGroup/Head"]
+layout_mode = 2
+theme_type_variation = &"BlueLabel"
+text = "Other Places"
+
+[node name="Panel" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/PlacesGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupBody"
+
+[node name="PlaceLinks" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/PlacesGroup/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DriveLink" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/PlacesGroup/Panel/PlaceLinks" instance=ExtResource("5_link")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Drive (C:)"
+
+[node name="ParentLink" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/PlacesGroup/Panel/PlaceLinks" instance=ExtResource("5_link")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Parent folder"
+
+[node name="DetailsGroup" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DetailsGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupHead"
+
+[node name="Label" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DetailsGroup/Head"]
+layout_mode = 2
+theme_type_variation = &"BlueLabel"
+text = "Details"
+
+[node name="Panel" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DetailsGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupBody"
+
+[node name="DetailsBox" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DetailsGroup/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DetailName" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DetailsGroup/Panel/DetailsBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BlueLabel"
+autowrap_mode = 1
+
+[node name="DetailInfo" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DetailsGroup/Panel/DetailsBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 1
+
+[node name="DriveGroup" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Head" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DriveGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupHead"
+
+[node name="Label" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DriveGroup/Head"]
+layout_mode = 2
+theme_type_variation = &"BlueLabel"
+text = "Drive (C:)"
+
+[node name="Panel" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DriveGroup"]
+layout_mode = 2
+theme_type_variation = &"GroupBody"
+
+[node name="DriveBox" type="VBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DriveGroup/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DriveBar" type="ProgressBar" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DriveGroup/Panel/DriveBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+show_percentage = false
+
+[node name="DriveUsage" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/SidePanel/SideScroll/Side/DriveGroup/Panel/DriveBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 1
+
+[node name="ViewPanel" type="PanelContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ViewPanel"
+
+[node name="ViewScroll" type="ScrollContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/ViewPanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="View" parent="Outer/Margin/Frame/Content/BodyPanel/Body/Main/ViewPanel/ViewScroll" instance=ExtResource("6_view")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusBar" type="HBoxContainer" parent="Outer/Margin/Frame/Content/BodyPanel/Body"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="StatusCount" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/StatusBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"StatusLabel"
+clip_text = true
+
+[node name="StatusSel" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/StatusBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"StatusLabel"
+clip_text = true
+
+[node name="StatusFree" type="Label" parent="Outer/Margin/Frame/Content/BodyPanel/Body/StatusBar"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"StatusLabel"
+horizontal_alignment = 2
+clip_text = true
+
+[node name="Taskbar" type="PanelContainer" parent="Outer"]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="TaskRow" type="HBoxContainer" parent="Outer/Taskbar"]
+layout_mode = 2
+
+[node name="StartButton" type="Button" parent="Outer/Taskbar/TaskRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"StartButton"
+text = "start"
+
+[node name="Spacer" type="Control" parent="Outer/Taskbar/TaskRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Info" type="Label" parent="Outer/Taskbar/TaskRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"WhiteLabel"
+
+[node name="ContextMenu" type="PopupMenu" parent="."]
+unique_name_in_owner = true
+
+[node name="Prompt" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="PromptLine" type="LineEdit" parent="Prompt"]
+unique_name_in_owner = true
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 252.0
+offset_bottom = 51.0
+
+[node name="Editor" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+ok_button_text = "Save"
+cancel_button_text = "Close"
+visible = false
+
+[node name="EditText" type="TextEdit" parent="Editor"]
+unique_name_in_owner = true
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 252.0
+offset_bottom = 51.0
+
+[node name="StartMenu" type="PopupMenu" parent="."]
+unique_name_in_owner = true
+item_count = 6
+item_0/text = "Continue"
+item_0/id = 0
+item_1/text = "Options"
+item_1/id = 1
+item_2/text = "Debugging"
+item_2/id = 2
+item_3/text = "Save"
+item_3/id = 3
+item_3/disabled = true
+item_4/text = ""
+item_4/id = -1
+item_4/separator = true
+item_5/text = "Quit"
+item_5/id = 4
+
+[node name="Options" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Options"
+visible = false
+
+[node name="OptionsRow" type="HBoxContainer" parent="Options"]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 292.0
+offset_bottom = 51.0
+
+[node name="MusicLabel" type="Label" parent="Options/OptionsRow"]
+layout_mode = 2
+text = "Music volume"
+
+[node name="MusicSlider" type="HSlider" parent="Options/OptionsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.01
+
+[node name="CRT" parent="." unique_id=731269213 instance=ExtResource("2_crt")]

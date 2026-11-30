@@ -1,45 +1,14 @@
 class_name InventoryUI extends Control
-## A Windows XP-style desktop over the player's Inventory.
-## This is the shell: desktop, icons, taskbar, start menu, and managing the OSWindows.
-## Window contents live in ExplorerView (folders) and in small builders here (notepad, options, prompts).
-## Everything is built in code, so inventory.tscn doesn't change.
+## Windows XP style Explorer window over the player's Inventory.
+## Layout: scenes/inventory.tscn. Look: assets/resources/theme_xp.tres.
+## This script only fills the window with data and reacts to clicks.
 
-const GUI_TEX := preload("res://assets/textures/gui.png")
-const BLOCK_TEX := preload("res://assets/textures/mhycraftblocks.png")
-const FONT := preload("res://assets/resources/consola.ttf")
-const ICON_PX := 16.0     ## Size of one icon in gui.png. Adjust if yours differ.
-const ICON_ROW_Y := 144.0  ## Where the icon row starts (bottom half of the sheet).
-const ICON_SCALE := 2.0
-const COMP_TEX := preload("res://assets/textures/components.png")
-const COMP_PX := 32.0
-## Order matches the sheet. "aer" is unused for now, but it still has to be listed so the later icons line up.
-const COMPONENT_ORDER: Array[StringName] = [&"ordo", &"terra", &"aer", &"herba", &"perditio", &"lux", &"metallum"]
 const MUSIC_BUS := &"Music"
 enum Start { CONTINUE, OPTIONS, DEBUG, SAVE, QUIT }
-
-const EXPLORER_SIZE := Vector2(520, 340)
-const FIRST_WINDOW_POS := Vector2(100, 12) ## Leaves the desktop icon column free.
-const CASCADE := Vector2(28, 28)           ## Each new window opens a bit down and right of the last.
-const ICON_SPACING := 84.0
-
-# XP "Luna" palette
-const XP_DESKTOP := Color("3a6ea5")
-const XP_FRAME := Color("0054e3")
-const XP_BEIGE := Color("ece9d8")
-const XP_BORDER := Color("7f9db9")
-const XP_SELECT := Color("316ac5")
-const XP_LINK := Color("215dc6")
-const XP_LINK_HOVER := Color("428eff")
-const XP_SIDE := Color("7ba2e7")
-const XP_GROUP_HEAD := Color("c6d3f7")
-const XP_GROUP_BODY := Color("d6dff7")
-
-enum Icon { FOLDER, TEXT, FILE }
-enum Cmd { OPEN, OPEN_NEW, SPLIT, RECYCLE, RENAME, DELETE, NEW_FOLDER, NEW_TEXT, CLOSE }
+enum Cmd { OPEN, SPLIT, RECYCLE, RENAME, DELETE, NEW_FOLDER, NEW_TEXT, CLOSE }
 
 const CMD_LABEL := {
 	Cmd.OPEN: "Open",
-	Cmd.OPEN_NEW: "Open in new window",
 	Cmd.SPLIT: "Split stack...",
 	Cmd.RECYCLE: "Recycle",
 	Cmd.RENAME: "Rename",
@@ -50,48 +19,106 @@ const CMD_LABEL := {
 }
 
 @export var player: Node
+@export var tile_scene: PackedScene      ## file_tile.tscn
+@export var task_link_scene: PackedScene ## task_link.tscn
 
 var _inv: Inventory
+var _current: InvFile
+var _selected: InvFile ## Single selection, like clicking a file in Explorer.
+var _ctx: InvFile      ## File the context menu was opened on (null = empty space)
+var _back: Array[InvFile] = []
+var _forward: Array[InvFile] = []
 var _closing := false
+var _prompt_cb := Callable()
+var _edit_file: InvFile
+var _dynamic_links: Array[LinkButton] = [] ## Task links that depend on the selection.
 
-var _desk: ColorRect ## The desktop. Icons and windows are its children, in draw order (last = front).
-var _icons: Array[DesktopIcon] = []
-var _windows: Array[OSWindow] = []
-var _focused: OSWindow
-var _task_row: HBoxContainer
-var _task_buttons := {} # OSWindow -> Button
-var _notepads := {}     # InvFile -> OSWindow, so a file opens in one notepad at a time
-var _options_win: OSWindow
-
-var _start_btn: Button
-var _start_menu: PopupMenu
-var _info: Label
-var _clock: Label
-var _day_night: DayNight
+@onready var _title: Label = %Title
+@onready var _close_btn: Button = %Close
+@onready var _file_menu: MenuButton = %FileMenu
+@onready var _edit_menu: MenuButton = %EditMenu
+@onready var _back_btn: Button = %Back
+@onready var _fwd_btn: Button = %Forward
+@onready var _up_btn: Button = %Up
+@onready var _address: LineEdit = %Address
+@onready var _go_btn: Button = %Go
+@onready var _view: FolderView = %View
+@onready var _task_links: VBoxContainer = %TaskLinks
+@onready var _new_folder_link: LinkButton = %NewFolderLink
+@onready var _new_text_link: LinkButton = %NewTextLink
+@onready var _places_group: Control = %PlacesGroup
+@onready var _drive_link: LinkButton = %DriveLink
+@onready var _parent_link: LinkButton = %ParentLink
+@onready var _detail_name: Label = %DetailName
+@onready var _detail_info: Label = %DetailInfo
+@onready var _drive_bar: ProgressBar = %DriveBar
+@onready var _drive_usage: Label = %DriveUsage
+@onready var _st_count: Label = %StatusCount
+@onready var _st_sel: Label = %StatusSel
+@onready var _st_free: Label = %StatusFree
+@onready var _start_btn: Button = %StartButton
+@onready var _info: Label = %Info
+@onready var _menu: PopupMenu = %ContextMenu
+@onready var _prompt: ConfirmationDialog = %Prompt
+@onready var _prompt_line: LineEdit = %PromptLine
+@onready var _editor: ConfirmationDialog = %Editor
+@onready var _edit_text: TextEdit = %EditText
+@onready var _start_menu: PopupMenu = %StartMenu
+@onready var _options: AcceptDialog = %Options
+@onready var _music_slider: HSlider = %MusicSlider
 
 
 func _ready() -> void:
 	z_index = 100 # the HUD is z 99; without this the crosshair draws over the inventory
 	_inv = player.inventory
-	_inv.changed.connect(_on_inventory_changed)
+	_current = _inv.root
+	_inv.changed.connect(_refresh)
 	Global.on_resume.connect(hide) # Esc also closes us, via the pause toggle
-	_day_night = get_node_or_null("../World/Environment/DayNight") as DayNight
-	_build()
+	_connect_ui()
+	if not OS.is_debug_build():
+		_start_menu.remove_item(_start_menu.get_item_index(Start.DEBUG))
+	_refresh()
 	hide()
-	open_explorer(_inv.root) # so the first Esc looks like it used to
 
 
-func _input(event: InputEvent) -> void:
-	# Runs before the GUI, so a click anywhere in a window brings it to the front first.
-	if not visible or not (event is InputEventMouseButton and event.pressed): return
-	if event.button_index != MOUSE_BUTTON_LEFT and event.button_index != MOUSE_BUTTON_RIGHT: return
-	var at := get_global_mouse_position()
-	for i in range(_desk.get_child_count() - 1, -1, -1): # front to back
-		var win := _desk.get_child(i) as OSWindow
-		if win != null and win.visible and not win.is_queued_for_deletion() \
-				and win.get_global_rect().has_point(at):
-			focus_window(win)
-			return
+## Hooks the scene's nodes up to the code below. The nodes themselves live in inventory.tscn.
+func _connect_ui() -> void:
+	_close_btn.pressed.connect(_close)
+	_hook_menu(_file_menu, _fill_file_menu)
+	_hook_menu(_edit_menu, _fill_edit_menu)
+
+	_back_btn.pressed.connect(_go_back)
+	_fwd_btn.pressed.connect(_go_forward)
+	_up_btn.pressed.connect(_go_up)
+	_up_btn.set_drag_forwarding(Callable(), _can_drop_up, _drop_up)
+	_address.text_submitted.connect(_go_path)
+	_go_btn.pressed.connect(func(): _go_path(_address.text))
+
+	_view.dropped.connect(func(dragged: InvFile): _inv.move(dragged, _current))
+	_view.context.connect(func(pos: Vector2): _show_menu(null, pos))
+	_view.cleared.connect(func(): _select(null))
+
+	_new_folder_link.pressed.connect(func(): _do(Cmd.NEW_FOLDER, null))
+	_new_text_link.pressed.connect(func(): _do(Cmd.NEW_TEXT, null))
+	_drive_link.pressed.connect(func(): _go(_inv.root))
+	_parent_link.pressed.connect(_go_up)
+
+	_start_btn.pressed.connect(_open_start_menu)
+	_start_menu.id_pressed.connect(_on_start_item)
+	_menu.id_pressed.connect(func(id: int): _do(id, _ctx))
+	_prompt.register_text_enter(_prompt_line)
+	_prompt.confirmed.connect(func(): _prompt_cb.call(_prompt_line.text))
+	_editor.confirmed.connect(func(): _inv.set_text(_edit_file, _edit_text.text))
+	_music_slider.value_changed.connect(_set_music_volume)
+
+
+## File/Edit items depend on what's selected, so they're filled each time the menu opens.
+func _hook_menu(m: MenuButton, fill: Callable) -> void:
+	var p := m.get_popup()
+	p.about_to_popup.connect(func():
+		p.clear()
+		fill.call(p))
+	p.id_pressed.connect(func(id: int): _do(id, _selected))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -102,24 +129,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			Global.open_menu()
 			$CRT.visible = true
 			show()
-			_refresh_all() # after show(), because explorers skip work while hidden
+			_refresh() # after show(), because _refresh skips work while hidden
 		return
 
-	# Explorer shortcuts go to the focused Explorer window.
-	if not visible or _start_menu.visible: return
+	# Explorer shortcuts. Skipped while a dialog or menu is up, so they can't hit the file behind it.
+	if not visible or _dialog_open(): return
 	if not (event is InputEventKey and event.pressed and not event.echo): return
-	var focus := get_viewport().gui_get_focus_owner()
-	if focus is LineEdit or focus is TextEdit: return # typing in a prompt or notepad
-	var ex := _active_explorer()
-	if ex != null and not ex.menu_open() and ex.handle_key(event):
-		get_viewport().set_input_as_handled()
+	match event.keycode:
+		KEY_DELETE: _do(Cmd.DELETE, _selected)
+		KEY_F2: _do(Cmd.RENAME, _selected)
+		KEY_ENTER, KEY_KP_ENTER: _do(Cmd.OPEN, _selected)
+		KEY_BACKSPACE: _go_up()
+		_: return
+	get_viewport().set_input_as_handled()
 
 
-func _process(_delta: float) -> void:
-	if not visible: return
-	var p := Vector3i(player.position)
-	_info.text = "%d, %d, %d" % [p.x, p.y, p.z]
-	if is_instance_valid(_day_night): _clock.text = _day_night.get_time(true)
+func _dialog_open() -> bool:
+	return _prompt.visible or _editor.visible or _menu.visible or _start_menu.visible or _options.visible
 
 
 func _close() -> void:
@@ -132,683 +158,307 @@ func _close() -> void:
 	_closing = false
 
 
-func _on_inventory_changed() -> void:
-	# Explorers refresh themselves. Notepads follow their file: renamed = new title, deleted = closed.
-	for key in _notepads.keys():
-		var file: InvFile = key
-		var win: OSWindow = _notepads[file]
-		if not is_instance_valid(win):
-			_notepads.erase(file)
-		elif not (file.is_inside(_inv.root)):
-			close_window(win)
-		else:
-			win.title = "%s - Notepad" % file.name
+func _process(_delta: float) -> void:
+	if visible:
+		_info.text = "seed:%s  xyz:%s" % [Global.world_seed, Vector3i(player.position)]
 
 
-#region Theme
+#region Refresh
 
-static func _box(bg: Color, border := Color.TRANSPARENT, border_w := 0, radius := 0, pad_x := 0, pad_y := 0) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(border_w)
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = pad_x + border_w
-	s.content_margin_right = pad_x + border_w
-	s.content_margin_top = pad_y + border_w
-	s.content_margin_bottom = pad_y + border_w
-	return s
+func _refresh() -> void:
+	if not is_visible_in_tree(): return
+	if _selected != null and not _current.children.has(_selected): _selected = null
 
+	_title.text = _current.name if _current.parent != null else "Drive (C:)"
+	_address.text = _current.path()
+	_back_btn.disabled = _back.is_empty()
+	_fwd_btn.disabled = _forward.is_empty()
+	_up_btn.disabled = _current.parent == null
 
-## The blue title bar fades from light to dark, top to bottom.
-static func _title_style() -> StyleBoxTexture:
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.12, 0.88, 1.0])
-	g.colors = PackedColorArray([Color("3d95ff"), Color("0058ee"), Color("0054e3"), Color("0040c0")])
-	var gt := GradientTexture2D.new()
-	gt.gradient = g
-	gt.fill = GradientTexture2D.FILL_LINEAR
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 4
-	gt.height = 24
-	var s := StyleBoxTexture.new()
-	s.texture = gt
-	s.content_margin_left = 6
-	s.content_margin_right = 4
-	s.content_margin_top = 3
-	s.content_margin_bottom = 3
-	return s
+	for c in _view.get_children():
+		_view.remove_child(c) # out of the layout now, freed at end of frame
+		c.queue_free()
+
+	var sorted := _current.children.duplicate()
+	sorted.sort_custom(func(a: InvFile, b: InvFile) -> bool:
+		if a.is_folder() != b.is_folder(): return a.is_folder() # folders first
+		return a.display_name() < b.display_name())
+	for f in sorted:
+		_add_tile(f)
+
+	_refresh_side()
+	_refresh_status()
 
 
-static func _make_theme() -> Theme:
-	var t := Theme.new()
-	t.default_font = FONT
-	t.default_font_size = 12
-	t.set_color("font_color", "Label", Color.BLACK)
-
-	# Buttons: beige with a dark blue edge, orange edge on hover.
-	t.set_stylebox("normal", "Button", _box(Color("f4f3ee"), Color("003c74"), 1, 3, 8, 2))
-	t.set_stylebox("hover", "Button", _box(Color("fff0cf"), Color("f8b330"), 1, 3, 8, 2))
-	t.set_stylebox("pressed", "Button", _box(Color("d8d6cc"), Color("003c74"), 1, 3, 8, 2))
-	t.set_stylebox("disabled", "Button", _box(Color("f4f3ee"), Color("c9c7ba"), 1, 3, 8, 2))
-	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		t.set_color(c, "Button", Color.BLACK)
-	t.set_color("font_disabled_color", "Button", Color("aca899"))
-
-	# Menu bar buttons: flat, blue when open or hovered.
-	var flat := _box(Color.TRANSPARENT, Color.TRANSPARENT, 0, 0, 6, 2)
-	var sel := _box(XP_SELECT, Color.TRANSPARENT, 0, 0, 6, 2)
-	for n in ["normal", "focus"]: t.set_stylebox(n, "MenuButton", flat)
-	for n in ["hover", "pressed", "hover_pressed"]: t.set_stylebox(n, "MenuButton", sel)
-	for n in ["font_color", "font_focus_color"]: t.set_color(n, "MenuButton", Color.BLACK)
-	for n in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		t.set_color(n, "MenuButton", Color.WHITE)
-
-	# Drop-down and right-click menus.
-	t.set_stylebox("panel", "PopupMenu", _box(Color.WHITE, Color("aca899"), 1, 0, 2, 2))
-	t.set_stylebox("hover", "PopupMenu", _box(XP_SELECT, Color.TRANSPARENT, 0, 0, 2, 0))
-	t.set_color("font_color", "PopupMenu", Color.BLACK)
-	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
-	t.set_color("font_disabled_color", "PopupMenu", Color("aca899"))
-	t.set_constant("v_separation", "PopupMenu", 6)
-
-	# Text boxes
-	for type in ["LineEdit", "TextEdit"]:
-		t.set_stylebox("normal", type, _box(Color.WHITE, XP_BORDER, 1, 0, 4, 2))
-		t.set_stylebox("focus", type, _box(Color.WHITE, Color("003c74"), 1, 0, 4, 2))
-		t.set_color("font_color", type, Color.BLACK)
-
-	# Green progress bar
-	t.set_stylebox("background", "ProgressBar", _box(Color.WHITE, XP_BORDER, 1, 2))
-	t.set_stylebox("fill", "ProgressBar", _box(Color("2fc32f"), Color.TRANSPARENT, 0, 1))
-
-	# Popup windows (right-click menus are embedded Windows): same blue frame as our own windows.
-	t.set_stylebox("panel", "AcceptDialog", _box(XP_BEIGE, Color.TRANSPARENT, 0, 0, 8, 8))
-	var wb := _box(XP_FRAME, XP_FRAME, 3)
-	wb.content_margin_top = 22
-	wb.expand_margin_top = 26
-	t.set_stylebox("embedded_border", "Window", wb)
-	t.set_stylebox("embedded_unfocused_border", "Window", wb)
-	t.set_color("title_color", "Window", Color.WHITE)
-	t.set_constant("title_height", "Window", 22)
-	t.set_font_size("title_font_size", "Window", 12)
-	return t
-
-#endregion
+func _add_tile(f: InvFile) -> void:
+	var t: FileTile = tile_scene.instantiate()
+	t.file = f # before add_child: the tile reads it in _ready
+	t.opened.connect(_open)
+	t.selected.connect(_select)
+	t.context.connect(_show_menu)
+	t.dropped.connect(_on_dropped)
+	_view.add_child(t)
+	t.set_selected(f == _selected)
 
 
-#region Build
-
-func _build() -> void:
-	theme = _make_theme()
-
-	var outer := VBoxContainer.new()
-	outer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer.add_theme_constant_override("separation", 0)
-	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(outer)
-
-	_desk = ColorRect.new()
-	_desk.color = XP_DESKTOP
-	_desk.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_desk.clip_contents = true # windows can't spill over the taskbar
-	_desk.gui_input.connect(_on_desk_input)
-	outer.add_child(_desk)
-	outer.add_child(_build_taskbar())
-
-	_build_desktop_icons() # before any window, so windows always draw on top of icons
-	_build_start_menu()
+func _select(f: InvFile) -> void:
+	get_viewport().gui_release_focus() # so keys like Delete reach us, not the address bar
+	_selected = f
+	for t in _view.get_children():
+		if t is FileTile: t.set_selected(t.file == f)
+	_refresh_side()
+	_refresh_status()
 
 
-func _build_desktop_icons() -> void:
-	var defs: Array = [
-		[&"inventory", "My Inventory", Icon.FOLDER],
-		[&"options", "Options", Icon.FILE],
-	]
-	if OS.is_debug_build(): defs.push_back([&"debug", "Debugging", Icon.TEXT])
-	for i in defs.size():
-		var icon := DesktopIcon.new(defs[i][0], defs[i][1], defs[i][2])
-		icon.position = Vector2(12, 12 + i * ICON_SPACING)
-		icon.picked.connect(_select_icon)
-		icon.activated.connect(_open_shortcut)
-		_desk.add_child(icon)
-		_icons.push_back(icon)
+func _refresh_status() -> void:
+	var n := _current.children.size()
+	_st_count.text = "%d object%s" % [n, "" if n == 1 else "s"]
+	_st_sel.text = InventoryUI.format_size(_selected.size_bytes()) if _selected != null else ""
+	_st_free.text = "Free space: %s" % InventoryUI.format_size(_inv.free_space())
 
 
-func _on_desk_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_select_icon(null)
+## Shown in the middle of the status bar until the next refresh.
+func _note(msg: String) -> void:
+	_st_sel.text = msg
 
 
-func _select_icon(picked: DesktopIcon) -> void:
-	for icon in _icons: icon.set_selected(icon == picked)
+## The blue task pane. The groups are in the scene; only the selection links and numbers change here.
+func _refresh_side() -> void:
+	for l in _dynamic_links:
+		_task_links.remove_child(l)
+		l.queue_free()
+	_dynamic_links.clear()
+	if _selected != null:
+		for cmd in _actions_for(_selected):
+			_add_task_link(_task_text(cmd, _selected), func(): _do(cmd, _selected))
+
+	_places_group.visible = _current.parent != null
+
+	var shown := _selected if _selected != null else _current
+	_detail_name.text = shown.display_name() if shown.parent != null else "Drive (C:)"
+	var info := type_name(shown) + "\nSize: " + format_size(shown.size_bytes())
+	if shown.is_stack(): info += "\nQuantity: %d" % shown.count
+	_detail_info.text = info
+
+	_drive_bar.max_value = _inv.capacity
+	_drive_bar.value = _inv.used()
+	_drive_usage.text = "%s used\n%s total" % [format_size(_inv.used()), format_size(_inv.capacity)]
 
 
-func _open_shortcut(icon: DesktopIcon) -> void:
-	match icon.key:
-		&"inventory":
-			var existing := _first_explorer()
-			if existing != null: focus_window(existing)
-			else: open_explorer(_inv.root)
-		&"options": open_options()
-		&"debug": LimboConsole.toggle_console()
+func _add_task_link(text: String, cb: Callable) -> void:
+	var l: LinkButton = task_link_scene.instantiate()
+	l.text = text
+	l.pressed.connect(cb)
+	_task_links.add_child(l)
+	_dynamic_links.push_back(l)
+
+
+func _task_text(cmd: int, f: InvFile) -> String:
+	var noun := "folder" if f.is_folder() else ("file" if f.kind == InvFile.Kind.TEXT else "stack")
+	match cmd:
+		Cmd.OPEN: return "Open this %s" % noun
+		Cmd.SPLIT: return "Split this stack"
+		Cmd.RECYCLE: return "Recycle this stack"
+		Cmd.RENAME: return "Rename this %s" % noun
+		Cmd.DELETE: return "Delete this %s" % noun
+	return CMD_LABEL.get(cmd, "")
 
 #endregion
 
 
-#region Windows
+#region Menus
 
-## Opens another Explorer window on `folder`.
-func open_explorer(folder: InvFile) -> void:
-	var view := ExplorerView.new(self, _inv, folder)
-	var win := _open_window(view.window_title(), view, EXPLORER_SIZE, _gui_icon(Icon.FOLDER))
-	view.title_changed.connect(func(t: String): win.title = t)
-	view.close_requested.connect(func(): close_window(win))
-	view.refresh()
+func _fill_file_menu(p: PopupMenu) -> void:
+	var valid := _actions_for(_selected)
+	p.add_item(CMD_LABEL[Cmd.NEW_FOLDER], Cmd.NEW_FOLDER)
+	p.add_item(CMD_LABEL[Cmd.NEW_TEXT], Cmd.NEW_TEXT)
+	p.add_separator()
+	p.add_item(CMD_LABEL[Cmd.OPEN], Cmd.OPEN)
+	p.set_item_disabled(p.item_count - 1, not valid.has(Cmd.OPEN))
+	p.add_separator()
+	p.add_item(CMD_LABEL[Cmd.CLOSE], Cmd.CLOSE)
 
 
-## One notepad per text file. Opening it again just brings it to the front.
-func open_notepad(file: InvFile) -> void:
-	var existing: OSWindow = _notepads.get(file)
-	if is_instance_valid(existing):
-		focus_window(existing)
+func _fill_edit_menu(p: PopupMenu) -> void:
+	var valid := _actions_for(_selected)
+	for cmd in [Cmd.RENAME, Cmd.DELETE, Cmd.RECYCLE, Cmd.SPLIT]:
+		p.add_item(CMD_LABEL[cmd], cmd)
+		p.set_item_disabled(p.item_count - 1, not valid.has(cmd))
+
+#endregion
+
+
+#region Navigation
+
+func _alive(f: InvFile) -> bool:
+	return f == _inv.root or f.is_inside(_inv.root) # false if it was deleted since
+
+
+func _go(f: InvFile, record := true) -> void:
+	if f == null or not f.is_folder() or f == _current: return
+	if record:
+		_back.push_back(_current)
+		_forward.clear()
+	_current = f
+	_selected = null
+	_refresh()
+
+
+func _go_back() -> void:
+	while not _back.is_empty():
+		var f: InvFile = _back.pop_back()
+		if not _alive(f): continue
+		_forward.push_back(_current)
+		_current = f
+		_selected = null
+		_refresh()
 		return
 
-	var box := VBoxContainer.new()
-	var edit := TextEdit.new()
-	edit.text = file.text
-	edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	edit.custom_minimum_size = Vector2(160, 80)
-	box.add_child(edit)
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	var status := Label.new()
-	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status.clip_text = true
-	row.add_child(status)
-	var save := Button.new()
-	save.text = "Save"
-	row.add_child(save)
 
-	var win := _open_window("%s - Notepad" % file.name, box, Vector2(360, 260), _gui_icon(Icon.TEXT))
-	_notepads[file] = win
-	save.pressed.connect(func():
-		_inv.set_text(file, edit.text)
-		status.text = "Saved." if file.text == edit.text else "Drive full: only part was saved.")
-
-
-func open_options() -> void:
-	if is_instance_valid(_options_win):
-		focus_window(_options_win)
+func _go_forward() -> void:
+	while not _forward.is_empty():
+		var f: InvFile = _forward.pop_back()
+		if not _alive(f): continue
+		_back.push_back(_current)
+		_current = f
+		_selected = null
+		_refresh()
 		return
-	var row := HBoxContainer.new()
-	var label := Label.new()
-	label.text = "Music volume"
-	row.add_child(label)
-	var slider := HSlider.new()
-	slider.max_value = 1.0
-	slider.step = 0.01
-	slider.custom_minimum_size.x = 160
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var bus := AudioServer.get_bus_index(MUSIC_BUS)
-	if bus >= 0: slider.set_value_no_signal(db_to_linear(AudioServer.get_bus_volume_db(bus)))
-	slider.value_changed.connect(_set_music_volume)
-	row.add_child(slider)
-	_options_win = _open_window("Options", row, Vector2(320, 90), _gui_icon(Icon.FILE), false, true)
 
 
-## A small text prompt window. `cb` gets the text when OK is pressed.
-func ask(title: String, initial: String, cb: Callable) -> void:
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(240, 0)
-	var line := LineEdit.new()
-	line.text = initial
-	box.add_child(line)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
-	box.add_child(row)
-	var ok := Button.new()
-	ok.text = "OK"
-	var cancel := Button.new()
-	cancel.text = "Cancel"
-	row.add_child(ok)
-	row.add_child(cancel)
-
-	var win := _open_window(title, box, Vector2(270, 100), _gui_icon(Icon.FILE), false, true)
-	var submit := func():
-		if win.is_queued_for_deletion(): return # Enter and OK in the same frame
-		cb.call(line.text)
-		close_window(win)
-	ok.pressed.connect(submit)
-	line.text_submitted.connect(func(_t: String): submit.call())
-	cancel.pressed.connect(func(): close_window(win))
-	line.grab_focus.call_deferred()
-	line.select_all.call_deferred()
+func _go_up() -> void:
+	if _current.parent != null: _go(_current.parent)
 
 
-func _open_window(title: String, content: Control, win_size: Vector2, icon: Texture2D,
-		resizable := true, centered := false) -> OSWindow:
-	var win := OSWindow.new(title, content, win_size, icon, resizable)
-	_desk.add_child(win) # last child = front
-	win.position = _spawn_position(win, centered)
-	_windows.push_back(win)
-	win.minimize_requested.connect(_on_minimize)
-	win.close_requested.connect(close_window)
-	win.title_changed.connect(func(_w: OSWindow): _refresh_taskbar())
-	_add_task_button(win)
-	focus_window(win)
-	return win
+## Types a path like C:\Notes\Ideas into the address bar. Bad paths just reset the box.
+func _go_path(path_text: String) -> void:
+	var target := _resolve(path_text)
+	if target == null:
+		_address.text = _current.path()
+		_note("Can't find that folder.")
+		return
+	_go(target)
+	_address.text = _current.path()
+	_address.release_focus()
 
 
-func _spawn_position(win: OSWindow, centered: bool) -> Vector2:
-	var has_layout := _desk.size.x > 100.0 # not laid out yet if the inventory was never shown
-	if centered and has_layout:
-		return ((_desk.size - win.size) * 0.5).floor()
-	var p := FIRST_WINDOW_POS + CASCADE * (_windows.size() % 6)
-	if has_layout:
-		p.x = clampf(p.x, 0.0, maxf(_desk.size.x - win.size.x, 0.0))
-		p.y = clampf(p.y, 0.0, maxf(_desk.size.y - win.size.y, 0.0))
-	return p
+func _resolve(path_text: String) -> InvFile:
+	var parts := path_text.strip_edges().replace("/", "\\").split("\\", false)
+	if parts.is_empty() or parts[0].to_lower() != _inv.root.name.to_lower(): return null
+	var f := _inv.root
+	for i in range(1, parts.size()):
+		var next: InvFile = null
+		for c in f.children:
+			if c.is_folder() and c.name.to_lower() == parts[i].to_lower():
+				next = c
+				break
+		if next == null: return null
+		f = next
+	return f
 
 
-func focus_window(win: OSWindow) -> void:
-	if win == null or win.is_queued_for_deletion(): return
-	if win.is_minimized:
-		win.restore()
-		if win.content is ExplorerView: (win.content as ExplorerView).refresh() # skipped while hidden
-	_desk.move_child(win, _desk.get_child_count() - 1)
-	_focused = win
-	_refresh_taskbar()
+func _can_drop_up(_at: Vector2, data: Variant) -> bool:
+	return _current.parent != null and data is Dictionary and data.has("inv_file")
 
 
-func _on_minimize(win: OSWindow) -> void:
-	win.minimize()
-	if _focused == win: _focused = _top_window()
-	_refresh_taskbar()
-
-
-func close_window(win: OSWindow) -> void:
-	if win == null or win.is_queued_for_deletion(): return
-	win.hide() # queue_free waits for the end of the frame
-	_windows.erase(win)
-	for key in _notepads.keys():
-		if _notepads[key] == win: _notepads.erase(key)
-	if win == _options_win: _options_win = null
-	var b: Button = _task_buttons.get(win)
-	if b != null: b.queue_free()
-	_task_buttons.erase(win)
-	win.queue_free()
-	if _focused == win: _focused = _top_window()
-	_refresh_taskbar()
-
-
-## The frontmost window that is on screen (not minimized or closing).
-func _top_window() -> OSWindow:
-	for i in range(_desk.get_child_count() - 1, -1, -1):
-		var win := _desk.get_child(i) as OSWindow
-		if win != null and win.visible and not win.is_queued_for_deletion(): return win
-	return null
-
-
-func _first_explorer() -> OSWindow:
-	for win in _windows:
-		if win.content is ExplorerView: return win
-	return null
-
-
-func _active_explorer() -> ExplorerView:
-	if _focused != null and not _focused.is_minimized and _focused.content is ExplorerView:
-		return _focused.content as ExplorerView
-	return null
-
-
-func _refresh_all() -> void:
-	for win in _windows:
-		if win.content is ExplorerView: (win.content as ExplorerView).refresh()
-	_refresh_taskbar()
+func _drop_up(_at: Vector2, data: Variant) -> void:
+	_inv.move(data["inv_file"], _current.parent)
 
 #endregion
 
 
-#region Taskbar
+#region Actions
 
-func _build_taskbar() -> Control:
-	var bar := PanelContainer.new()
-	bar.add_theme_stylebox_override("panel", _title_style())
-	var row := HBoxContainer.new()
-	bar.add_child(row)
-
-	_start_btn = Button.new()
-	_start_btn.text = "start"
-	_start_btn.focus_mode = Control.FOCUS_NONE
-	_start_btn.add_theme_stylebox_override("normal", _box(Color("3c9a3c"), Color("1f6b1f"), 1, 8, 12, 2))
-	_start_btn.add_theme_stylebox_override("hover", _box(Color("4fb84f"), Color("1f6b1f"), 1, 8, 12, 2))
-	_start_btn.add_theme_stylebox_override("pressed", _box(Color("2d7a2d"), Color("1f6b1f"), 1, 8, 12, 2))
-	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		_start_btn.add_theme_color_override(c, Color.WHITE)
-	_start_btn.pressed.connect(_open_start_menu)
-	row.add_child(_start_btn)
-
-	# Window buttons. A scroll container with no bars, so lots of windows can never widen the taskbar.
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	row.add_child(scroll)
-	_task_row = HBoxContainer.new()
-	_task_row.add_theme_constant_override("separation", 3)
-	scroll.add_child(_task_row)
-
-	# Tray: your coordinates and the in-game time.
-	var tray := PanelContainer.new()
-	tray.mouse_filter = Control.MOUSE_FILTER_STOP # needed for the tooltip
-	tray.tooltip_text = "seed: %s" % Global.world_seed
-	tray.add_theme_stylebox_override("panel", _box(Color("1291eb"), Color("0b5cb5"), 1, 0, 6, 2))
-	var tray_row := HBoxContainer.new()
-	tray_row.add_theme_constant_override("separation", 10)
-	tray.add_child(tray_row)
-	_info = Label.new()
-	_clock = Label.new()
-	for l in [_info, _clock]:
-		l.add_theme_color_override("font_color", Color.WHITE)
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tray_row.add_child(l)
-	row.add_child(tray)
-	return bar
+func _open(f: InvFile) -> void:
+	if f.is_folder():
+		_go(f)
+	elif f.kind == InvFile.Kind.TEXT:
+		_edit_file = f
+		_editor.title = "%s - Notepad" % f.name
+		_edit_text.text = f.text
+		_editor.popup_centered(Vector2i(420, 320))
 
 
-func _add_task_button(win: OSWindow) -> void:
-	var b := Button.new()
-	b.toggle_mode = true # "pressed" = this window is the focused one
-	b.clip_text = true
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(120, 0)
-	b.add_theme_stylebox_override("normal", _box(Color("3c81f3"), Color("1b4fb5"), 1, 3, 6, 2))
-	b.add_theme_stylebox_override("hover", _box(Color("5b9bff"), Color("1b4fb5"), 1, 3, 6, 2))
-	for n in ["pressed", "hover_pressed"]:
-		b.add_theme_stylebox_override(n, _box(Color("1e52b7"), Color("0f3a8a"), 1, 3, 6, 2))
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, Color.WHITE)
-	b.pressed.connect(func():
-		if win.is_minimized or win != _focused: focus_window(win)
-		else: _on_minimize(win)) # clicking the focused window's button hides it, like XP
-	_task_row.add_child(b)
-	_task_buttons[win] = b
+func _on_dropped(dragged: InvFile, onto: InvFile) -> void:
+	if onto.is_folder():
+		_inv.move(dragged, onto)
+	elif onto.is_stack() and dragged.is_stack() and onto.kind == dragged.kind and onto.item_id == dragged.item_id:
+		_inv.merge(dragged, onto)
+	else:
+		_inv.move(dragged, onto.parent) # dropped on a plain file: same folder as it
 
 
-func _refresh_taskbar() -> void:
-	for key in _task_buttons.keys():
-		var win: OSWindow = key
-		var b: Button = _task_buttons[win]
-		b.text = win.title
-		b.tooltip_text = win.title
-		b.set_pressed_no_signal(win == _focused and not win.is_minimized)
-
-#endregion
-
-
-#region Icons
-
-## Folder/text/file sprite, with the block's top texture overlaid for items.
-static func make_icon(f: InvFile) -> Control:
-	var s := ICON_PX * ICON_SCALE
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(s, s)
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var base := Icon.FILE
-	if f.is_folder(): base = Icon.FOLDER
-	elif f.kind == InvFile.Kind.TEXT: base = Icon.TEXT
-	holder.add_child(_tex_rect(_gui_icon(base), Vector2.ZERO, Vector2(s, s)))
-
+## What can be done to `f`. The right-click menu, Edit menu, task pane and keys all use this.
+func _actions_for(f: InvFile) -> Array[int]:
+	var a: Array[int] = []
+	if f == null: return a
+	if f.is_folder() or f.kind == InvFile.Kind.TEXT: a.push_back(Cmd.OPEN)
+	if f.is_stack() and f.count > 1: a.push_back(Cmd.SPLIT)
 	if f.kind == InvFile.Kind.ITEM:
-		var block_tex := _block_icon(f.item_id)
-		if block_tex != null:
-			holder.add_child(_tex_rect(block_tex, Vector2(s * 0.25, s * 0.35), Vector2(s, s) * 0.5))
-	if f.kind == InvFile.Kind.COMPONENT:
-		var comp_tex := _component_icon(f.item_id)
-		if comp_tex != null:
-			# 32px drawn at 32px, so the pixels stay crisp (no uneven scaling).
-			holder.add_child(_tex_rect(comp_tex, Vector2((s - COMP_PX) * 0.5, s - COMP_PX - 2.0), Vector2(COMP_PX, COMP_PX)))
-	return holder
+		var b: Block = BlockRegistry.get_by_id(f.item_id)
+		if b != null and not b.recycle.is_empty(): a.push_back(Cmd.RECYCLE)
+	if not f.is_stack():
+		a.push_back(Cmd.RENAME)
+		if not f.contains_stacks(): a.push_back(Cmd.DELETE)
+	return a
 
 
-## Just the plain sprite from gui.png (for desktop shortcuts).
-static func make_gui_icon(kind: int) -> Control:
-	var s := ICON_PX * ICON_SCALE
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(s, s)
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(_tex_rect(_gui_icon(kind), Vector2.ZERO, Vector2(s, s)))
-	return holder
+func _show_menu(f: InvFile, pos: Vector2) -> void:
+	_ctx = f
+	_menu.clear()
+	if f != null:
+		for cmd in _actions_for(f):
+			_menu.add_item(CMD_LABEL[cmd], cmd)
+	else:
+		_menu.add_item(CMD_LABEL[Cmd.NEW_FOLDER], Cmd.NEW_FOLDER)
+		_menu.add_item(CMD_LABEL[Cmd.NEW_TEXT], Cmd.NEW_TEXT)
+	if _menu.item_count > 0:
+		_menu.popup(Rect2i(Vector2i(pos), Vector2i.ZERO))
 
 
-static func _tex_rect(tex: Texture2D, pos: Vector2, sz: Vector2) -> TextureRect:
-	var r := TextureRect.new()
-	r.texture = tex
-	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE # before size, or the texture size wins
-	r.stretch_mode = TextureRect.STRETCH_SCALE
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.position = pos
-	r.size = sz
-	return r
+## Runs `cmd` on `f`. Ignores it if `f` can't take that action right now.
+func _do(cmd: int, f: InvFile) -> void:
+	match cmd:
+		Cmd.NEW_FOLDER:
+			_ask("New folder", "New Folder", func(t: String): _select(_inv.make_folder(_current, t)))
+			return
+		Cmd.NEW_TEXT:
+			_ask("New text file", "note.txt", func(t: String):
+				var made := _inv.make_text(_current, t)
+				if made == null: _note("Not enough free space on the drive.")
+				else: _select(made))
+			return
+		Cmd.CLOSE:
+			_close()
+			return
+
+	if f == null or not _actions_for(f).has(cmd): return
+	match cmd:
+		Cmd.OPEN:
+			_open(f)
+		Cmd.RECYCLE:
+			if not _inv.recycle(f): _note("Not enough free space to recycle.")
+		Cmd.SPLIT:
+			_ask("Split off how many? (1-%d)" % (f.count - 1), "1",
+				func(t: String): _inv.split(f, t.to_int()))
+		Cmd.RENAME:
+			_ask("Rename", f.name, func(t: String): _inv.rename(f, t))
+		Cmd.DELETE:
+			_inv.delete(f)
 
 
-static func _gui_icon(i: int) -> AtlasTexture:
-	var t := AtlasTexture.new()
-	t.atlas = GUI_TEX
-	t.region = Rect2(i * ICON_PX, ICON_ROW_Y, ICON_PX, ICON_PX)
-	return t
-
-
-static func _block_icon(id: StringName) -> AtlasTexture:
-	var b: Block = BlockRegistry.get_by_id(id)
-	if b == null: return null
-
-	# Non-cube blocks draw themselves with a sprite, so use that image.
-	if not b.render_cube and b is SceneBlock:
-		for c in b.components:
-			if c is SpriteComponent:
-				var st := AtlasTexture.new()
-				st.atlas = c.texture
-				st.region = c.region # already in pixels, no tile maths needed
-				return st
-
-	if b.atlas_position == null: return null
-	var tile := BLOCK_TEX.get_size() / Global.TEXTURE_ATLAS_SIZE
-	var t := AtlasTexture.new()
-	t.atlas = BLOCK_TEX
-	t.region = Rect2(b.atlas_position.TOP * tile, tile)
-	return t
-
-
-static func _component_icon(id: StringName) -> AtlasTexture:
-	var i := COMPONENT_ORDER.find(id)
-	if i < 0: return null # unknown component: just shows the plain file sprite
-	var t := AtlasTexture.new()
-	t.atlas = COMP_TEX
-	t.region = Rect2(i * COMP_PX, 0, COMP_PX, COMP_PX)
-	return t
-
-#endregion
-
-
-#region Inner controls
-
-## One file or folder in an Explorer view. Click selects, double-click opens, right-click opens the menu.
-class FileTile extends VBoxContainer:
-	signal opened(file: InvFile)
-	signal selected(file: InvFile)
-	signal context(file: InvFile, global_pos: Vector2)
-	signal dropped(dragged: InvFile, onto: InvFile)
-
-	var file: InvFile
-	var _icon: Control
-	var _label: Label
-
-	func _init(f: InvFile) -> void:
-		file = f
-		tooltip_text = "%s\n%s" % [InventoryUI.type_name(f), InventoryUI.format_size(f.size_bytes())]
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		custom_minimum_size = Vector2(80, 0)
-		add_theme_constant_override("separation", 2)
-
-		_icon = InventoryUI.make_icon(f)
-		add_child(_icon)
-
-		_label = Label.new()
-		_label.text = f.display_name()
-		if f.is_stack(): _label.text += "\nx%d" % f.count
-		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-		_label.custom_minimum_size.x = 80
-		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_label)
-
-	## XP look: blue label with white text, and the icon tinted blue.
-	func set_selected(on: bool) -> void:
-		if on:
-			var box := StyleBoxFlat.new()
-			box.bg_color = InventoryUI.XP_SELECT
-			_label.add_theme_stylebox_override("normal", box)
-			_label.add_theme_color_override("font_color", Color.WHITE)
-			_icon.modulate = Color(0.6, 0.72, 1.0)
-		else:
-			_label.remove_theme_stylebox_override("normal")
-			_label.remove_theme_color_override("font_color")
-			_icon.modulate = Color.WHITE
-
-	func _gui_input(event: InputEvent) -> void:
-		if not (event is InputEventMouseButton and event.pressed): return
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			selected.emit(file)
-			if event.double_click: opened.emit(file)
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			selected.emit(file)
-			context.emit(file, event.global_position)
-
-	func _get_drag_data(_at: Vector2) -> Variant:
-		selected.emit(file)
-		set_drag_preview(InventoryUI.make_icon(file))
-		return {"inv_file": file}
-
-	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-		return data is Dictionary and data.has("inv_file") and data["inv_file"] != file
-
-	func _drop_data(_at: Vector2, data: Variant) -> void:
-		dropped.emit(data["inv_file"], file)
-
-
-## The white area behind the tiles: drop here to move into the open folder, right-click for "New",
-## left-click to clear the selection.
-class FolderView extends HFlowContainer:
-	signal dropped(dragged: InvFile)
-	signal context(global_pos: Vector2)
-	signal cleared
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_STOP
-
-	func _gui_input(event: InputEvent) -> void:
-		if not (event is InputEventMouseButton and event.pressed): return
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			cleared.emit()
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
-			cleared.emit()
-			context.emit(event.global_position)
-
-	func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-		return data is Dictionary and data.has("inv_file")
-
-	func _drop_data(_at: Vector2, data: Variant) -> void:
-		dropped.emit(data["inv_file"])
-
-
-## A shortcut on the desktop. Click selects, drag moves it, double-click opens it.
-class DesktopIcon extends VBoxContainer:
-	signal picked(icon: DesktopIcon)
-	signal activated(icon: DesktopIcon)
-
-	var key: StringName ## Which shortcut this is. InventoryUI decides what opening it does.
-
-	var _icon: Control
-	var _label: Label
-	var _dragging := false
-	var _grab := Vector2.ZERO ## Where inside the icon the mouse grabbed it.
-
-	func _init(p_key: StringName, text: String, kind: int) -> void:
-		key = p_key
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		custom_minimum_size = Vector2(72, 0)
-		add_theme_constant_override("separation", 2)
-
-		_icon = InventoryUI.make_gui_icon(kind)
-		add_child(_icon)
-
-		_label = Label.new()
-		_label.text = text
-		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_label.custom_minimum_size.x = 72
-		_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_label.add_theme_color_override("font_color", Color.WHITE)
-		_label.add_theme_color_override("font_shadow_color", Color.BLACK) # readable on any wallpaper
-		_label.add_theme_constant_override("shadow_offset_x", 1)
-		_label.add_theme_constant_override("shadow_offset_y", 1)
-		add_child(_label)
-
-	func set_selected(on: bool) -> void:
-		if on:
-			var box := StyleBoxFlat.new()
-			box.bg_color = InventoryUI.XP_SELECT
-			_label.add_theme_stylebox_override("normal", box)
-			_icon.modulate = Color(0.6, 0.72, 1.0)
-		else:
-			_label.remove_theme_stylebox_override("normal")
-			_icon.modulate = Color.WHITE
-
-	func _gui_input(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-			if event.pressed:
-				picked.emit(self)
-				if event.double_click:
-					_dragging = false
-					activated.emit(self)
-				else:
-					_dragging = true
-					_grab = get_global_mouse_position() - global_position
-			else:
-				_dragging = false
-		elif event is InputEventMouseMotion and _dragging:
-			var par := get_parent_control()
-			if par == null: return
-			var limit := (par.size - size).max(Vector2.ZERO) # stay on the desktop
-			position = (get_global_mouse_position() - _grab - par.global_position).clamp(Vector2.ZERO, limit)
+func _ask(title: String, initial: String, cb: Callable) -> void:
+	_prompt.title = title
+	_prompt_line.text = initial
+	_prompt_cb = cb
+	_prompt.popup_centered(Vector2i(260, 100))
+	_prompt_line.grab_focus()
+	_prompt_line.select_all()
 
 #endregion
 
 
 #region Start menu
-
-func _build_start_menu() -> void:
-	_start_menu = PopupMenu.new()
-	_start_menu.add_item("Continue", Start.CONTINUE)
-	_start_menu.add_item("Options", Start.OPTIONS)
-	if OS.is_debug_build():
-		_start_menu.add_item("Debugging", Start.DEBUG)
-	_start_menu.add_item("Save", Start.SAVE)
-	_start_menu.set_item_disabled(_start_menu.get_item_index(Start.SAVE), true) # nothing to call yet
-	_start_menu.add_separator()
-	_start_menu.add_item("Quit", Start.QUIT)
-	_start_menu.id_pressed.connect(_on_start_item)
-	add_child(_start_menu)
-
 
 func _open_start_menu() -> void:
 	_start_menu.reset_size()
@@ -820,7 +470,11 @@ func _open_start_menu() -> void:
 func _on_start_item(id: int) -> void:
 	match id:
 		Start.CONTINUE: _close()
-		Start.OPTIONS: open_options()
+		Start.OPTIONS:
+			var bus := AudioServer.get_bus_index(MUSIC_BUS)
+			if bus >= 0:
+				_music_slider.set_value_no_signal(db_to_linear(AudioServer.get_bus_volume_db(bus)))
+			_options.popup_centered(Vector2i(300, 100))
 		Start.DEBUG: LimboConsole.toggle_console()
 		Start.QUIT: _quit_to_title()
 

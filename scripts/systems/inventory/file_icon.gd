@@ -1,0 +1,91 @@
+class_name FileIcon extends Control
+## One file's icon: a folder / text / file sprite from gui.png,
+## with the item's or component's picture drawn on top of it.
+
+enum Icon { FOLDER, TEXT, FILE }
+
+const GUI_TEX := preload("res://assets/textures/gui.png")
+const BLOCK_TEX := preload("res://assets/textures/mhycraftblocks.png")
+const COMP_TEX := preload("res://assets/textures/components.png")
+const ICON_PX := 16.0      ## Size of one icon in gui.png. Adjust if yours differ.
+const ICON_ROW_Y := 144.0  ## Where the icon row starts (bottom half of the sheet).
+const ICON_SCALE := 2.0
+const COMP_PX := 32.0
+## Order matches the sheet. "aer" is unused for now, but it still has to be listed so the later icons line up.
+const COMPONENT_ORDER: Array[StringName] = [&"ordo", &"terra", &"aer", &"herba", &"perditio", &"lux", &"metallum"]
+
+## Set this to show a file. Works before or after the icon enters the tree.
+var file: InvFile:
+	set(value):
+		file = value
+		if is_node_ready(): _apply()
+
+@onready var _base: TextureRect = $Base
+@onready var _overlay: TextureRect = $Overlay
+
+
+func _ready() -> void:
+	if file != null: _apply()
+
+
+func _apply() -> void:
+	var s := ICON_PX * ICON_SCALE
+	var base := Icon.FILE
+	if file.is_folder(): base = Icon.FOLDER
+	elif file.kind == InvFile.Kind.TEXT: base = Icon.TEXT
+	_base.texture = _gui_icon(base)
+
+	_overlay.hide()
+	if file.kind == InvFile.Kind.ITEM:
+		var block_tex := _block_icon(file.item_id)
+		if block_tex != null:
+			_show_overlay(block_tex, Vector2(s * 0.25, s * 0.35), Vector2(s, s) * 0.5)
+	elif file.kind == InvFile.Kind.COMPONENT:
+		var comp_tex := _component_icon(file.item_id)
+		if comp_tex != null:
+			# 32px drawn at 32px, so the pixels stay crisp (no uneven scaling).
+			_show_overlay(comp_tex, Vector2((s - COMP_PX) * 0.5, s - COMP_PX - 2.0), Vector2(COMP_PX, COMP_PX))
+
+
+func _show_overlay(tex: Texture2D, pos: Vector2, sz: Vector2) -> void:
+	_overlay.texture = tex
+	_overlay.position = pos
+	_overlay.size = sz
+	_overlay.show()
+
+
+static func _gui_icon(i: int) -> AtlasTexture:
+	var t := AtlasTexture.new()
+	t.atlas = GUI_TEX
+	t.region = Rect2(i * ICON_PX, ICON_ROW_Y, ICON_PX, ICON_PX)
+	return t
+
+
+static func _block_icon(id: StringName) -> AtlasTexture:
+	var b: Block = BlockRegistry.get_by_id(id)
+	if b == null: return null
+
+	# Non-cube blocks draw themselves with a sprite, so use that image.
+	if not b.render_cube and b is SceneBlock:
+		for c in b.components:
+			if c is SpriteComponent:
+				var st := AtlasTexture.new()
+				st.atlas = c.texture
+				st.region = c.region # already in pixels, no tile maths needed
+				return st
+
+	if b.atlas_position == null: return null
+	var tile := BLOCK_TEX.get_size() / Global.TEXTURE_ATLAS_SIZE
+	var t := AtlasTexture.new()
+	t.atlas = BLOCK_TEX
+	t.region = Rect2(b.atlas_position.TOP * tile, tile)
+	return t
+
+
+static func _component_icon(id: StringName) -> AtlasTexture:
+	var i := COMPONENT_ORDER.find(id)
+	if i < 0: return null # unknown component: just shows the plain file sprite
+	var t := AtlasTexture.new()
+	t.atlas = COMP_TEX
+	t.region = Rect2(i * COMP_PX, 0, COMP_PX, COMP_PX)
+	return t
