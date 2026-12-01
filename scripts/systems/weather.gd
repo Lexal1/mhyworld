@@ -25,8 +25,9 @@ const SHELTER_RANGE := 40.0
 @export var fade_seconds := 30.0 ## How long clouds take to thicken or thin.
 
 @export_group("Wind")
-@export var max_wind := 6.0 ## Sideways speed given to rain at full wind.
+@export var max_wind := 6.0
 @export var wind_change_seconds := 20.0
+@export var wind_smoothing := 0.5 ## Higher = gusts arrive faster. Lower = lazier.
 
 @export_group("Rain")
 @export var rain_height := 14.0 ## How far above the player drops spawn.
@@ -109,7 +110,9 @@ func _update_wind(delta: float) -> void:
 	if _wind_timer <= 0.0:
 		_wind_timer = wind_change_seconds
 		_wind_target = Vector2.from_angle(randf() * TAU) * randf() * max_wind
-	wind = wind.move_toward(_wind_target, delta * 5) # eases, so gusts don't snap
+	# Frame-rate independent lerp: closes a fixed fraction of the gap per second.
+	# BUG: wind snaps to being fast before slowing down! figure out how to ease in-out!
+	wind = wind.lerp(_wind_target, 1.0 - exp(-delta * wind_smoothing))
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("cloud_wind", wind * CLOUD_WIND_SCALE)
 
