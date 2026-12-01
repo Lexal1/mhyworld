@@ -496,7 +496,7 @@ func _quit_to_title() -> void:
 	Global.gameIsQuitting = false
 	Global.paused = false
 	Global.state = Global.GameState.TITLE
-	get_tree().change_scene_to_file("res://scenes/title_screen.tscn")
+	get_tree().change_scene_to_file("res://scenes/ui/title_screen.tscn")
 
 #endregion
 
