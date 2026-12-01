@@ -1,11 +1,15 @@
 class_name ExplorerView extends VBoxContainer
-## The contents of ONE Explorer window: menu bar, toolbar, task pane, file area, status bar.
+## The contents of ONE Explorer window. Layout: scenes/ui/explorer_view.tscn.
+## This script only fills it with data and reacts to clicks.
 ## Any number can be open. They share the player's Inventory, but each keeps its own folder and history.
 
 signal title_changed(text: String)
 signal close_requested
 
 const Cmd = InventoryUI.Cmd
+
+@export var tile_scene: PackedScene      ## file_tile.tscn
+@export var task_link_scene: PackedScene ## task_link.tscn
 
 var shell: InventoryUI ## For prompts, notepads and opening more windows.
 var current: InvFile
@@ -15,32 +19,59 @@ var _inv: Inventory
 var _ctx: InvFile ## File the context menu was opened on (null = empty space).
 var _back: Array[InvFile] = []
 var _forward: Array[InvFile] = []
+var _dynamic_links: Array[LinkButton] = [] ## Task links that depend on the selection.
 
-var _back_btn: Button
-var _fwd_btn: Button
-var _up_btn: Button
-var _address: LineEdit
-var _side: VBoxContainer
-var _view: InventoryUI.FolderView
-var _st_count: Label
-var _st_sel: Label
-var _st_free: Label
-var _menu: PopupMenu
+@onready var _file_menu: MenuButton = %FileMenu
+@onready var _edit_menu: MenuButton = %EditMenu
+@onready var _back_btn: Button = %Back
+@onready var _fwd_btn: Button = %Forward
+@onready var _up_btn: Button = %Up
+@onready var _address: LineEdit = %Address
+@onready var _go_btn: Button = %Go
+@onready var _view: FolderView = %View
+@onready var _task_links: VBoxContainer = %TaskLinks
+@onready var _new_folder_link: LinkButton = %NewFolderLink
+@onready var _new_text_link: LinkButton = %NewTextLink
+@onready var _places_group: Control = %PlacesGroup
+@onready var _drive_link: LinkButton = %DriveLink
+@onready var _parent_link: LinkButton = %ParentLink
+@onready var _detail_name: Label = %DetailName
+@onready var _detail_info: Label = %DetailInfo
+@onready var _drive_bar: ProgressBar = %DriveBar
+@onready var _drive_usage: Label = %DriveUsage
+@onready var _st_count: Label = %StatusCount
+@onready var _st_sel: Label = %StatusSel
+@onready var _st_free: Label = %StatusFree
+@onready var _menu: PopupMenu = %ContextMenu
 
 
-func _init(p_shell: InventoryUI, p_inv: Inventory, start: InvFile) -> void:
+## Call before adding the view to the tree.
+func setup(p_shell: InventoryUI, p_inv: Inventory, start: InvFile) -> void:
 	shell = p_shell
 	_inv = p_inv
 	current = start
-	add_theme_constant_override("separation", 3)
-	add_child(_build_menu_bar())
-	add_child(_build_toolbar())
-	add_child(_build_main())
-	add_child(_build_status_bar())
 
-	_menu = PopupMenu.new()
-	_menu.id_pressed.connect(func(id: int): do_command(id, _ctx))
-	add_child(_menu)
+
+func _ready() -> void:
+	_hook_menu(_file_menu, _fill_file_menu)
+	_hook_menu(_edit_menu, _fill_edit_menu)
+
+	_back_btn.pressed.connect(_go_back)
+	_fwd_btn.pressed.connect(_go_forward)
+	_up_btn.pressed.connect(_go_up)
+	_up_btn.set_drag_forwarding(Callable(), _can_drop_up, _drop_up)
+	_address.text_submitted.connect(_go_path)
+	_go_btn.pressed.connect(func(): _go_path(_address.text))
+
+	_view.dropped.connect(func(dragged: InvFile): _inv.move(dragged, current))
+	_view.context.connect(func(pos: Vector2): _show_menu(null, pos))
+	_view.cleared.connect(func(): _select(null))
+
+	_new_folder_link.pressed.connect(func(): _do(Cmd.NEW_FOLDER, null))
+	_new_text_link.pressed.connect(func(): _do(Cmd.NEW_TEXT, null))
+	_drive_link.pressed.connect(func(): _go(_inv.root))
+	_parent_link.pressed.connect(_go_up)
+	_menu.id_pressed.connect(func(id: int): _do(id, _ctx))
 
 	_inv.changed.connect(refresh)
 
@@ -62,150 +93,21 @@ func menu_open() -> bool:
 ## Keyboard shortcuts. Returns true if the key was used.
 func handle_key(event: InputEventKey) -> bool:
 	match event.keycode:
-		KEY_DELETE: do_command(Cmd.DELETE, selected)
-		KEY_F2: do_command(Cmd.RENAME, selected)
-		KEY_ENTER, KEY_KP_ENTER: do_command(Cmd.OPEN, selected)
+		KEY_DELETE: _do(Cmd.DELETE, selected)
+		KEY_F2: _do(Cmd.RENAME, selected)
+		KEY_ENTER, KEY_KP_ENTER: _do(Cmd.OPEN, selected)
 		KEY_BACKSPACE: _go_up()
 		_: return false
 	return true
 
 
-#region Build
-
-func _build_menu_bar() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 0)
-	row.add_child(_make_menu("File", _fill_file_menu))
-	row.add_child(_make_menu("Edit", _fill_edit_menu))
-	return row
-
-
-func _make_menu(title: String, fill: Callable) -> MenuButton:
-	var m := MenuButton.new()
-	m.text = title
-	m.focus_mode = Control.FOCUS_NONE
+## File/Edit items depend on what's selected, so they're filled each time the menu opens.
+func _hook_menu(m: MenuButton, fill: Callable) -> void:
 	var p := m.get_popup()
 	p.about_to_popup.connect(func():
 		p.clear()
 		fill.call(p))
-	p.id_pressed.connect(func(id: int): do_command(id, selected))
-	return m
-
-
-func _fill_file_menu(p: PopupMenu) -> void:
-	var valid := _actions_for(selected)
-	p.add_item(InventoryUI.CMD_LABEL[Cmd.NEW_FOLDER], Cmd.NEW_FOLDER)
-	p.add_item(InventoryUI.CMD_LABEL[Cmd.NEW_TEXT], Cmd.NEW_TEXT)
-	p.add_separator()
-	for cmd in [Cmd.OPEN, Cmd.OPEN_NEW]:
-		p.add_item(InventoryUI.CMD_LABEL[cmd], cmd)
-		p.set_item_disabled(p.item_count - 1, not valid.has(cmd))
-	p.add_separator()
-	p.add_item(InventoryUI.CMD_LABEL[Cmd.CLOSE], Cmd.CLOSE)
-
-
-func _fill_edit_menu(p: PopupMenu) -> void:
-	var valid := _actions_for(selected)
-	for cmd in [Cmd.RENAME, Cmd.DELETE, Cmd.RECYCLE, Cmd.SPLIT]:
-		p.add_item(InventoryUI.CMD_LABEL[cmd], cmd)
-		p.set_item_disabled(p.item_count - 1, not valid.has(cmd))
-
-
-func _build_toolbar() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-
-	_back_btn = _toolbar_button("Back", _go_back)
-	_fwd_btn = _toolbar_button("Forward", _go_forward)
-	_up_btn = _toolbar_button("Up", _go_up)
-	_up_btn.tooltip_text = "Up one level (drop items here to move them up)"
-	_up_btn.set_drag_forwarding(Callable(), _can_drop_up, _drop_up)
-	row.add_child(_back_btn)
-	row.add_child(_fwd_btn)
-	row.add_child(_up_btn)
-	row.add_child(VSeparator.new())
-
-	var label := Label.new()
-	label.text = "Address"
-	row.add_child(label)
-
-	_address = LineEdit.new()
-	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_address.text_submitted.connect(_go_path)
-	row.add_child(_address)
-
-	row.add_child(_toolbar_button("Go", func(): _go_path(_address.text)))
-	return row
-
-
-func _toolbar_button(text: String, cb: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(cb)
-	return b
-
-
-func _build_main() -> Control:
-	var row := HBoxContainer.new()
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 4)
-
-	# Left task pane
-	var side_panel := PanelContainer.new()
-	side_panel.custom_minimum_size = Vector2(160, 0)
-	side_panel.add_theme_stylebox_override("panel", InventoryUI._box(InventoryUI.XP_SIDE, Color.TRANSPARENT, 0, 0, 6, 6))
-	row.add_child(side_panel)
-	var side_scroll := ScrollContainer.new()
-	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	side_panel.add_child(side_scroll)
-	_side = VBoxContainer.new()
-	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_side.add_theme_constant_override("separation", 8)
-	side_scroll.add_child(_side)
-
-	# File area
-	var view_panel := PanelContainer.new()
-	view_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	view_panel.add_theme_stylebox_override("panel", InventoryUI._box(Color.WHITE, InventoryUI.XP_BORDER, 1, 0, 2, 2))
-	row.add_child(view_panel)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	view_panel.add_child(scroll)
-
-	_view = InventoryUI.FolderView.new()
-	_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_view.size_flags_vertical = Control.SIZE_EXPAND_FILL # empty space must accept drops and clicks
-	_view.add_theme_constant_override("h_separation", 6)
-	_view.add_theme_constant_override("v_separation", 6)
-	_view.dropped.connect(func(dragged: InvFile): _inv.move(dragged, current))
-	_view.context.connect(func(pos: Vector2): _show_menu(null, pos))
-	_view.cleared.connect(func(): _select(null))
-	scroll.add_child(_view)
-	return row
-
-
-func _build_status_bar() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	_st_count = _status_label()
-	_st_sel = _status_label()
-	_st_free = _status_label()
-	_st_free.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	row.add_child(_st_count)
-	row.add_child(_st_sel)
-	row.add_child(_st_free)
-	return row
-
-
-func _status_label() -> Label:
-	var l := Label.new()
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.clip_text = true
-	l.add_theme_stylebox_override("normal", InventoryUI._box(InventoryUI.XP_BEIGE, Color("aca899"), 1, 0, 4, 1))
-	return l
-
-#endregion
+	p.id_pressed.connect(func(id: int): _do(id, selected))
 
 
 #region Refresh
@@ -237,7 +139,8 @@ func refresh() -> void:
 
 
 func _add_tile(f: InvFile) -> void:
-	var t := InventoryUI.FileTile.new(f)
+	var t: FileTile = tile_scene.instantiate()
+	t.file = f # before add_child: the tile reads it in _ready
 	t.opened.connect(_open)
 	t.selected.connect(_select)
 	t.context.connect(_show_menu)
@@ -250,7 +153,7 @@ func _select(f: InvFile) -> void:
 	get_viewport().gui_release_focus() # so keys like Delete reach us, not the address bar
 	selected = f
 	for t in _view.get_children():
-		if t is InventoryUI.FileTile: t.set_selected(t.file == f)
+		if t is FileTile: t.set_selected(t.file == f)
 	_refresh_side()
 	_refresh_status()
 
@@ -267,88 +170,36 @@ func _note(msg: String) -> void:
 	_st_sel.text = msg
 
 
-## The blue task pane on the left. Its links depend on what's selected, like in Explorer.
+## The blue task pane. The groups are in the scene; only the selection links and numbers change here.
 func _refresh_side() -> void:
-	for c in _side.get_children():
-		_side.remove_child(c)
-		c.queue_free()
-
-	var tasks := _group("File and Folder Tasks")
-	_link(tasks, "Make a new folder", func(): do_command(Cmd.NEW_FOLDER, null))
-	_link(tasks, "Make a new text file", func(): do_command(Cmd.NEW_TEXT, null))
+	for l in _dynamic_links:
+		_task_links.remove_child(l)
+		l.queue_free()
+	_dynamic_links.clear()
 	if selected != null:
 		for cmd in _actions_for(selected):
-			_link(tasks, _task_text(cmd, selected), func(): do_command(cmd, selected))
+			_add_task_link(_task_text(cmd, selected), func(): _do(cmd, selected))
 
-	if current.parent != null:
-		var places := _group("Other Places")
-		_link(places, "Drive (C:)", func(): _go(_inv.root))
-		_link(places, "Parent folder", _go_up)
+	_places_group.visible = current.parent != null
 
-	var details := _group("Details")
 	var shown := selected if selected != null else current
-	var d_name := Label.new()
-	d_name.text = shown.display_name() if shown.parent != null else "Drive (C:)"
-	d_name.add_theme_color_override("font_color", InventoryUI.XP_LINK)
-	_wrap_label(d_name)
-	details.add_child(d_name)
-	var info := Label.new()
-	info.text = InventoryUI.type_name(shown) + "\nSize: " + InventoryUI.format_size(shown.size_bytes())
-	if shown.is_stack(): info.text += "\nQuantity: %d" % shown.count
-	_wrap_label(info)
-	details.add_child(info)
+	_detail_name.text = shown.display_name() if shown.parent != null else "Drive (C:)"
+	var info := InventoryUI.type_name(shown) + "\nSize: " + InventoryUI.format_size(shown.size_bytes())
+	if shown.is_stack(): info += "\nQuantity: %d" % shown.count
+	_detail_info.text = info
 
-	var drive := _group("Drive (C:)")
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.max_value = _inv.capacity
-	bar.value = _inv.used()
-	bar.custom_minimum_size = Vector2(0, 14)
-	drive.add_child(bar)
-	var usage := Label.new()
-	usage.text = "%s used\n%s total" % [InventoryUI.format_size(_inv.used()), InventoryUI.format_size(_inv.capacity)]
-	_wrap_label(usage)
-	drive.add_child(usage)
+	_drive_bar.max_value = _inv.capacity
+	_drive_bar.value = _inv.used()
+	_drive_usage.text = "%s used\n%s total" % [
+		InventoryUI.format_size(_inv.used()), InventoryUI.format_size(_inv.capacity)]
 
 
-## One box: blue header, light body. Returns the body to add things to.
-func _group(title: String) -> VBoxContainer:
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 0)
-	var head := PanelContainer.new()
-	head.add_theme_stylebox_override("panel", InventoryUI._box(InventoryUI.XP_GROUP_HEAD, Color.TRANSPARENT, 0, 3, 8, 4))
-	var l := Label.new()
-	l.text = title
-	l.add_theme_color_override("font_color", InventoryUI.XP_LINK)
-	head.add_child(l)
-	wrap.add_child(head)
-
-	var body_panel := PanelContainer.new()
-	body_panel.add_theme_stylebox_override("panel", InventoryUI._box(InventoryUI.XP_GROUP_BODY, Color.WHITE, 1, 0, 8, 6))
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 4)
-	body_panel.add_child(body)
-	wrap.add_child(body_panel)
-	_side.add_child(wrap)
-	return body
-
-
-func _link(body: Control, text: String, cb: Callable) -> void:
-	var l := LinkButton.new()
+func _add_task_link(text: String, cb: Callable) -> void:
+	var l: LinkButton = task_link_scene.instantiate()
 	l.text = text
-	l.underline = LinkButton.UNDERLINE_MODE_ON_HOVER
-	l.focus_mode = Control.FOCUS_NONE
-	l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	l.add_theme_color_override("font_color", InventoryUI.XP_LINK)
-	l.add_theme_color_override("font_hover_color", InventoryUI.XP_LINK_HOVER)
 	l.pressed.connect(cb)
-	body.add_child(l)
-
-
-func _wrap_label(l: Label) -> void:
-	l.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.custom_minimum_size.x = 90
+	_task_links.add_child(l)
+	_dynamic_links.push_back(l)
 
 
 func _task_text(cmd: int, f: InvFile) -> String:
@@ -361,6 +212,29 @@ func _task_text(cmd: int, f: InvFile) -> String:
 		Cmd.RENAME: return "Rename this %s" % noun
 		Cmd.DELETE: return "Delete this %s" % noun
 	return InventoryUI.CMD_LABEL.get(cmd, "")
+
+#endregion
+
+
+#region Menus
+
+func _fill_file_menu(p: PopupMenu) -> void:
+	var valid := _actions_for(selected)
+	p.add_item(InventoryUI.CMD_LABEL[Cmd.NEW_FOLDER], Cmd.NEW_FOLDER)
+	p.add_item(InventoryUI.CMD_LABEL[Cmd.NEW_TEXT], Cmd.NEW_TEXT)
+	p.add_separator()
+	for cmd in [Cmd.OPEN, Cmd.OPEN_NEW]:
+		p.add_item(InventoryUI.CMD_LABEL[cmd], cmd)
+		p.set_item_disabled(p.item_count - 1, not valid.has(cmd))
+	p.add_separator()
+	p.add_item(InventoryUI.CMD_LABEL[Cmd.CLOSE], Cmd.CLOSE)
+
+
+func _fill_edit_menu(p: PopupMenu) -> void:
+	var valid := _actions_for(selected)
+	for cmd in [Cmd.RENAME, Cmd.DELETE, Cmd.RECYCLE, Cmd.SPLIT]:
+		p.add_item(InventoryUI.CMD_LABEL[cmd], cmd)
+		p.set_item_disabled(p.item_count - 1, not valid.has(cmd))
 
 #endregion
 
@@ -492,7 +366,7 @@ func _show_menu(f: InvFile, pos: Vector2) -> void:
 
 
 ## Runs `cmd` on `f`. Ignores it if `f` can't take that action right now.
-func do_command(cmd: int, f: InvFile) -> void:
+func _do(cmd: int, f: InvFile) -> void:
 	match cmd:
 		Cmd.NEW_FOLDER:
 			var here := current # the prompt is a window now, so you may navigate before pressing OK
