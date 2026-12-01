@@ -109,7 +109,7 @@ func _update_wind(delta: float) -> void:
 	if _wind_timer <= 0.0:
 		_wind_timer = wind_change_seconds
 		_wind_target = Vector2.from_angle(randf() * TAU) * randf() * max_wind
-	wind = wind.move_toward(_wind_target, delta * 0.1) # eases, so gusts don't snap
+	wind = wind.move_toward(_wind_target, delta * 5) # eases, so gusts don't snap
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("cloud_wind", wind * CLOUD_WIND_SCALE)
 
