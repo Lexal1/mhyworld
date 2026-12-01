@@ -6,7 +6,7 @@ signal selected(file: InvFile)
 signal context(file: InvFile, global_pos: Vector2)
 signal dropped(dragged: InvFile, onto: InvFile)
 
-const ICON_SCENE := preload("res://scenes/ui/file_tile.tscn")
+const ICON_SCENE := preload("res://scenes/ui/file_icon.tscn") ## Drag preview. (Was file_tile.tscn, which isn't a FileIcon.)
 const SELECTED_TINT := Color(0.6, 0.72, 1.0)
 
 var file: InvFile ## Set before adding the tile to the tree.

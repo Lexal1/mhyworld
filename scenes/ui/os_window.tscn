@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/inventory/os_window.gd" id="1_win"]
+
+[node name="OSWindow" type="PanelContainer"]
+theme_type_variation = &"Frame"
+script = ExtResource("1_win")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="TitleBar" type="PanelContainer" parent="Box"]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Box/TitleBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="Box/TitleBar/Row"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Title" type="Label" parent="Box/TitleBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_type_variation = &"WhiteLabel"
+clip_text = true
+
+[node name="Minimize" type="Button" parent="Box/TitleBar/Row"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+focus_mode = 0
+text = "_"
+
+[node name="Close" type="Button" parent="Box/TitleBar/Row"]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"CloseButton"
+text = "X"
+
+[node name="Content" type="PanelContainer" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"BodyPanel"
+
+[node name="GripRow" type="PanelContainer" parent="Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BodyPanel"
+
+[node name="Row" type="HBoxContainer" parent="Box/GripRow"]
+layout_mode = 2
+
+[node name="Spacer" type="Control" parent="Box/GripRow/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Grip" type="Control" parent="Box/GripRow/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+mouse_default_cursor_shape = 12
+
+[connection signal="gui_input" from="Box/TitleBar" to="." method="_on_bar_input"]
+[connection signal="pressed" from="Box/TitleBar/Row/Minimize" to="." method="_on_minimize_pressed"]
+[connection signal="pressed" from="Box/TitleBar/Row/Close" to="." method="_on_close_pressed"]
+[connection signal="gui_input" from="Box/GripRow/Row/Grip" to="." method="_on_grip_input"]

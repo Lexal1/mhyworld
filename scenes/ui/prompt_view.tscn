@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/inventory/prompt_view.gd" id="1_script"]
+
+[node name="PromptView" type="VBoxContainer"]
+custom_minimum_size = Vector2(240, 0)
+script = ExtResource("1_script")
+
+[node name="Line" type="LineEdit" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+alignment = 2
+
+[node name="Ok" type="Button" parent="Row"]
+layout_mode = 2
+text = "OK"
+
+[node name="Cancel" type="Button" parent="Row"]
+layout_mode = 2
+text = "Cancel"
+
+[connection signal="text_submitted" from="Line" to="." method="_on_line_submitted"]
+[connection signal="pressed" from="Row/Ok" to="." method="_on_ok_pressed"]
+[connection signal="pressed" from="Row/Cancel" to="." method="_on_cancel_pressed"]
