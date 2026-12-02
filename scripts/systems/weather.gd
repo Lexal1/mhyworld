@@ -25,7 +25,7 @@ const SHELTER_RANGE := 40.0
 @export var fade_seconds := 30.0 ## How long clouds take to thicken or thin.
 
 @export_group("Wind")
-@export var max_wind := 6.0
+@export var max_wind := 6.0 ## higher = slower (verify?)
 @export var wind_change_seconds := 20.0
 @export var wind_transition_seconds := 8.0 ## How long a gust takes to ease to its new value. Keep below wind_change_seconds.
 
