@@ -59,6 +59,11 @@ func remove(id: StringName, count := 1) -> bool:
 	changed.emit()
 	return true
 
+func count_of(id: StringName) -> int:
+	var n := 0
+	for s in _stacks_of(root, InvFile.Kind.ITEM, id): n += s.count
+	return n
+
 #endregion
 
 

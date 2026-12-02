@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c32tdyumffgi6"]
 
-[ext_resource type="Script" uid="uid://dq0xgjrmpm7w2" path="res://scripts/systems/hotbar_slot.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://dq0xgjrmpm7w2" path="res://scripts/systems/inventory/hotbar/hotbar_slot.gd" id="1_script"]
 
 [sub_resource type="StyleBoxFlat" id="slot_bg"]
 bg_color = Color(0.05, 0.06, 0.1, 0.6)

@@ -8,12 +8,16 @@ const SLOT_COUNT := 9
 
 var slots: Array[StringName] = []
 var selected := 0
+var _inventory: Inventory
 
 
 func _init() -> void:
 	slots.resize(SLOT_COUNT)
 	slots.fill(&"")
 
+func bind(inv: Inventory) -> void:
+	_inventory = inv
+	inv.changed.connect(_prune)
 
 func selected_item() -> StringName: return slots[selected]
 
@@ -30,6 +34,16 @@ func set_slot(i: int, id: StringName) -> void:
 
 ## Used by the inventory drop: selected slot if empty, else first empty slot, else replaces selected.
 func assign(id: StringName) -> void:
+	if _inventory != null and _inventory.count_of(id) <= 0: return
 	if slots.has(id): return
 	var i := selected if slots[selected] == &"" else slots.find(&"")
 	set_slot(selected if i < 0 else i, id)
+
+## Empties slots whose item is no longer in the inventory.
+func _prune() -> void:
+	var dirty := false
+	for i in SLOT_COUNT:
+		if slots[i] != &"" and _inventory.count_of(slots[i]) <= 0:
+			slots[i] = &""
+			dirty = true
+	if dirty: changed.emit()

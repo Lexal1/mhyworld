@@ -57,4 +57,4 @@ func _layout() -> void:
 		var angle := d * TAU / n
 		var c := ring_centre + Vector2(sin(angle), -cos(angle)) * radius
 		_slots[i].position = c - _slots[i].size * 0.5
-		_slots[i].set_tilt(1.0 - minf(absf(d), 1.0)) # diamond only when at the top
+		_slots[i].set_tilt(d)

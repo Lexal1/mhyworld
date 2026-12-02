@@ -239,6 +239,7 @@ func _on_player_place_block(pos: Vector3, block_idx: int) -> void:
 		_drop_block(old_block, pos)
 		player.play_break_sfx()
 	else:
+		player.inventory.remove(BlockRegistry.get_by_idx(block_idx).id)
 		player.play_place_sfx()
 
 

@@ -11,6 +11,8 @@ func set_item(id: StringName) -> void:
 
 
 ## 0 = flat square, 1 = selected (diamond). The icon is turned back so the item stays upright.
-func set_tilt(amount: float) -> void:
-	rotation_degrees = TILT_DEGREES * amount
+## `d` = signed distance from the selected position, in slots. 0 = diamond, ±1 = flat square.
+## The angle follows d continuously, so the turn direction matches the scroll direction.
+func set_tilt(d: float) -> void:
+	rotation_degrees = TILT_DEGREES * (1.0 - clampf(d, -1.0, 1.0))
 	_icon.rotation_degrees = -rotation_degrees

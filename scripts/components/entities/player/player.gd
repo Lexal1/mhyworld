@@ -27,6 +27,7 @@ var target_entity: Entity: ## What the crosshair is on, if anything.
 
 
 func _ready() -> void:
+	hotbar.bind(inventory)
 	world = %World
 	process_physics_priority = 100
 	super()

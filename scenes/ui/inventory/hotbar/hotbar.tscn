@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cg4jhw7mu6wjb"]
 
-[ext_resource type="Script" uid="uid://3wq7e1emhueu" path="res://scripts/systems/hotbar_ui.gd" id="1_11rb4"]
+[ext_resource type="Script" uid="uid://3wq7e1emhueu" path="res://scripts/systems/inventory/hotbar/hotbar_ui.gd" id="1_11rb4"]
 [ext_resource type="PackedScene" uid="uid://c32tdyumffgi6" path="res://scenes/ui/inventory/hotbar/hotbar_slot.tscn" id="2_b77dv"]
 
 [node name="Hotbar" type="Control" unique_id=1097578465]

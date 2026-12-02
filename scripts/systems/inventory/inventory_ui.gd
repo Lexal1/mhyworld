@@ -51,11 +51,13 @@ var _day_night: DayNight
 @onready var _info: Label = %Info
 @onready var _clock: Label = %Clock
 @onready var _taskbar: Control = $Outer/Taskbar
+@onready var _strip: HotbarStrip = %HotbarStrip
 
 
 func _ready() -> void:
 	z_index = 100 # the HUD is z 99; without this the crosshair draws over the inventory
 	_inv = player.inventory
+	_strip.setup(player.hotbar, _inv)
 	for c: Control in [_taskbar, _start_btn, _tray, _task_box.get_parent()]:
 		_make_hotbar_drop(c)
 	_inv.changed.connect(_on_inventory_changed)

@@ -66,7 +66,8 @@ func _update_target(delta: float) -> void:
 			player.place_block.emit(hit_pos + normal, BlockRegistry.get_idx_of(id))
 	if Input.is_action_just_pressed("mouse3"):
 		var picked: Block = player.world.get_block_at(hit_pos)
-		if picked != null: player.hotbar.set_slot(player.hotbar.selected, picked.id)
+		if picked != null and player.inventory.count_of(picked.id) > 0:
+			player.hotbar.set_slot(player.hotbar.selected, picked.id)
 
 
 func _clear_target() -> void:

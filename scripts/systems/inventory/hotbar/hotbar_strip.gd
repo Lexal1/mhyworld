@@ -1,0 +1,37 @@
+class_name HotbarStrip extends HBoxContainer
+## The hotbar as "apps" on the inventory taskbar: one button per filled slot.
+## The HUD ring is hidden behind the taskbar while the inventory is open.
+
+@export var app_scene: PackedScene
+
+var _hotbar: Hotbar
+var _inv: Inventory
+var _buttons: Array[Button] = []
+
+
+func _ready() -> void:
+	for i in Hotbar.SLOT_COUNT:
+		var b: Button = app_scene.instantiate()
+		add_child(b)
+		_buttons.push_back(b)
+
+
+func setup(h: Hotbar, inv: Inventory) -> void:
+	_hotbar = h
+	_inv = inv
+	h.changed.connect(_refresh)
+	h.selected_changed.connect(func(_step: int): _refresh())
+	inv.changed.connect(_refresh) # counts change when you place a block
+	_refresh()
+
+
+func _refresh() -> void:
+	for i in _buttons.size():
+		var id := _hotbar.slots[i]
+		var b := _buttons[i]
+		b.visible = id != &""
+		if id == &"": continue
+		b.icon = FileIcon._block_icon(id)
+		b.text = "%s x%d" % [id, _inv.count_of(id)]
+		b.tooltip_text = String(id)
+		b.set_pressed_no_signal(i == _hotbar.selected) # "pressed" = selected, like the focused window
