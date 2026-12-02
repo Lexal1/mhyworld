@@ -37,6 +37,10 @@ class_name DayNight extends Node
 @export var night_top := Color("060a1e")
 @export var night_horizon := Color("141b3a")
 
+@export_group("Space")
+@export var space_color := Color("02030a")
+
+var space_amount := 0.0 ## 0 = ground, 1 = space. SpaceSystem sets this.
 var time := 0.0 ## 0.0 = midnight, 0.5 = noon. Wraps at 1.0.
 var day := 0 ## Counts up each noon. Drives the moon phase.
 var realtime := false ## When true, `time` follows the computer's clock instead of day_duration.
@@ -108,6 +112,9 @@ func _process(delta: float) -> void:
 	label.text = get_time()
 
 
+func sky_material() -> ShaderMaterial: return _sky_mat
+
+
 ## Local time of day as 0..1 (0.0 = midnight, 0.5 = noon), same scale as `time`.
 func _clock_time() -> float:
 	var t := Time.get_time_dict_from_system() # local time, not UTC
@@ -175,7 +182,9 @@ func update_environment() -> void:
 	# Grey the sky here (not in the shader) so the fog colour follows it too.
 	var top := _grey_out(_ramp(night_top, dusk_top, day_top, h), overcast)
 	var horizon := _grey_out(_ramp(night_horizon, dusk_horizon, day_horizon, h), overcast)
-	var dusk := (1.0 - smoothstep(0.0, 0.35, absf(h))) * lerpf(1.0, 0.4, overcast) # 1 at sunrise/sunset
+	top = top.lerp(space_color, space_amount)
+	horizon = horizon.lerp(space_color, space_amount)
+	var dusk := (1.0 - smoothstep(0.0, 0.35, absf(h))) * lerpf(1.0, 0.4, overcast) * (1.0 - space_amount)
 	var daylight := smoothstep(-0.1, 0.25, h)
 
 	if _sky_mat != null:
@@ -188,7 +197,8 @@ func update_environment() -> void:
 		_sky_mat.set_shader_parameter("cloud_cover", cloud_cover)
 		_sky_mat.set_shader_parameter("dusk", dusk)
 		_sky_mat.set_shader_parameter("daylight", daylight)
-		_sky_mat.set_shader_parameter("star_amount", 1.0 - smoothstep(-0.15, 0.05, h))
+		_sky_mat.set_shader_parameter("star_amount", maxf(1.0 - smoothstep(-0.15, 0.05, h), space_amount))
+		_sky_mat.set_shader_parameter("space_amount", space_amount)
 		_sky_mat.set_shader_parameter("moon_frame", day % maxi(1, int(atlas.x * atlas.y)))
 
 	var env := sky.environment

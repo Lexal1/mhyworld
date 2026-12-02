@@ -65,8 +65,7 @@ func _process(delta: float) -> void:
 
 	_rain.global_position = player.global_position + Vector3(0.0, rain_height, 0.0)
 	_rain.gravity = Vector3(wind.x, -4.0, wind.y)
-	_rain.emitting = is_raining() and not _sheltered
-
+	_rain.emitting = is_raining() and not _sheltered and day_night.space_amount < 0.3
 
 func _physics_process(delta: float) -> void:
 	# Ray queries are only safe in the physics step, so the roof check lives here.

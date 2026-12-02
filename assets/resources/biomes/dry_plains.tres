@@ -10,4 +10,5 @@ humidity = -0.5
 amplitude = 0.06
 surface_block = &"grass_dry"
 filler_depth = 3
+map_color = Color(0.99607843, 0.72156864, 0.32941177, 1)
 metadata/_custom_type_script = "uid://cd1lv5412sviq"

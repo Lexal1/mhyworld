@@ -10,4 +10,5 @@ humidity = -0.5
 amplitude = 0.035
 surface_block = &"ash"
 filler_depth = 3
+map_color = Color(0.1254902, 0.1254902, 0.2509804, 1)
 metadata/_custom_type_script = "uid://cd1lv5412sviq"

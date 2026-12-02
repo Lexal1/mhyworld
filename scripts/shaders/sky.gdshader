@@ -22,12 +22,20 @@ uniform vec2 moon_atlas = vec2(4.0, 2.0);  // columns, rows
 uniform float moon_frame = 0.0;
 
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5; // set by day_night.gd: 0 = clear, 1 = overcast
-uniform float cloud_scale = 1.5;
 uniform vec2 cloud_wind = vec2(0.02, 0.0); // drift, in noise units per second
 uniform float cloud_evolve = 0.03;         // how fast the shapes morph in place
 uniform float cloud_softness = 0.2;        // higher = fluffier edges
 uniform float sky_bands = 10.0;            // PSX: gradient colour steps from horizon to zenith
 uniform float cloud_pixels = 32.0;         // PSX: cloud cells per noise unit (lower = chunkier)
+
+uniform float space_amount : hint_range(0.0, 1.0) = 0.0; // day_night.gd
+uniform vec3 camera_pos = vec3(0.0);                      // space_system.gd
+uniform float cloud_height = 90.0;                        // world Y of the cloud layer
+uniform float cloud_size = 64.0;                          // blocks per noise unit
+uniform sampler2D planet_texture : source_color, filter_nearest, repeat_enable;
+uniform vec2 planet_center = vec2(0.5); // player's position as 0..1 across the world (space_system.gd)
+uniform float planet_size_near = 1.3;                     // radians, planet shrinks as you rise
+uniform float planet_size_far = 0.7;
 
 float hash31(vec3 p) {
 	p = fract(p * 0.1031);
@@ -121,7 +129,8 @@ void sky() {
 
 	// Halo around the sun
 	float sun_cos = dot(dir, sun_dir);
-	float above = smoothstep(-0.1, 0.1, dir.y);
+	float above = mix(smoothstep(-0.1, 0.1, dir.y), 1.0, space_amount);
+	float horizon_cut = mix(step(0.0, dir.y), 1.0, space_amount);
 	float sun_up = smoothstep(-0.15, 0.05, sun_dir.y);
 	vec3 halo_col = mix(vec3(1.0, 0.9, 0.7), glow_color, dusk);
 	float halo = pow(max(sun_cos, 0.0), 24.0) * 0.35 + pow(max(sun_cos, 0.0), 6.0) * 0.12;
@@ -140,31 +149,50 @@ void sky() {
 		col += vec3(0.5, 0.6, 1.0) * moon_halo * star_amount * above;
 		if (m.z > 0.5) {
 			vec4 t = textureLod(moon_texture, atlas_uv(m.xy, moon_atlas, moon_frame), 0.0);
-			col = mix(col, t.rgb * 1.5, t.a * star_amount * step(0.0, dir.y));
+			col = mix(col, t.rgb * 1.5, t.a * star_amount * horizon_cut);
 		}
 
 		vec3 s = body_uv(dir, sun_dir, sun_size, up_axis);
 		if (s.z > 0.5) {
 			vec4 t = textureLod(sun_texture, atlas_uv(s.xy, sun_atlas, sun_frame), 0.0);
 			vec3 tint = mix(vec3(1.0, 0.95, 0.85), glow_color, dusk * 0.7);
-			col = mix(col, t.rgb * tint * 2.0, t.a * step(0.0, dir.y));
+			col = mix(col, t.rgb * tint * 2.0, t.a * horizon_cut);
+		}
+
+		if (dir.y < 0.0 && space_amount > 0.0) {
+			float R = mix(planet_size_near, planet_size_far, space_amount);
+			vec2 off = dir.xz / sin(R);          // position on the disc, -1..1
+			float r2 = dot(off, off);
+			if (r2 < 1.0) {
+				vec3 n = vec3(off.x, sqrt(1.0 - r2), off.y); // sphere normal (x, up, z)
+				vec3 albedo = textureLod(planet_texture, planet_center + off * 0.5, 0.0).rgb;
+				float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 4.0 + 0.5) / 4.0; // PSX: banded
+				vec3 planet = albedo * (0.06 + 0.94 * light);
+				planet += vec3(0.3, 0.5, 1.0) * pow(1.0 - n.y, 3.0) * (0.15 + 0.85 * light); // edge haze
+				float vis = floor(smoothstep(0.1, 0.6, space_amount) * 4.0 + 0.5) / 4.0;
+				col = mix(col, planet, vis);
+			}
 		}
 	}
 
 	// Clouds: the sky is treated as a flat layer overhead
-	if (dir.y > 0.0) {
-		vec2 plane = dir.xz / (dir.y + 0.12) * cloud_scale;
-		plane = floor(plane * cloud_pixels) / cloud_pixels + TIME * cloud_wind; // PSX: chunky cells, the noise drifts through them
+	float t = (cloud_height - camera_pos.y) / (dir.y + 1e-5);
+	if (abs(dir.y) > 0.001 && t > 0.0) {
+		vec2 plane = (camera_pos.xz + dir.xz * t) / cloud_size;
+		plane = floor(plane * cloud_pixels) / cloud_pixels + TIME * cloud_wind;
 		vec3 p = vec3(plane, TIME * cloud_evolve);
 
 		// Coverage: a lower threshold lets more of the noise count as cloud.
 		// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).
 		float thr = mix(0.35, -0.55, pow(cloud_cover, 1.5));
 		float density = fbm(p);
-		float cov = smoothstep(thr, thr + cloud_softness, density);
-		cov *= smoothstep(0.0, 0.05, cloud_cover); // exactly clear at 0
-		cov *= smoothstep(0.0, 0.15, dir.y);       // fade at the horizon where the noise gets tiny
-		cov = floor(cov * 3.0 + 0.5) / 3.0;        // PSX: a few opacity steps instead of soft edges
+		float cov = smoothstep(thr, thr + cloud_softness, density);   
+		cov *= smoothstep(0.0, 0.05, cloud_cover);                     // exactly clear at 0
+		cov *= smoothstep(0.0, 0.15, abs(dir.y));                      // was dir.y
+		cov *= smoothstep(0.0, 6.0, abs(cloud_height - camera_pos.y)); // thin out while inside the layer
+		cov *= 1.0 - space_amount;                                     // gone in space
+		cov = floor(cov * 3.0 + 0.5) / 3.0;                            // PSX: a few opacity steps instead of soft edges
+
 
 		// Cheap lighting: if it's thinner toward the sun, we're near a sunlit edge.
 		float density_sun = fbm(p + vec3(flat_sun * 0.12, 0.0));

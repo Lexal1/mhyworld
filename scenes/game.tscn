@@ -8,6 +8,7 @@
 [ext_resource type="AudioStream" uid="uid://cc0nd4rgeqi8h" path="res://assets/audio/die.wav" id="4_7r2ba"]
 [ext_resource type="Script" uid="uid://bfg7l3f44cm6h" path="res://scripts/systems/weather.gd" id="5_0tnpc"]
 [ext_resource type="PackedScene" uid="uid://de37u445imeh7" path="res://scenes/ui/hud.tscn" id="6_p57ef"]
+[ext_resource type="Script" uid="uid://mpo7jcm187su" path="res://scripts/systems/space_system.gd" id="6_vtaks"]
 [ext_resource type="PackedScene" uid="uid://icnvwdb1o10x" path="res://scenes/ui/inventory/inventory.tscn" id="8_0tnpc"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_upgun"]
@@ -24,16 +25,6 @@ player = NodePath("../Player")
 
 [node name="Environment" type="Node" parent="World" unique_id=1344819257]
 
-[node name="DayNight" type="Node" parent="World/Environment" unique_id=169369929 node_paths=PackedStringArray("sun", "sky", "label")]
-script = ExtResource("2_gee14")
-sun = NodePath("../SunPivot/Sun")
-sky = NodePath("../Sky")
-label = NodePath("../../../HUD/Time")
-start_hour = 6.5
-sun_tilt_degrees = 0.0
-cloud_cover = 0.258
-day_ambient = 0.8
-
 [node name="Sky" type="WorldEnvironment" parent="World/Environment" unique_id=1793283456]
 environment = ExtResource("2_oaiob")
 
@@ -45,6 +36,16 @@ transform = Transform3D(-4.3711385e-08, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, 
 shadow_enabled = true
 directional_shadow_pancake_size = 1.0
 
+[node name="DayNight" type="Node" parent="World/Environment" unique_id=169369929 node_paths=PackedStringArray("sun", "sky", "label")]
+script = ExtResource("2_gee14")
+sun = NodePath("../SunPivot/Sun")
+sky = NodePath("../Sky")
+label = NodePath("../../../HUD/Time")
+start_hour = 6.5
+sun_tilt_degrees = 0.0
+cloud_cover = 0.258
+day_ambient = 0.8
+
 [node name="Weather" type="Node" parent="World/Environment" unique_id=980706462 node_paths=PackedStringArray("day_night", "player")]
 script = ExtResource("5_0tnpc")
 day_night = NodePath("../DayNight")
@@ -54,6 +55,11 @@ fade_seconds = 33.3
 max_wind = 1.1
 wind_change_seconds = 60.0
 wind_transition_seconds = 20.0
+
+[node name="Space" type="Node" parent="World/Environment" unique_id=1054935861 node_paths=PackedStringArray("player", "day_night")]
+script = ExtResource("6_vtaks")
+player = NodePath("../../../Player")
+day_night = NodePath("../DayNight")
 
 [node name="Player" parent="." unique_id=825439093 instance=ExtResource("2_nni6g")]
 

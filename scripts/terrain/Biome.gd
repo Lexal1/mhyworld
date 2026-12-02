@@ -15,3 +15,6 @@ class_name Biome extends Resource
 @export var surface_block: StringName = &"grass"
 @export var filler_block: StringName = &"dirt"
 @export var filler_depth := 4 ## Layers of filler under the surface, then stone.
+
+@export_group("Map")
+@export var map_color := Color("63b31dff") ## Colour on the planet picture.

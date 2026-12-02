@@ -10,4 +10,5 @@ humidity = 0.3999999999999999
 base_height = 0.5
 amplitude = 0.25
 filler_depth = 3
+map_color = Color(0, 0.5176471, 0.3372549, 1)
 metadata/_custom_type_script = "uid://cd1lv5412sviq"
