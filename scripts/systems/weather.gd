@@ -27,7 +27,7 @@ const SHELTER_RANGE := 40.0
 @export_group("Wind")
 @export var max_wind := 6.0
 @export var wind_change_seconds := 20.0
-@export var wind_smoothing := 0.5 ## Higher = gusts arrive faster. Lower = lazier.
+@export var wind_transition_seconds := 8.0 ## How long a gust takes to ease to its new value. Keep below wind_change_seconds.
 
 @export_group("Rain")
 @export var rain_height := 14.0 ## How far above the player drops spawn.
@@ -39,6 +39,8 @@ var state := State.CLEAR
 var wind := Vector2.ZERO ## Current wind on world X/Z. Other systems can read this.
 
 var _wind_target := Vector2.ZERO
+var _wind_from := Vector2.ZERO
+var _wind_t := 1.0
 var _wind_timer := 0.0
 var _time_left := 0.0
 var _rain: CPUParticles3D
@@ -109,10 +111,12 @@ func _update_wind(delta: float) -> void:
 	_wind_timer -= delta
 	if _wind_timer <= 0.0:
 		_wind_timer = wind_change_seconds
+		_wind_from = wind # start the ease from wherever the wind is right now
 		_wind_target = Vector2.from_angle(randf() * TAU) * randf() * max_wind
-	# Frame-rate independent lerp: closes a fixed fraction of the gap per second.
-	# BUG: wind snaps to being fast before slowing down! figure out how to ease in-out!
-	wind = wind.lerp(_wind_target, 1.0 - exp(-delta * wind_smoothing))
+		_wind_t = 0.0
+
+	_wind_t = minf(_wind_t + delta / wind_transition_seconds, 1.0)
+	wind = _wind_from.lerp(_wind_target, smoothstep(0.0, 1.0, _wind_t))
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("cloud_wind", wind * CLOUD_WIND_SCALE)
 

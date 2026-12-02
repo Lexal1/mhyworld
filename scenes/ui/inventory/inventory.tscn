@@ -2,14 +2,14 @@
 
 [ext_resource type="Script" uid="uid://daojs7v7f6o1i" path="res://scripts/systems/inventory/inventory_ui.gd" id="1_ui"]
 [ext_resource type="PackedScene" uid="uid://bpau8glmpuajx" path="res://scenes/crt.tscn" id="2_crt"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/os_window.tscn" id="3_2kt44"]
 [ext_resource type="Theme" uid="uid://dyqtgkhoetvmi" path="res://assets/resources/theme_xp.tres" id="3_theme"]
-[ext_resource type="PackedScene" path="res://scenes/ui/os_window.tscn" id="4_window"]
-[ext_resource type="PackedScene" path="res://scenes/ui/explorer_view.tscn" id="5_explorer"]
-[ext_resource type="PackedScene" path="res://scenes/ui/notepad_view.tscn" id="6_notepad"]
-[ext_resource type="PackedScene" path="res://scenes/ui/options_view.tscn" id="7_options"]
-[ext_resource type="PackedScene" path="res://scenes/ui/prompt_view.tscn" id="8_prompt"]
-[ext_resource type="PackedScene" path="res://scenes/ui/task_button.tscn" id="9_taskbtn"]
-[ext_resource type="PackedScene" path="res://scenes/ui/desktop_icon.tscn" id="10_icon"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/notepad_view.tscn" id="5_2kt44"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/explorer_view.tscn" id="5_explorer"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/options_view.tscn" id="6_2kt44"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/prompt_view.tscn" id="7_2kt44"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/task_button.tscn" id="9_taskbtn"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/desktop_icon.tscn" id="10_icon"]
 
 [node name="Inventory" type="Control" unique_id=478197342]
 layout_mode = 3
@@ -20,14 +20,14 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("3_theme")
 script = ExtResource("1_ui")
-window_scene = ExtResource("4_window")
+window_scene = ExtResource("3_2kt44")
 explorer_scene = ExtResource("5_explorer")
-notepad_scene = ExtResource("6_notepad")
-options_scene = ExtResource("7_options")
-prompt_scene = ExtResource("8_prompt")
+notepad_scene = ExtResource("5_2kt44")
+options_scene = ExtResource("6_2kt44")
+prompt_scene = ExtResource("7_2kt44")
 task_button_scene = ExtResource("9_taskbtn")
 
-[node name="Outer" type="VBoxContainer" parent="."]
+[node name="Outer" type="VBoxContainer" parent="." unique_id=1504365370]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -37,14 +37,14 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="Desk" type="ColorRect" parent="Outer"]
+[node name="Desk" type="ColorRect" parent="Outer" unique_id=314731585]
 unique_name_in_owner = true
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 color = Color(0.22745098, 0.43137255, 0.64705884, 0.6666667)
 
-[node name="Icons" type="Control" parent="Outer/Desk"]
+[node name="Icons" type="Control" parent="Outer/Desk" unique_id=782866160]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -54,26 +54,37 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="InventoryIcon" parent="Outer/Desk/Icons" instance=ExtResource("10_icon")]
-position = Vector2(12, 12)
+[node name="InventoryIcon" parent="Outer/Desk/Icons" unique_id=1119288694 instance=ExtResource("10_icon")]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 12.0
+offset_bottom = 12.0
 key = &"inventory"
 caption = "My Inventory"
-kind = 0
 
-[node name="OptionsIcon" parent="Outer/Desk/Icons" instance=ExtResource("10_icon")]
-position = Vector2(12, 96)
+[node name="OptionsIcon" parent="Outer/Desk/Icons" unique_id=33722071 instance=ExtResource("10_icon")]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 96.0
+offset_right = 12.0
+offset_bottom = 96.0
 key = &"options"
 caption = "Options"
 kind = 2
 
-[node name="DebugIcon" parent="Outer/Desk/Icons" instance=ExtResource("10_icon")]
+[node name="DebugIcon" parent="Outer/Desk/Icons" unique_id=1068260591 instance=ExtResource("10_icon")]
 unique_name_in_owner = true
-position = Vector2(12, 180)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 180.0
+offset_right = 12.0
+offset_bottom = 180.0
 key = &"debug"
 caption = "Debugging"
 kind = 1
 
-[node name="Windows" type="Control" parent="Outer/Desk"]
+[node name="Windows" type="Control" parent="Outer/Desk" unique_id=1292172123]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -83,53 +94,50 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Taskbar" type="PanelContainer" parent="Outer"]
+[node name="Taskbar" type="PanelContainer" parent="Outer" unique_id=1833343807]
 layout_mode = 2
 theme_type_variation = &"TitleBar"
 
-[node name="TaskRow" type="HBoxContainer" parent="Outer/Taskbar"]
+[node name="TaskRow" type="HBoxContainer" parent="Outer/Taskbar" unique_id=1426391418]
 layout_mode = 2
 
-[node name="StartButton" type="Button" parent="Outer/Taskbar/TaskRow"]
+[node name="StartButton" type="Button" parent="Outer/Taskbar/TaskRow" unique_id=1479329660]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"StartButton"
 text = "start"
 
-[node name="TaskScroll" type="ScrollContainer" parent="Outer/Taskbar/TaskRow"]
+[node name="TaskScroll" type="ScrollContainer" parent="Outer/Taskbar/TaskRow" unique_id=870321851]
 layout_mode = 2
 size_flags_horizontal = 3
 horizontal_scroll_mode = 3
 vertical_scroll_mode = 0
 
-[node name="TaskButtons" type="HBoxContainer" parent="Outer/Taskbar/TaskRow/TaskScroll"]
+[node name="TaskButtons" type="HBoxContainer" parent="Outer/Taskbar/TaskRow/TaskScroll" unique_id=73879944]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 3
 
-[node name="Tray" type="PanelContainer" parent="Outer/Taskbar/TaskRow"]
+[node name="Tray" type="PanelContainer" parent="Outer/Taskbar/TaskRow" unique_id=760905794]
 unique_name_in_owner = true
 layout_mode = 2
-mouse_filter = 0
 
-[node name="TrayRow" type="HBoxContainer" parent="Outer/Taskbar/TaskRow/Tray"]
+[node name="TrayRow" type="HBoxContainer" parent="Outer/Taskbar/TaskRow/Tray" unique_id=1625691699]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Info" type="Label" parent="Outer/Taskbar/TaskRow/Tray/TrayRow"]
+[node name="Info" type="Label" parent="Outer/Taskbar/TaskRow/Tray/TrayRow" unique_id=394214257]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 4
 theme_type_variation = &"WhiteLabel"
 
-[node name="Clock" type="Label" parent="Outer/Taskbar/TaskRow/Tray/TrayRow"]
+[node name="Clock" type="Label" parent="Outer/Taskbar/TaskRow/Tray/TrayRow" unique_id=445030762]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 4
 theme_type_variation = &"WhiteLabel"
 
-[node name="StartMenu" type="PopupMenu" parent="."]
+[node name="StartMenu" type="PopupMenu" parent="." unique_id=1451642993]
 unique_name_in_owner = true
 item_count = 6
 item_0/text = "Continue"

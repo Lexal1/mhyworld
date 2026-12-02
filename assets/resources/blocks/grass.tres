@@ -27,8 +27,8 @@ script = ExtResource("1_55gyr")
 id = &"grass"
 atlas_position = SubResource("Resource_t20kv")
 recycle = Dictionary[StringName, int]({
-&"herba": 5,
-&"terra": 5
+&"herba": 1,
+&"terra": 1
 })
 step_sound = ExtResource("4_h5y0j")
 flammable = SubResource("Resource_rgt2t")

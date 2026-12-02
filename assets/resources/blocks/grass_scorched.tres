@@ -20,7 +20,7 @@ id = &"grass_scorched"
 atlas_position = SubResource("Resource_ncih5")
 recycle = Dictionary[StringName, int]({
 &"permutatio": 2,
-&"terra": 5
+&"terra": 1
 })
 step_sound = ExtResource("3_3qkbx")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

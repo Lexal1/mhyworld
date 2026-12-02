@@ -9,19 +9,9 @@ const PICKUP_SFX := preload("uid://cjix1fey5nmg1")
 const MAX_RAY_STEPS := 64
 const MINE_SFX_INTERVAL := 0.25 ## Seconds between hit sounds while mining.
 
-# Numpad action -> block id
-const HOTBAR := {
-	&"numpad1": &"plate",
-	&"numpad2": &"turf",
-	&"numpad3": &"light",
-}
-
 @export var outline: MeshInstance3D
 @export var sfx: AudioStreamPlayer3D
 
-
-
-var block_selected := &"plate"
 var mine_speed := 1.0 # later: pickaxe raises this, no tool lowers it
 var fast_break := false
 
@@ -45,7 +35,6 @@ func setup() -> void:
 
 func tick(delta: float) -> void:
 	_update_target(delta)
-	_handle_hotbar()
 
 
 #region Targeting
@@ -72,10 +61,12 @@ func _update_target(delta: float) -> void:
 
 	_update_breaking(delta, hit_pos)
 	if Input.is_action_just_pressed("mouse2") and DialogueComponent.talkable(player.target_entity) == null:
-		player.place_block.emit(hit_pos + normal, BlockRegistry.get_idx_of(block_selected))
+		var id := player.hotbar.selected_item()
+		if id != &"": # empty slot places nothing
+			player.place_block.emit(hit_pos + normal, BlockRegistry.get_idx_of(id))
 	if Input.is_action_just_pressed("mouse3"):
 		var picked: Block = player.world.get_block_at(hit_pos)
-		if picked != null: block_selected = picked.id # null if the chunk is busy this frame
+		if picked != null: player.hotbar.set_slot(player.hotbar.selected, picked.id)
 
 
 func _clear_target() -> void:
@@ -164,12 +155,6 @@ func _reset_breaking() -> void:
 #endregion
 
 
-func _handle_hotbar() -> void:
-	for action in HOTBAR:
-		if Input.is_action_just_pressed(action):
-			block_selected = HOTBAR[action]
-
-
 #region Audio
 
 func play_break_sfx() -> void: _play_sfx(sfx, BREAK_SFX)
@@ -187,3 +172,14 @@ func _play_sfx(source: AudioStreamPlayer3D, stream: AudioStream) -> void:
 	source.play()
 
 #endregion
+
+
+#region Hotbar
+
+func _unhandled_input(event: InputEvent) -> void:
+	if Global.is_paused() or player.frozen: return
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_DOWN: player.hotbar.scroll(1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP: player.hotbar.scroll(-1)
+
+#endregion 

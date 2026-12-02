@@ -9,9 +9,9 @@ const CAVE_THRESHOLD := 0.4      ## Lower = more caves.
 const CAVE_SURFACE_BONUS := 0.35 ## Extra threshold at the surface. Higher = fewer surface caves.
 const CAVE_SURFACE_FADE := 12.0  ## Blocks of depth over which the bonus fades to 0.
 const LAT_WEIGHT := 0.7          ## 0 = noise only, 1 = perfect latitude stripes.
-const VARIATION_FRACTION := 0.01 ## How far (as a fraction of world height) terrain can stray above/below the biome height. Higher = wilder.
+const VARIATION_FRACTION := 0.05 ## How far (as a fraction of world height) terrain can stray above/below the biome height. Higher = wilder.
 const Y_STRETCH := 0.9           ## Under 1 stretches the noise vertically, giving taller cliffs.
-const SELECTOR_GAIN := 2.0       ## Higher = sharper switch between the calm and wild noise.
+const SELECTOR_GAIN := 1.0       ## Higher = sharper switch between the calm and wild noise.
 
 static var _cache := {} # seed -> TerrainGenerator
 

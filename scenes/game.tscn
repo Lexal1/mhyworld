@@ -7,8 +7,8 @@
 [ext_resource type="Environment" uid="uid://brc6bsfocnk1h" path="res://assets/resources/game_enviroment.tres" id="2_oaiob"]
 [ext_resource type="AudioStream" uid="uid://cc0nd4rgeqi8h" path="res://assets/audio/die.wav" id="4_7r2ba"]
 [ext_resource type="Script" uid="uid://bfg7l3f44cm6h" path="res://scripts/systems/weather.gd" id="5_0tnpc"]
-[ext_resource type="PackedScene" uid="uid://de37u445imeh7" path="res://scenes/hud.tscn" id="6_p57ef"]
-[ext_resource type="PackedScene" uid="uid://icnvwdb1o10x" path="res://scenes/ui/inventory.tscn" id="8_0tnpc"]
+[ext_resource type="PackedScene" uid="uid://de37u445imeh7" path="res://scenes/ui/hud.tscn" id="6_p57ef"]
+[ext_resource type="PackedScene" uid="uid://icnvwdb1o10x" path="res://scenes/ui/inventory/inventory.tscn" id="8_0tnpc"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_upgun"]
 
@@ -49,7 +49,9 @@ directional_shadow_pancake_size = 1.0
 script = ExtResource("5_0tnpc")
 day_night = NodePath("../DayNight")
 player = NodePath("../../../Player")
+max_wind = 3.0
 wind_change_seconds = 40.0
+wind_transition_seconds = 16.0
 
 [node name="Player" parent="." unique_id=825439093 instance=ExtResource("2_nni6g")]
 

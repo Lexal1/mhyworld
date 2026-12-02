@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/systems/inventory/explorer_view.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://scenes/ui/file_tile.tscn" id="2_tile"]
-[ext_resource type="PackedScene" path="res://scenes/ui/task_link.tscn" id="3_link"]
-[ext_resource type="PackedScene" path="res://scenes/ui/folder_view.tscn" id="4_view"]
+[ext_resource type="Script" uid="uid://isrrtso4blhj" path="res://scripts/systems/inventory/explorer_view.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/file_tile.tscn" id="2_tile"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/task_link.tscn" id="3_link"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/folder_view.tscn" id="4_view"]
 
 [node name="ExplorerView" type="VBoxContainer"]
 theme_override_constants/separation = 3

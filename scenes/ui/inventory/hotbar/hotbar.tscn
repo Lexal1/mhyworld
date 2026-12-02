@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://cg4jhw7mu6wjb"]
+
+[ext_resource type="Script" uid="uid://3wq7e1emhueu" path="res://scripts/systems/hotbar_ui.gd" id="1_11rb4"]
+[ext_resource type="PackedScene" uid="uid://c32tdyumffgi6" path="res://scenes/ui/inventory/hotbar/hotbar_slot.tscn" id="2_b77dv"]
+
+[node name="Hotbar" type="Control" unique_id=1097578465]
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("1_11rb4")
+slot_scene = ExtResource("2_b77dv")

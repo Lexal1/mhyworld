@@ -3,6 +3,7 @@ class_name HUD extends Control
 @onready var ver: Label = $Ver
 @onready var fps: Label = $FPS
 @onready var crosshair: Crosshair = $MarginContainer/Control/Crosshair
+@onready var hotbar_ui: HotbarUI = $Hotbar
 
 var dialogue: DialogueBox
 
@@ -18,3 +19,6 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	fps.text = "%d FPS" % Engine.get_frames_per_second()
+
+func bind_hotbar(h: Hotbar) -> void:
+	hotbar_ui.setup(h)

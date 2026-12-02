@@ -9,6 +9,7 @@ signal die()
 
 var frozen := true ## World releases the player once the spawn chunks are meshed.
 var inventory := Inventory.new()
+var hotbar := Hotbar.new()
 
 @onready var hud: HUD = %HUD
 @onready var head: Node3D = $Head
@@ -31,6 +32,7 @@ func _ready() -> void:
 	super()
 	health.died.connect(func(_source: Node): die.emit())
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	hud.bind_hotbar.call_deferred(hotbar)
 
 
 ## Overrides Entity's physics on purpose: the player snaps to its walk speed on the

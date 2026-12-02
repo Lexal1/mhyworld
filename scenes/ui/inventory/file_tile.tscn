@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" uid="uid://ctgs88qg75rfs" path="res://scripts/systems/inventory/file_tile.gd" id="1_script"]
-[ext_resource type="PackedScene" path="res://scenes/ui/file_icon.tscn" id="2_icon"]
+[ext_resource type="PackedScene" uid="uid://dobx2yyqmbsr" path="res://scenes/ui/inventory/file_icon.tscn" id="2_icon"]
 
 [node name="FileTile" type="VBoxContainer"]
 custom_minimum_size = Vector2(80, 0)

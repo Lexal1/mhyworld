@@ -50,11 +50,14 @@ var _day_night: DayNight
 @onready var _tray: Control = %Tray
 @onready var _info: Label = %Info
 @onready var _clock: Label = %Clock
+@onready var _taskbar: Control = $Outer/Taskbar
 
 
 func _ready() -> void:
 	z_index = 100 # the HUD is z 99; without this the crosshair draws over the inventory
 	_inv = player.inventory
+	for c: Control in [_taskbar, _start_btn, _tray, _task_box.get_parent()]:
+		_make_hotbar_drop(c)
 	_inv.changed.connect(_on_inventory_changed)
 	Global.on_resume.connect(hide) # Esc also closes us, via the pause toggle
 	_day_night = get_node_or_null("../World/Environment/DayNight") as DayNight
@@ -304,6 +307,7 @@ func _refresh_all() -> void:
 
 func _add_task_button(win: OSWindow) -> void:
 	var b: Button = task_button_scene.instantiate()
+	_make_hotbar_drop(b)
 	b.pressed.connect(func():
 		if win.is_minimized or win != _focused: focus_window(win)
 		else: _on_minimize(win)) # clicking the focused window's button hides it, like XP
@@ -318,6 +322,18 @@ func _refresh_taskbar() -> void:
 		b.text = win.title
 		b.tooltip_text = win.title
 		b.set_pressed_no_signal(win == _focused and not win.is_minimized) # "pressed" = focused
+
+func _make_hotbar_drop(c: Control) -> void:
+	c.set_drag_forwarding(Callable(), _can_drop_on_taskbar, _drop_on_taskbar)
+
+
+func _can_drop_on_taskbar(_at: Vector2, data: Variant) -> bool:
+	return data is Dictionary and data.has("inv_file") \
+		and (data["inv_file"] as InvFile).kind == InvFile.Kind.ITEM
+
+
+func _drop_on_taskbar(_at: Vector2, data: Variant) -> void:
+	player.hotbar.assign((data["inv_file"] as InvFile).item_id)
 
 #endregion
 

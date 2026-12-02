@@ -19,7 +19,7 @@ script = ExtResource("1_ypyq1")
 id = &"stone"
 atlas_position = SubResource("Resource_ypyq1")
 recycle = Dictionary[StringName, int]({
-&"terra": 5
+&"terra": 1
 })
 step_sound = ExtResource("3_07bm0")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

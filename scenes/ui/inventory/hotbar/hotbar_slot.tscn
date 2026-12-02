@@ -1,0 +1,44 @@
+[gd_scene format=3 uid="uid://c32tdyumffgi6"]
+
+[ext_resource type="Script" uid="uid://dq0xgjrmpm7w2" path="res://scripts/systems/hotbar_slot.gd" id="1_script"]
+
+[sub_resource type="StyleBoxFlat" id="slot_bg"]
+bg_color = Color(0.05, 0.06, 0.1, 0.6)
+
+[node name="HotbarSlot" type="Control" unique_id=1011763209]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 32.0
+offset_bottom = 32.0
+pivot_offset = Vector2(16, 16)
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Back" type="Panel" parent="." unique_id=314380918]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("slot_bg")
+
+[node name="Icon" type="TextureRect" parent="." unique_id=1944404445]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset = Vector2(12, 12)
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5

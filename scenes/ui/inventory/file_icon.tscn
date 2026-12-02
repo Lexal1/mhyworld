@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://dobx2yyqmbsr"]
+
+[ext_resource type="Script" uid="uid://b5173epaq3u6j" path="res://scripts/systems/inventory/file_icon.gd" id="1_script"]
+
+[node name="FileIcon" type="Control" unique_id=814184100]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 3
+anchors_preset = 0
+size_flags_horizontal = 4
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Base" type="TextureRect" parent="." unique_id=67012071]
+texture_filter = 1
+layout_mode = 0
+offset_right = 32.0
+offset_bottom = 32.0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Overlay" type="TextureRect" parent="." unique_id=331133312]
+visible = false
+texture_filter = 1
+layout_mode = 0
+offset_right = 16.0
+offset_bottom = 16.0
+mouse_filter = 2
+expand_mode = 1

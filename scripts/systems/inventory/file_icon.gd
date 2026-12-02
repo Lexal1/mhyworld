@@ -12,7 +12,7 @@ const ICON_ROW_Y := 144.0  ## Where the icon row starts (bottom half of the shee
 const ICON_SCALE := 2.0
 const COMP_PX := 32.0
 ## Order matches the sheet. "aer" is unused for now, but it still has to be listed so the later icons line up.
-const COMPONENT_ORDER: Array[StringName] = [&"ordo", &"terra", &"aer", &"herba", &"perditio", &"lux", &"metallum"]
+const COMPONENT_ORDER: Array[StringName] = [&"incognitus", &"ordo", &"terra", &"aer", &"herba", &"perditio", &"lux", &"metallum"]
 
 ## Set this to show a file. Works before or after the icon enters the tree.
 var file: InvFile:
@@ -84,8 +84,10 @@ static func _block_icon(id: StringName) -> AtlasTexture:
 
 static func _component_icon(id: StringName) -> AtlasTexture:
 	var i := COMPONENT_ORDER.find(id)
-	if i < 0: return null # unknown component: just shows the plain file sprite
 	var t := AtlasTexture.new()
 	t.atlas = COMP_TEX
-	t.region = Rect2(i * COMP_PX, 0, COMP_PX, COMP_PX)
+	if i < 0:
+		t.region = Rect2(0, 0, COMP_PX, COMP_PX)
+	else:
+		t.region = Rect2(i * COMP_PX, 0, COMP_PX, COMP_PX)
 	return t
