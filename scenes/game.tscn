@@ -49,7 +49,8 @@ directional_shadow_pancake_size = 1.0
 script = ExtResource("5_0tnpc")
 day_night = NodePath("../DayNight")
 player = NodePath("../../../Player")
-max_wind = 3.0
+max_duration = 999.9
+fade_seconds = 33.3
 wind_change_seconds = 40.0
 wind_transition_seconds = 16.0
 

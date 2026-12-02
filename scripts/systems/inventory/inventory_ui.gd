@@ -97,6 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Global.open_menu()
 			$CRT.visible = true
 			show()
+			$AnimationPlayer.play("fade_in")
 			_refresh_all() # after show(), because explorers skip work while hidden
 		return
 
@@ -121,6 +122,7 @@ func _close() -> void:
 	if _closing: return # the fade-out takes a moment, don't start it twice
 	_closing = true
 	$CRT.animation.play("tween_out")
+	$AnimationPlayer.play("fade_out")
 	await $CRT.animation.animation_finished
 	Global.resume_game() # emits on_resume, which hides us
 	$CRT.visible = false
