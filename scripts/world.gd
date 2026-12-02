@@ -116,6 +116,10 @@ func chunk_processing() -> void:
 			_register_chunk(c, cp, new_pos)
 			c.chunk_position = new_pos
 			if not _pending.has(c): _pending.push_back(c)
+	for c in _chunks():
+		var d := (c.chunk_position - player_chunk).abs()
+		var near := d.x <= 1 and d.y <= 1 and d.z <= 1 # the player's chunk + all 26 neighbours
+		if near != c.collision_wanted: c.set_collision_enabled(near)
 	_dispatch_pending(player_chunk)
 	Global.Tasks.wait_for_tasks()
 
@@ -319,4 +323,5 @@ func spawn_entity(scene: PackedScene, pos: Vector3, setup := Callable()) -> Enti
 ## True once the chunk at `pos` is meshed, i.e. has collision.
 func is_position_loaded(pos: Vector3) -> bool:
 	var c := get_chunk(_chunk_of_block(Vector3i(pos.floor())))
-	return c != null and c.hasChunkGenerated and c.visible and c.generated_at == c.chunk_position
+	return c != null and c.hasChunkGenerated and c.visible \
+		and c.generated_at == c.chunk_position and c.collision_wanted

@@ -19,6 +19,7 @@ const NEIGHBOR_DIRS: Array[Vector3i] = [
 var blocks := PackedInt32Array()
 var blocksMutex := Mutex.new()
 var hasChunkGenerated := false
+var collision_wanted := false ## Set by World: true only near the player.
 
 # Remesh bookkeeping
 var _mesh_lock := Mutex.new()   # one meshing at a time (st is shared)
@@ -180,11 +181,12 @@ func _update_mesh() -> void:
 	mesh_instance = new_instance
 
 	if Engine.is_editor_hint():
-		if old_instance: old_instance.queue_free()
+		if old_instance: old_instance.queue_free.call_deferred()
 		if new_instance:
-			add_child(new_instance)
-			new_instance.create_trimesh_collision()
-		set_visible(true)
+			add_child.call_deferred(new_instance)
+			_apply_collision.call_deferred(new_instance) # was create_trimesh_collision
+		set_visible.call_deferred(true)
+		on_chunk_ready.emit.call_deferred(self)
 		return
 
 	if old_instance: old_instance.queue_free.call_deferred()
@@ -274,5 +276,21 @@ func _snapshot_neighbors() -> void:
 				n.blocksMutex.unlock()
 		_neighbor_snaps.push_back(snap)
 
+
+## Called by World when the player gets near or leaves.
+func set_collision_enabled(on: bool) -> void:
+	collision_wanted = on
+	if mesh_instance != null: _apply_collision(mesh_instance)
+
+
+## Makes the mesh's collision match collision_wanted. Runs on the main thread, so it also
+## covers a remesh finishing after the flag changed.
+func _apply_collision(inst: MeshInstance3D) -> void:
+	if not is_instance_valid(inst) or inst.is_queued_for_deletion(): return
+	var has := inst.get_child_count() > 0 # the collision body is the mesh's only child
+	if collision_wanted and not has:
+		inst.create_trimesh_collision()
+	elif not collision_wanted and has:
+		for c in inst.get_children(): c.queue_free()
 
 #endregion
