@@ -6,7 +6,7 @@
 script = ExtResource("1_s830s")
 id = &"cold_plains"
 temperature = -0.5
-humidity = 0.25
+humidity = -0.25
 amplitude = 0.06
 surface_block = &"grass_snow"
 map_color = Color(0.78431374, 0.78431374, 0.78431374, 1)

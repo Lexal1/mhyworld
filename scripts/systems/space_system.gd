@@ -34,6 +34,7 @@ func _process(_delta: float) -> void:
 	space_amount = smoothstep(space_start, space_full, h)
 	player.gravity_scale = lerpf(1.0, min_gravity, space_amount)
 	day_night.space_amount = space_amount
+	_sky.set_shader_parameter("camera_pos", player.camera.global_position)
 	_sky.set_shader_parameter("planet_center",
 		Vector2(player.global_position.x, player.global_position.z) / Global.world_size)
 

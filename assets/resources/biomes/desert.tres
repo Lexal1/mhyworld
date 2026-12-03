@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Biome" format=3 uid="uid://d26rfwjkj55cu"]
+
+[ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/terrain/biome.gd" id="1_llnro"]
+
+[resource]
+script = ExtResource("1_llnro")
+id = &"desert"
+temperature = 0.5
+humidity = -0.5
+amplitude = 0.05
+surface_block = &"sand"
+filler_block = &"sand"
+filler_depth = 1
+map_color = Color(0.9098039, 0.91764706, 0.2901961, 1)
+metadata/_custom_type_script = "uid://cd1lv5412sviq"

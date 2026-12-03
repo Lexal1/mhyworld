@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Biome" format=3 uid="uid://dejvob7os8a0d"]
+
+[ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/terrain/biome.gd" id="1_vhdoe"]
+
+[resource]
+script = ExtResource("1_vhdoe")
+id = &"ocean"
+humidity = 1.0
+base_height = 0.0
+amplitude = 0.05
+surface_block = &"sand"
+filler_block = &"sand"
+filler_depth = 1
+map_color = Color(0.26666668, 0.1882353, 0.7294118, 1)
+metadata/_custom_type_script = "uid://cd1lv5412sviq"

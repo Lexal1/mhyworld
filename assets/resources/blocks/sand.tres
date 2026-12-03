@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Block" format=3 uid="uid://1ih64cgm3d3a"]
+
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_206ar"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_ssw0f"]
+[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="3_hns0y"]
+
+[sub_resource type="Resource" id="Resource_oo8gt"]
+script = ExtResource("1_206ar")
+TOP = Vector2(5, 1)
+BOTTOM = Vector2(5, 1)
+NORTH = Vector2(5, 1)
+SOUTH = Vector2(5, 1)
+WEST = Vector2(5, 1)
+EAST = Vector2(5, 1)
+metadata/_custom_type_script = "uid://c2j5n5wf30urt"
+
+[resource]
+script = ExtResource("1_ssw0f")
+id = &"sand"
+atlas_position = SubResource("Resource_oo8gt")
+recycle = Dictionary[StringName, int]({
+&"perditio": 1,
+&"terra": 1
+})
+step_sound = ExtResource("3_hns0y")
+metadata/_custom_type_script = "uid://dpu3cqoygdjs1"

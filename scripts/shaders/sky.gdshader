@@ -166,7 +166,7 @@ void sky() {
 			if (r2 < 1.0) {
 				vec3 n = vec3(off.x, sqrt(1.0 - r2), off.y); // sphere normal (x, up, z)
 				vec3 albedo = textureLod(planet_texture, planet_center + off * 0.5, 0.0).rgb;
-				float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 4.0 + 0.5) / 4.0; // PSX: banded
+				float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 9.0 + 0.5) / 9.0; // PSX: banded
 				vec3 planet = albedo * (0.06 + 0.94 * light);
 				planet += vec3(0.3, 0.5, 1.0) * pow(1.0 - n.y, 3.0) * (0.15 + 0.85 * light); // edge haze
 				float vis = floor(smoothstep(0.1, 0.6, space_amount) * 4.0 + 0.5) / 4.0;

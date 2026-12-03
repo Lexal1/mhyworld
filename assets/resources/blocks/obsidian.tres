@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://dagcqd7pabgnh"]
 
-[ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_4r6ev"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_4r6ev"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_dnrgh"]
 [ext_resource type="AudioStream" uid="uid://irgygfsu4bru" path="res://assets/audio/sfx/block_heavy.wav" id="3_anf74"]
 
@@ -25,4 +25,3 @@ recycle = Dictionary[StringName, int]({
 &"terra": 2
 })
 step_sound = ExtResource("3_anf74")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"

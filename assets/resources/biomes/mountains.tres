@@ -6,11 +6,11 @@
 script = ExtResource("1_37xve")
 id = &"mountains"
 temperature = -0.4
-humidity = -0.19999999999999996
+humidity = 0.19999999999999996
 base_height = 0.75
 amplitude = 0.5
 surface_block = &"stone"
 filler_block = &"stone"
 filler_depth = 1
-map_color = Color(0.26666668, 0.1882353, 0.7294118, 1)
+map_color = Color(0.39215687, 0.6431373, 0.6431373, 1)
 metadata/_custom_type_script = "uid://cd1lv5412sviq"
