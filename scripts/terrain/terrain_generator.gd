@@ -12,6 +12,7 @@ const LAT_WEIGHT := 0.7          ## 0 = noise only, 1 = perfect latitude stripes
 const VARIATION_FRACTION := 0.05 ## How far (as a fraction of world height) terrain can stray above/below the biome height. Higher = wilder.
 const Y_STRETCH := 0.9           ## Under 1 stretches the noise vertically, giving taller cliffs.
 const SELECTOR_GAIN := 1.0       ## Higher = sharper switch between the calm and wild noise.
+const SEA_LEVEL_FRACTION := 0.12 ## Of world height. Water fills open air at or below this.
 
 static var _cache := {} # seed -> TerrainGenerator
 
@@ -27,6 +28,8 @@ var caves := FastNoiseLite.new()
 var low := FastNoiseLite.new()
 var high := FastNoiseLite.new()
 var selector := FastNoiseLite.new()
+var water_idx := -1
+var sea_level := 0
 
 var biomes: Array[Biome] = []
 var features: FeaturePlacer
@@ -58,6 +61,8 @@ func _init(world_seed: int) -> void:
 	selector.fractal_octaves = 3
 
 	air_idx = BlockRegistry.get_idx_of(&"air")
+	water_idx = BlockRegistry.get_idx_of(&"water")
+	sea_level = roundi(Global.world_height * SEA_LEVEL_FRACTION)
 	stone_idx = BlockRegistry.get_idx_of(&"stone")
 	_load_biomes()
 	features = FeaturePlacer.new(self, world_seed)
@@ -161,7 +166,8 @@ func sample_column(gx: int, gz: int) -> Vector2i:
 ## `column` is the result of sample_column(gx, gz), passed in so a whole column only samples it once.
 func block_at(gx: int, gy: int, gz: int, column: Vector2i) -> int:
 	var height := column.x # now just the biome's target level, not the real surface
-	if not _solid(gx, gy, gz, height): return air_idx
+	if not _solid(gx, gy, gz, height):
+		return water_idx if water_idx >= 0 and gy <= sea_level else air_idx # open air only, caves stay dry
 	var depth := height - gy
 	var threshold := CAVE_THRESHOLD + CAVE_SURFACE_BONUS * (1.0 - smoothstep(0.0, CAVE_SURFACE_FADE, depth))
 	if _wrap3(caves, gx, gy, gz) > threshold: return air_idx
@@ -174,7 +180,8 @@ func block_at(gx: int, gy: int, gz: int, column: Vector2i) -> int:
 
 
 func is_solid(gx: int, gy: int, gz: int) -> bool:
-	return block_at(gx, gy, gz, sample_column(gx, gz)) != air_idx
+	var idx := block_at(gx, gy, gz, sample_column(gx, gz))
+	return idx != air_idx and idx != water_idx
 
 func _variation() -> float:
 	return Global.world_height * VARIATION_FRACTION
@@ -207,5 +214,6 @@ func surface_height(gx: int, gz: int) -> int:
 	var col := sample_column(gx, gz)
 	var top := mini(col.x + ceili(_variation()), Global.world_height - 1)
 	for y in range(top, -1, -1):
-		if block_at(gx, y, gz, col) != air_idx: return y
+		var idx := block_at(gx, y, gz, col)
+		if idx != air_idx and idx != water_idx: return y # land, not the sea surface
 	return -1

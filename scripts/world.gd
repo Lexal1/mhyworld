@@ -19,11 +19,15 @@ var _chunk_map := {}  # wrapped chunk position -> Chunk
 var _map_mutex := Mutex.new()
 var _entities: Node3D # parent for every spawned entity
 var fire: FireSystem
+var fluid: FluidSystem
 
 func _ready() -> void:
 	fire = FireSystem.new()
 	fire.world = self
 	add_child(fire)
+	fluid = FluidSystem.new()
+	fluid.world = self
+	add_child(fluid)
 	_entities = Node3D.new()
 	_entities.name = "Entities"
 	add_child(_entities)
@@ -230,10 +234,12 @@ func _on_player_place_block(pos: Vector3, block_idx: int) -> void:
 
 	var local := _local_in_chunk(block_pos)
 	var i := Chunk.block_index(local.x, local.y, local.z)
-	var old_block: Block = BlockRegistry.get_by_idx(chunk.blocks[i])
+	var old_idx: int = chunk.blocks[i]
+	var old_block: Block = BlockRegistry.get_by_idx(old_idx)
 	if old_block != null:
 		old_block.on_block_destroyed(local, chunk.chunk_position, chunk)
 	chunk.blocks[i] = block_idx
+	fluid.apply_edit(chunk, i, old_idx, block_idx) # NEW, before the unlock
 	chunk.blocksMutex.unlock()
 
 	fire.block_changed(chunk, i)
@@ -267,7 +273,7 @@ func get_block_at(pos: Vector3) -> Block:
 
 ## `block_center` is already the middle of the broken block (the player passes it that way).
 func _drop_block(block: Block, block_center: Vector3) -> void:
-	if block == null or block.id == &"air": return
+	if block == null or block.id == &"air" or block is FluidBlock: return
 	spawn_entity(DROPPED_ITEM_SCENE, block_center, func(e: Entity):
 		var item := e.get_component(ItemComponent) as ItemComponent
 		item.item_id = block.id # drop id = block id, which is what ItemComponent and Inventory look up
@@ -325,3 +331,19 @@ func is_position_loaded(pos: Vector3) -> bool:
 	var c := get_chunk(_chunk_of_block(Vector3i(pos.floor())))
 	return c != null and c.hasChunkGenerated and c.visible \
 		and c.generated_at == c.chunk_position and c.collision_wanted
+
+
+## True if `pos` is below the fluid surface of its cell.
+func is_in_fluid(pos: Vector3) -> bool:
+	var b := Vector3i(pos.floor())
+	var chunk := get_chunk(_chunk_of_block(b))
+	if chunk == null or not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return false
+	var l := _local_in_chunk(b)
+	var i := Chunk.block_index(l.x, l.y, l.z)
+	var fluid := BlockRegistry.get_by_idx(chunk.blocks[i]) as FluidBlock
+	var fill := 0.0
+	if fluid != null: fill = float(chunk.fluid_levels[i]) / fluid.capacity
+	chunk.blocksMutex.unlock()
+	if fluid == null: return false
+	# The mesh draws a cell full when the same fluid is above it.
+	return pos.y - b.y < fill or get_block_at(pos + Vector3.UP) == fluid

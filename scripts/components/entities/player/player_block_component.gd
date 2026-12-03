@@ -102,7 +102,7 @@ func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 		t_max[axis] += t_delta[axis]
 
 		var block: Block = player.world.get_block_at(Vector3(cell))
-		if block != null and block.id != &"air":
+		if block != null and block.id != &"air" and not block is FluidBlock:
 			var normal := Vector3.ZERO
 			normal[axis] = -step[axis] # the face we came in through
 			return {"cell": cell, "normal": normal}

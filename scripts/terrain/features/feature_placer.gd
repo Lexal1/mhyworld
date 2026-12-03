@@ -73,6 +73,7 @@ func apply(blocks: PackedInt32Array, chunk_origin: Vector3i) -> void:
 				if f.anchor == TerrainFeature.Anchor.SURFACE:
 					var sy := _terrain.surface_height(gx, gz)
 					if sy < 0: continue
+					if sy < _terrain.sea_level: continue
 					oy = sy + 1
 				else:
 					oy = col.x - rng.randi_range(f.min_depth, f.max_depth)

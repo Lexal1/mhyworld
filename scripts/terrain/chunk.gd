@@ -42,6 +42,12 @@ var block_tags: Dictionary[Vector3, Variant] = {} # LightBlock stores its light 
 var _face_count := 0
 var generation := 0 ## Bumped each time new terrain is generated into this chunk.
 
+var fluid_levels := PackedByteArray() ## Parallel to `blocks`. Guarded by blocksMutex.
+var fluid_instance: MeshInstance3D = null ## Fluid surface. No collision on purpose.
+var fluid_st := SurfaceTool.new()
+var _fluid_face_count := 0
+var _neighbor_fluid_snaps: Array[PackedByteArray] = [] # parallel to _neighbor_snaps
+
 var _chunk_position := Vector3i.ZERO
 var chunk_position := Vector3i.ZERO:
 	get:
@@ -106,7 +112,9 @@ func _generate() -> void:
 
 	var origin := _chunk_position * Global.CHUNK_SIZE # world coords of this chunk's corner
 	var new_blocks := PackedInt32Array()
+	var new_fluid := PackedByteArray()
 	new_blocks.resize(SX * SY * SZ)
+	new_fluid.resize(SX * SY * SZ)
 
 	for x in SX:
 		for z in SZ:
@@ -119,9 +127,14 @@ func _generate() -> void:
 				new_blocks[block_index(x, y, z)] = terrain.block_at(
 					origin.x + x, origin.y + y, origin.z + z, col)
 	terrain.features.apply(new_blocks, origin)
+	if terrain.water_idx >= 0:
+		var cap := (BlockRegistry.get_by_idx(terrain.water_idx) as FluidBlock).capacity
+		for k in new_blocks.size():
+			if new_blocks[k] == terrain.water_idx: new_fluid[k] = cap
 
 	generated_at = _chunk_position
 	blocks = new_blocks
+	fluid_levels = new_fluid
 	generation += 1
 	blocksMutex.unlock()
 	hasChunkGenerated = true
@@ -143,13 +156,18 @@ func _update_mesh() -> void:
 
 	blocksMutex.lock()
 	var snap := blocks.duplicate() # the only time the lock is held
+	var fluid_snap := fluid_levels.duplicate()
 	blocksMutex.unlock()
 
 	var old_instance := mesh_instance # freed last, so collision never disappears
+	var old_fluid := fluid_instance
 	_face_count = 0
+	_fluid_face_count = 0
 
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
+	fluid_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	fluid_st.set_smooth_group(-1)
 	for y in SY:
 		for z in SZ:
 			if Global.gameIsQuitting: return
@@ -166,7 +184,7 @@ func _update_mesh() -> void:
 						and solid_table[snap[idx - SX]] == 1 and solid_table[snap[idx + SX]] == 1 \
 						and solid_table[snap[idx - LAYER]] == 1 and solid_table[snap[idx + LAYER]] == 1:
 					continue
-				_create_block(snap, Vector3i(x, y, z), block)
+				_create_block(snap, fluid_snap, Vector3i(x, y, z), block)
 
 	# All-air or fully buried chunks have no faces; an empty mesh makes
 	# create_trimesh_collision() error, so don't build one.
@@ -180,19 +198,34 @@ func _update_mesh() -> void:
 		st.clear()
 	mesh_instance = new_instance
 
+	var new_fluid: MeshInstance3D = null # NEW
+	if _fluid_face_count > 0:
+		fluid_st.generate_normals(false)
+		fluid_st.set_material(shaderMaterial)
+		new_fluid = MeshInstance3D.new()
+		new_fluid.set_mesh(fluid_st.commit())
+		new_fluid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		fluid_st.clear()
+	fluid_instance = new_fluid
+
 	if Engine.is_editor_hint():
 		if old_instance: old_instance.queue_free.call_deferred()
+		if old_fluid: old_fluid.queue_free.call_deferred() # NEW
 		if new_instance:
 			add_child.call_deferred(new_instance)
-			_apply_collision.call_deferred(new_instance) # was create_trimesh_collision
+			_apply_collision.call_deferred(new_instance)
+		if new_fluid: add_child.call_deferred(new_fluid) # NEW
 		set_visible.call_deferred(true)
 		on_chunk_ready.emit.call_deferred(self)
 		return
 
 	if old_instance: old_instance.queue_free.call_deferred()
+	if old_fluid: old_fluid.queue_free.call_deferred() # NEW
 	if new_instance:
 		add_child.call_deferred(new_instance)
 		new_instance.create_trimesh_collision.call_deferred()
+	if new_fluid: add_child.call_deferred(new_fluid) # NEW
 	set_visible.call_deferred(true)
 	on_chunk_ready.emit.call_deferred(self)
 
@@ -237,8 +270,11 @@ func _is_transparent(snap: PackedInt32Array, x: int, y: int, z: int) -> bool:
 	return solid_table[snap[block_index(x, y, z)]] == 0
 
 
-func _create_block(snap: PackedInt32Array, pos: Vector3i, block: int) -> void:
+func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vector3i, block: int) -> void:
 	var block_data := block_defs[block]
+	if block_data is FluidBlock:
+		_create_fluid(snap, fluid_snap, pos, block, block_data)
+		return
 
 	if block_data.render_cube:
 		var atlas := block_data.atlas_position
@@ -253,6 +289,56 @@ func _create_block(snap: PackedInt32Array, pos: Vector3i, block: int) -> void:
 	if hook_table[block] == 1 and not Engine.is_editor_hint():
 		block_data.on_block_created(pos, chunk_position, self)
 
+func _create_fluid(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vector3i, block: int, fluid: FluidBlock) -> void:
+	if fluid_snap.is_empty() or fluid_snap[block_index(pos.x, pos.y, pos.z)] <= 0: return
+	var c := PackedFloat32Array()
+	c.resize(4)
+	var full := true
+	for cz in 2:
+		for cx in 2:
+			var h := _corner_height(snap, fluid_snap, pos, cx, cz, block, fluid.capacity)
+			c[cx + 2 * cz] = h
+			if h < 1.0: full = false
+
+	var above := _block_at(snap, pos.x, pos.y + 1, pos.z)
+	var a := fluid.atlas_position
+	if above != block and (above < 0 or solid_table[above] == 0 or not full):
+		_add_fluid_face(BlockMesh.TOP, pos, a.TOP, c)
+	# Walls only face air. Same-fluid neighbours share corner heights, so they need none.
+	_fluid_side(snap, BlockMesh.BOTTOM, pos, Vector3i(0, -1, 0), a.BOTTOM, block, c)
+	_fluid_side(snap, BlockMesh.NORTH, pos, Vector3i(0, 0, 1), a.NORTH, block, c)
+	_fluid_side(snap, BlockMesh.SOUTH, pos, Vector3i(0, 0, -1), a.SOUTH, block, c)
+	_fluid_side(snap, BlockMesh.EAST, pos, Vector3i(1, 0, 0), a.EAST, block, c)
+	_fluid_side(snap, BlockMesh.WEST, pos, Vector3i(-1, 0, 0), a.WEST, block, c)
+
+
+## Shown only against non-solid, non-identical neighbours. Solids draw their own face.
+func _fluid_side(snap: PackedInt32Array, face: Array, pos: Vector3i, dir: Vector3i, atlas: Vector2, block: int, corners: PackedFloat32Array) -> void:
+	var n := _block_at(snap, pos.x + dir.x, pos.y + dir.y, pos.z + dir.z)
+	if n >= 0 and n != block and solid_table[n] == 0:
+		_add_fluid_face(face, pos, atlas, corners)
+
+
+func _add_fluid_face(face: Array, pos: Vector3i, atlas: Vector2, corners: PackedFloat32Array) -> void:
+	_fluid_face_count += 1
+	BlockMesh.add_face_corners(fluid_st, face, Vector3(pos), atlas, corners)
+
+
+## Fluid level at a spot that may be just outside this chunk. -1 if unknown.
+func _level_at(fluid_snap: PackedByteArray, x: int, y: int, z: int) -> int:
+	if x < 0 or x >= SX or y < 0 or y >= SY or z < 0 or z >= SZ:
+		if Engine.is_editor_hint(): return -1
+		var d := Vector3i(
+			-1 if x < 0 else (1 if x >= SX else 0),
+			-1 if y < 0 else (1 if y >= SY else 0),
+			-1 if z < 0 else (1 if z >= SZ else 0))
+		var k := NEIGHBOR_DIRS.find(d)
+		if k < 0: return -1 # diagonal chunk, not snapshotted
+		var fs := _neighbor_fluid_snaps[k]
+		if fs.is_empty(): return -1
+		return fs[block_index(posmod(x, SX), posmod(y, SY), posmod(z, SZ))]
+	return fluid_snap[block_index(x, y, z)]
+
 
 func _add_face_if_exposed(snap: PackedInt32Array, face: Array, pos: Vector3i, dir: Vector3i, atlas_offset: Vector2, emission: float) -> void:
 	var n := pos + dir
@@ -264,17 +350,42 @@ func _add_face_if_exposed(snap: PackedInt32Array, face: Array, pos: Vector3i, di
 ## Copies each neighbour's blocks, or leaves an empty array if it can't be used right now.
 func _snapshot_neighbors() -> void:
 	_neighbor_snaps.clear()
+	_neighbor_fluid_snaps.clear()
 	var can_look := not Engine.is_editor_hint() and _world != null and _world.has_method("lookup_chunk")
 	for d in NEIGHBOR_DIRS:
 		var snap := PackedInt32Array()
+		var fsnap := PackedByteArray()
 		if can_look:
 			var n: Chunk = _world.lookup_chunk(_chunk_position + d)
 			if n != null and n != self and n.hasChunkGenerated:
 				n.blocksMutex.lock()
-				if n.generated_at == n._chunk_position: # skip chunks that moved and have stale data
+				if n.generated_at == n._chunk_position:
 					snap = n.blocks.duplicate()
+					fsnap = n.fluid_levels.duplicate()
 				n.blocksMutex.unlock()
 		_neighbor_snaps.push_back(snap)
+		_neighbor_fluid_snaps.push_back(fsnap)
+
+
+## Height (0..1) of one top corner: the average of the cells touching it.
+## Fluid above any of them means full. Solid cells are ignored, air counts as 0.
+func _corner_height(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vector3i, cx: int, cz: int, block: int, cap: int) -> float:
+	var sum := 0.0
+	var count := 0
+	for dx in 2:
+		for dz in 2:
+			var x := pos.x + cx - 1 + dx
+			var z := pos.z + cz - 1 + dz
+			var b := _block_at(snap, x, pos.y, z)
+			if b == block:
+				if _block_at(snap, x, pos.y + 1, z) == block: return 1.0
+				var lv := _level_at(fluid_snap, x, pos.y, z)
+				if lv < 0: continue
+				sum += float(lv) / cap
+				count += 1
+			elif b >= 0 and solid_table[b] == 0:
+				count += 1
+	return sum / count if count > 0 else 0.0
 
 
 ## Called by World when the player gets near or leaves.
@@ -292,5 +403,21 @@ func _apply_collision(inst: MeshInstance3D) -> void:
 		inst.create_trimesh_collision()
 	elif not collision_wanted and has:
 		for c in inst.get_children(): c.queue_free()
+
+
+## Block index at a spot that may be just outside this chunk. -1 if unknown.
+func _block_at(snap: PackedInt32Array, x: int, y: int, z: int) -> int:
+	if x < 0 or x >= SX or y < 0 or y >= SY or z < 0 or z >= SZ:
+		if Engine.is_editor_hint(): return -1
+		var d := Vector3i(
+			-1 if x < 0 else (1 if x >= SX else 0),
+			-1 if y < 0 else (1 if y >= SY else 0),
+			-1 if z < 0 else (1 if z >= SZ else 0))
+		var k := NEIGHBOR_DIRS.find(d)
+		if k < 0: return -1 # diagonal chunk, not snapshotted
+		var ns := _neighbor_snaps[k]
+		if ns.is_empty(): return -1
+		return ns[block_index(posmod(x, SX), posmod(y, SY), posmod(z, SZ))]
+	return snap[block_index(x, y, z)]
 
 #endregion
