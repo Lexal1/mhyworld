@@ -1,24 +1,26 @@
 [gd_scene format=3 uid="uid://c20g2e0dn7drt"]
 
 [ext_resource type="Script" uid="uid://btgujkeugn55g" path="res://scripts/music_manager.gd" id="1_mm"]
-[ext_resource type="AudioStream" uid="uid://16q3fbo2h5ec" path="res://assets/audio/newmusic/amby_2.ogg" id="2_m3l3d"]
+[ext_resource type="AudioStream" uid="uid://c7jjexad0pwf3" path="res://assets/audio/viewer.opus" id="2_suxwa"]
+[ext_resource type="AudioStream" uid="uid://3apdeypxd7mm" path="res://assets/audio/newmusic/amby_2.opus" id="3_r5t12"]
 [ext_resource type="AudioStream" uid="uid://fmg2q3ka33tt" path="res://assets/audio/newmusic/mhyworld1.opus" id="4_r6agn"]
 [ext_resource type="AudioStream" uid="uid://5350eio6j8uh" path="res://assets/audio/oldmusic/synth6.ogg" id="5_2se67"]
 [ext_resource type="AudioStream" uid="uid://bc2bfomb7wfey" path="res://assets/audio/newmusic/mhyworld3.opus" id="6_suxwa"]
+[ext_resource type="AudioStream" uid="uid://2kn0wvmdhjw0" path="res://assets/audio/newmusic/mhyworld4.opus" id="7_suxwa"]
 [ext_resource type="AudioStream" uid="uid://ckw8uufh1qity" path="res://assets/audio/newmusic/crickets.opus" id="9_r5t12"]
 [ext_resource type="AudioStream" uid="uid://oochtta0smaq" path="res://assets/audio/oldmusic/synth4.ogg" id="10_b18l6"]
 [ext_resource type="AudioStream" uid="uid://buw7ighk0itjv" path="res://assets/audio/oldmusic/synth5.ogg" id="11_korfd"]
 [ext_resource type="AudioStream" uid="uid://do46wreqo08dw" path="res://assets/audio/newmusic/mhyworld2.opus" id="11_l62sp"]
 [ext_resource type="AudioStream" uid="uid://boleqpf6ma6m4" path="res://assets/audio/oldmusic/synth7.ogg" id="12_dxqtg"]
-[ext_resource type="AudioStream" uid="uid://dantbuen80sie" path="res://assets/audio/viewer.ogg" id="13_7upwp"]
 
 [sub_resource type="AudioStreamRandomizer" id="Day"]
 random_pitch = 1.0293022
-streams_count = 4
-stream_0/stream = ExtResource("2_m3l3d")
+streams_count = 5
+stream_0/stream = ExtResource("3_r5t12")
 stream_1/stream = ExtResource("4_r6agn")
 stream_2/stream = ExtResource("5_2se67")
 stream_3/stream = ExtResource("6_suxwa")
+stream_4/stream = ExtResource("7_suxwa")
 
 [sub_resource type="AudioStreamRandomizer" id="Late"]
 random_pitch = 1.0905077
@@ -37,7 +39,7 @@ stream_3/stream = ExtResource("11_l62sp")
 
 [node name="MusicManager" type="Node" unique_id=254962106]
 script = ExtResource("1_mm")
-menu_music = ExtResource("13_7upwp")
+menu_music = ExtResource("2_suxwa")
 day_music = SubResource("Day")
 late_music = SubResource("Late")
 night_music = SubResource("Night")

@@ -33,11 +33,13 @@ func setup(h: Hotbar) -> void:
 
 
 func _refresh_icons() -> void:
+	$Animation.play("RESET")
 	for i in _slots.size():
 		_slots[i].set_item(_hotbar.slots[i])
 
 
 func _on_selected_changed(step: int) -> void:
+	$Animation.play("RESET")
 	_target += step
 	if _tween != null: _tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -58,3 +60,7 @@ func _layout() -> void:
 		var c := ring_centre + Vector2(sin(angle), -cos(angle)) * radius
 		_slots[i].position = c - _slots[i].size * 0.5
 		_slots[i].set_tilt(d)
+
+
+func _on_timer_timeout() -> void:
+	$Animation.play("fade")
