@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://2f5xoh7san4m"]
+
+[ext_resource type="Script" uid="uid://b5nqgefcth643" path="res://scripts/blocks/block_def.gd" id="1_kynb1"]
+[ext_resource type="Resource" uid="uid://u4audw772k14" path="res://scripts/components/blocks/hardwood_flammable.tres" id="2_3s0jo"]
+[ext_resource type="Script" uid="uid://7qf1mkj2bcm8" path="res://scripts/components/blocks/sprite_component.gd" id="3_ffj8u"]
+[ext_resource type="Texture2D" uid="uid://dooex1b22t0kv" path="res://assets/textures/mhycraftblocks.png" id="4_70wpi"]
+
+[node name="Cactus" type="Node" unique_id=1321164693]
+script = ExtResource("1_kynb1")
+id = &"cactus"
+solid = false
+hardness = 0.75
+render_cube = false
+flammable = ExtResource("2_3s0jo")
+metadata/_custom_type_script = "uid://b5nqgefcth643"
+
+[node name="SpriteComponent" type="Node" parent="." unique_id=2003407334]
+script = ExtResource("3_ffj8u")
+texture = ExtResource("4_70wpi")
+region = Rect2(240, 48, 16, 16)
+metadata/_custom_type_script = "uid://7qf1mkj2bcm8"

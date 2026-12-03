@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TreeFeature" format=3 uid="uid://dnjmc6ggd1a2d"]
+
+[ext_resource type="Script" uid="uid://cwbdkoe0wx7gj" path="res://scripts/terrain/features/cactus_feature.gd" id="1_s50j5"]
+
+[resource]
+script = ExtResource("1_s50j5")
+id = &"cacti"
+biomes = Array[StringName]([&"desert"])
+chance = 0.35
+metadata/_custom_type_script = "uid://cwbdkoe0wx7gj"
