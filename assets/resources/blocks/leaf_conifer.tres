@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://is0puqwc3i3t"]
 
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_yyu6e"]
-[ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="2_mtxmi"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="2_mtxmi"]
 [ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="2_rxoxu"]
 [ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="3_mtxmi"]
 

@@ -57,6 +57,8 @@ var chunk_position := Vector3i.ZERO:
 		position = Vector3(value * Global.CHUNK_SIZE)
 		self.visible = false
 
+static var _fluid_material: ShaderMaterial ## Same look as shaderMaterial, but drawn after all terrain.
+
 
 static func block_index(x: int, y: int, z: int) -> int:
 	return (y * SZ + z) * SX + x
@@ -71,6 +73,9 @@ func _ready() -> void:
 		block_defs.push_back(BlockRegistry.get_by_idx(i))
 	air_idx = BlockRegistry.get_idx_of(&"air")
 	terrain = TerrainGenerator.for_seed(128 if Engine.is_editor_hint() else Global.world_seed)
+	if _fluid_material == null:
+		_fluid_material = shaderMaterial.duplicate()
+		_fluid_material.render_priority = 1
 
 	if Engine.is_editor_hint():
 		# Noise seed is fixed in the editor, so this lands on the surface.
@@ -201,7 +206,7 @@ func _update_mesh() -> void:
 	var new_fluid: MeshInstance3D = null # NEW
 	if _fluid_face_count > 0:
 		fluid_st.generate_normals(false)
-		fluid_st.set_material(shaderMaterial)
+		fluid_st.set_material(_fluid_material) # was shaderMaterial
 		new_fluid = MeshInstance3D.new()
 		new_fluid.set_mesh(fluid_st.commit())
 		new_fluid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

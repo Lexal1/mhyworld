@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://dxqbj0bfdju5m"]
 
-[ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_7iudg"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_7iudg"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_aovs0"]
 [ext_resource type="AudioStream" uid="uid://tk0c267qd2ex" path="res://assets/audio/sfx/block_metal.wav" id="3_7kkql"]
 
