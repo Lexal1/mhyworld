@@ -138,6 +138,30 @@ func fade_cloud_cover(value: float, seconds: float = 30.0) -> void:
 	_cover_tween.tween_property(self, "cloud_cover", clampf(value, 0.0, 1.0), seconds)
 
 
+func _update_cloud_shadows(sun_dir: Vector3, h: float) -> void:
+	# Fades out as cover thickens (overcast = flat light, no shadows),
+	# at low sun (long streaks), and in space.
+	var strength := (1.0 - smoothstep(0.35, 0.85, cloud_cover)) \
+		* smoothstep(0.0, 0.05, cloud_cover) \
+		* smoothstep(0.05, 0.3, h) * (1.0 - space_amount)
+	var threshold := lerpf(0.35, -0.55, pow(cloud_cover, 1.5)) # same as sky.gdshader
+
+	var wind: Vector2 = _sky_param("cloud_wind", Vector2(0.02, 0.0))
+	RenderingServer.global_shader_parameter_set("g_sun_dir", sun_dir)
+	RenderingServer.global_shader_parameter_set("g_cloud_wind", wind)
+	RenderingServer.global_shader_parameter_set("g_cloud_params", Color(
+		_sky_param("cloud_height", 90.0), _sky_param("cloud_size", 64.0),
+		_sky_param("cloud_pixels", 32.0), _sky_param("cloud_evolve", 0.03)))
+	RenderingServer.global_shader_parameter_set("g_cloud_shadow", Vector2(strength, threshold))
+
+
+## Unset shader parameters read as null, so fall back to the shader's default.
+func _sky_param(param: StringName, fallback: Variant) -> Variant:
+	if _sky_mat == null: return fallback
+	var v: Variant = _sky_mat.get_shader_parameter(param)
+	return fallback if v == null else v
+
+
 func get_day() -> int:
 	return day
 
@@ -210,6 +234,8 @@ func update_environment() -> void:
 	env.adjustment_brightness = lerpf(_clear_brightness, overcast_brightness, overcast)
 	env.adjustment_contrast = lerpf(_clear_contrast, overcast_contrast, overcast)
 	env.fog_depth_end = lerpf(_clear_fog_end, overcast_fog_end, overcast)
+
+	_update_cloud_shadows(sun_dir, h)
 
 
 ## Night -> dusk -> day, picked by sun height. Dusk colours sit exactly at the horizon.

@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://scripts/shaders/water.gdshader" id="1_water"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_water")
+shader_parameter/snap_resolution = 100.0

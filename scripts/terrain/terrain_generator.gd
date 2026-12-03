@@ -12,7 +12,12 @@ const LAT_WEIGHT := 0.7          ## 0 = noise only, 1 = perfect latitude stripes
 const VARIATION_FRACTION := 0.05 ## How far (as a fraction of world height) terrain can stray above/below the biome height. Higher = wilder.
 const Y_STRETCH := 0.9           ## Under 1 stretches the noise vertically, giving taller cliffs.
 const SELECTOR_GAIN := 1.0       ## Higher = sharper switch between the calm and wild noise.
-const SEA_LEVEL_FRACTION := 0.12 ## Of world height. Water fills open air at or below this.
+const SEA_LEVEL_FRACTION := 0.2   ## Of world height. Water fills open air at or below this.
+const CONTINENT_GAIN := 1.6       ## Spreads the raw noise, like CLIMATE_GAIN.
+const SHORE := -0.2                ## Continent noise value at the coast. Higher = more ocean.
+const SHORE_WIDTH := 0.3          ## Wider = gentler coasts.
+const DEEP_AT := -0.6             ## Noise value where the ocean reaches full depth.
+const SHELF_DEPTH_FRACTION := 0.05 ## How far under sea level the floor is at the coast.
 
 static var _cache := {} # seed -> TerrainGenerator
 
@@ -28,6 +33,8 @@ var caves := FastNoiseLite.new()
 var low := FastNoiseLite.new()
 var high := FastNoiseLite.new()
 var selector := FastNoiseLite.new()
+var continent := FastNoiseLite.new()
+var ocean_idx := -1
 var water_idx := -1
 var sea_level := 0
 
@@ -59,6 +66,9 @@ func _init(world_seed: int) -> void:
 	selector.seed = world_seed + 6
 	selector.frequency = 0.008
 	selector.fractal_octaves = 3
+	continent.seed = world_seed + 7
+	continent.frequency = 0.0015
+	continent.fractal_octaves = 3 # HELPPPP!!!! HELP MEEEE!!!! HELP!!!!!!
 
 	air_idx = BlockRegistry.get_idx_of(&"air")
 	water_idx = BlockRegistry.get_idx_of(&"water")
@@ -82,6 +92,8 @@ func _load_biomes() -> void:
 	for b in biomes:
 		_surface_idx.push_back(_resolve(b.surface_block, b.id))
 		_filler_idx.push_back(_resolve(b.filler_block, b.id))
+	for i in biomes.size():
+		if biomes[i].id == &"ocean": ocean_idx = i
 
 
 func _resolve(block_id: StringName, biome_id: StringName) -> int:
@@ -148,6 +160,7 @@ func sample_column(gx: int, gz: int) -> Vector2i:
 	var best := 0
 	var best_w := -1.0
 	for i in biomes.size():
+		if i == ocean_idx: continue # oceans come from the continent noise, not climate
 		var b := biomes[i]
 		var d2 := Vector2(t - b.temperature, hum - b.humidity).length_squared()
 		var w := exp(-d2 * BLEND_SHARPNESS)
@@ -158,9 +171,21 @@ func sample_column(gx: int, gz: int) -> Vector2i:
 			best_w = w
 			best = i
 
+	base /= total
+	amp /= total
+	var c := clampf(_wrap2(continent, gx, gz) * CONTINENT_GAIN, -1.0, 1.0)
+	if ocean_idx >= 0:
+		var ocean := biomes[ocean_idx]
+		var shelf := SEA_LEVEL_FRACTION - SHELF_DEPTH_FRACTION
+		var floor_base := lerpf(ocean.base_height, shelf, smoothstep(DEEP_AT, SHORE - SHORE_WIDTH, c))
+		var land := smoothstep(SHORE - SHORE_WIDTH, SHORE + SHORE_WIDTH, c)
+		base = lerpf(floor_base, base, land)
+		amp = lerpf(ocean.amplitude, amp, land)
+
 	var h := float(Global.world_height)
-	var height := int((base / total + _wrap2(shape, gx, gz) * (amp / total)) * h)
-	return Vector2i(clampi(height, 1, Global.world_height - 1), best)
+	var height := clampi(int((base + _wrap2(shape, gx, gz) * amp) * h), 1, Global.world_height - 1)
+	if ocean_idx >= 0 and height <= sea_level + 1: best = ocean_idx # shore and seabed are sand
+	return Vector2i(height, best)
 
 
 ## `column` is the result of sample_column(gx, gz), passed in so a whole column only samples it once.

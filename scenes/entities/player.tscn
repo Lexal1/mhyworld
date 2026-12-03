@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://tvk8cbwqbpmb" path="res://scripts/components/entities/player/player_footstep_component.gd" id="9_c5rqy"]
 [ext_resource type="Script" uid="uid://dofe1vj1cmm7k" path="res://scripts/components/entities/player/player_talk_component.gd" id="10_b6tgf"]
 [ext_resource type="Script" uid="uid://5wc4p2361a5y" path="res://scripts/components/entities/player/player_underwater_component.gd" id="11_73kkf"]
+[ext_resource type="Script" uid="uid://dvuld60rm7wwi" path="res://scripts/components/entities/player/player_ambience_component.gd" id="12_n5sgd"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_f56tk"]
 radius = 0.4
@@ -89,3 +90,14 @@ script = ExtResource("10_b6tgf")
 
 [node name="Underwater" type="Node" parent="." unique_id=1840062592]
 script = ExtResource("11_73kkf")
+
+[node name="Ambience" type="Node" parent="." unique_id=65235173 node_paths=PackedStringArray("player_a", "player_b")]
+script = ExtResource("12_n5sgd")
+fade_time = 5.0
+player_a = NodePath("AmbienceA")
+player_b = NodePath("AmbienceB")
+metadata/_custom_type_script = "uid://dvuld60rm7wwi"
+
+[node name="AmbienceA" type="AudioStreamPlayer" parent="Ambience" unique_id=277230759]
+
+[node name="AmbienceB" type="AudioStreamPlayer" parent="Ambience" unique_id=1426649873]

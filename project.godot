@@ -202,3 +202,22 @@ driver/threads/thread_model=2
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=0
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=0
 shading/overrides/force_vertex_shading=true
+
+[shader_globals]
+
+g_sun_dir={
+"type": "vec3",
+"value": Vector3(0, 1, 0)
+}
+g_cloud_wind={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
+g_cloud_params={
+"type": "vec4",
+"value": Vector4(90, 64, 32, 0.005)
+}
+g_cloud_shadow={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
