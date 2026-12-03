@@ -31,7 +31,7 @@ environment = SubResource("Environment_viewer")
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
 
-[node name="UI" type="Control" parent="." unique_id=1046402859]
+[node name="UI" type="Control" parent="."]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,3 +40,87 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("3_sjsru")
+
+[node name="Panel" type="PanelContainer" parent="UI"]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+
+[node name="Box" type="VBoxContainer" parent="UI/Panel"]
+layout_mode = 2
+
+[node name="ModePick" type="OptionButton" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 0
+item_count = 3
+popup/item_0/text = "Chunk"
+popup/item_0/id = 0
+popup/item_1/text = "Block"
+popup/item_1/id = 1
+popup/item_2/text = "Entity"
+popup/item_2/id = 2
+
+[node name="ChunkRow" type="VBoxContainer" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Coords" type="HBoxContainer" parent="UI/Panel/Box/ChunkRow"]
+layout_mode = 2
+
+[node name="X" type="SpinBox" parent="UI/Panel/Box/ChunkRow/Coords"]
+unique_name_in_owner = true
+layout_mode = 2
+rounded = true
+prefix = "x "
+
+[node name="Y" type="SpinBox" parent="UI/Panel/Box/ChunkRow/Coords"]
+unique_name_in_owner = true
+layout_mode = 2
+rounded = true
+prefix = "y "
+
+[node name="Z" type="SpinBox" parent="UI/Panel/Box/ChunkRow/Coords"]
+unique_name_in_owner = true
+layout_mode = 2
+rounded = true
+prefix = "z "
+
+[node name="Buttons" type="HBoxContainer" parent="UI/Panel/Box/ChunkRow"]
+layout_mode = 2
+
+[node name="Generate" type="Button" parent="UI/Panel/Box/ChunkRow/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Generate"
+
+[node name="Remesh" type="Button" parent="UI/Panel/Box/ChunkRow/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Remesh"
+
+[node name="BlockPick" type="OptionButton" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="EntityPick" type="OptionButton" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="AnimPick" type="OptionButton" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Spin" type="HSlider" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+max_value = 360.0
+
+[node name="Status" type="Label" parent="UI/Panel/Box"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2

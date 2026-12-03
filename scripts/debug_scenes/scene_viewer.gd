@@ -1,5 +1,6 @@
 extends Node
 ## Debug viewer for chunks, blocks and entity models. Run this scene on its own (F6).
+## Layout: scenes/debug/scene_viewer.tscn (the panel). This script fills the pickers and reacts to them.
 ##
 ## Whatever is shown lives under Pivot/Holder. Holder is shifted so the subject's centre sits
 ## on Pivot, so the slider spins it in place and the camera always looks at the origin.
@@ -15,22 +16,24 @@ const FIT_MARGIN := 1.2
 @onready var chunk_root: Node3D = $Pivot/Holder/ChunkRoot
 @onready var chunk: Chunk = $Pivot/Holder/ChunkRoot/Chunk
 @onready var camera: Camera3D = $Camera
-@onready var ui: Control = $UI
+
+@onready var _mode_pick: OptionButton = %ModePick
+@onready var _chunk_row: Control = %ChunkRow
+@onready var _x: SpinBox = %X
+@onready var _y: SpinBox = %Y
+@onready var _z: SpinBox = %Z
+@onready var _generate_btn: Button = %Generate
+@onready var _remesh_btn: Button = %Remesh
+@onready var _block_pick: OptionButton = %BlockPick
+@onready var _entity_pick: OptionButton = %EntityPick
+@onready var _anim_pick: OptionButton = %AnimPick
+@onready var _spin: HSlider = %Spin
+@onready var _status: Label = %Status
 
 var _mode: int = Mode.CHUNK
 var _subject: Node3D = null ## Block host or entity model on screen (the chunk is permanent).
 var _block: Block = null    ## Block on screen, so its destroy hook can run.
 var _anim_player: AnimationPlayer = null
-
-var _mode_pick: OptionButton
-var _chunk_row: Control
-var _x: SpinBox
-var _y: SpinBox
-var _z: SpinBox
-var _block_pick: OptionButton
-var _entity_pick: OptionButton
-var _anim_pick: OptionButton
-var _status: Label
 
 
 ## Stands in for a Chunk when showing one block: components keep their per-block
@@ -40,7 +43,7 @@ class BlockHost extends StaticBody3D:
 
 
 func _ready() -> void:
-	_build_ui()
+	_setup_ui()
 	_set_mode(Mode.CHUNK)
 
 
@@ -50,49 +53,31 @@ func _exit_tree() -> void:
 
 #region UI
 
+## The nodes are in the scene. This sets what depends on game data and connects the signals.
 @warning_ignore("integer_division")
-func _build_ui() -> void:
-	var panel := PanelContainer.new()
-	panel.position = Vector2(8, 8)
-	ui.add_child(panel)
-	var box := VBoxContainer.new()
-	panel.add_child(box)
-
-	_mode_pick = OptionButton.new()
-	_mode_pick.add_item("Chunk", Mode.CHUNK)
-	_mode_pick.add_item("Block", Mode.BLOCK)
-	_mode_pick.add_item("Entity", Mode.ENTITY)
+func _setup_ui() -> void:
 	_mode_pick.item_selected.connect(func(i: int): _set_mode(_mode_pick.get_item_id(i)))
-	box.add_child(_mode_pick)
 
 	# Chunk controls
-	_chunk_row = VBoxContainer.new()
-	box.add_child(_chunk_row)
-	var coords := HBoxContainer.new()
-	_chunk_row.add_child(coords)
 	var max_xz := Global.world_size / Global.CHUNK_SIZE.x - 1
-	_x = _make_spin("x ", max_xz)
-	_y = _make_spin("y ", Global.world_height / Global.CHUNK_SIZE.y - 1)
-	_z = _make_spin("z ", max_xz)
-	for s in [_x, _y, _z]: coords.add_child(s)
+	_x.max_value = max_xz
+	_y.max_value = Global.world_height / Global.CHUNK_SIZE.y - 1
+	_z.max_value = max_xz
 	# Start on the chunk that holds the surface at (0, 0).
 	var surface := TerrainGenerator.for_seed(Global.world_seed).sample_column(0, 0).x
 	_y.set_value_no_signal(floori(float(surface) / Global.CHUNK_SIZE.y))
-	var buttons := HBoxContainer.new()
-	_chunk_row.add_child(buttons)
-	buttons.add_child(_make_button("Generate", _rebuild_chunk))
-	buttons.add_child(_make_button("Remesh", func(): chunk.update()))
+	for s in [_x, _y, _z]:
+		s.value_changed.connect(func(_v: float): _rebuild_chunk())
+	_generate_btn.pressed.connect(_rebuild_chunk)
+	_remesh_btn.pressed.connect(func(): chunk.update())
 
 	# Block picker. solid_table has one entry per registered block.
-	_block_pick = OptionButton.new()
 	for i in BlockRegistry.solid_table.size():
 		var b := BlockRegistry.get_by_idx(i)
 		if b.id != &"air": _block_pick.add_item(String(b.id), i)
 	_block_pick.item_selected.connect(_show_block_at)
-	box.add_child(_block_pick)
 
 	# Entity picker
-	_entity_pick = OptionButton.new()
 	var files: Array[String] = []
 	for f in DirAccess.get_files_at(ENTITY_DIR):
 		var file := f.replace(".remap", "") # exported builds list remapped files
@@ -102,37 +87,9 @@ func _build_ui() -> void:
 		_entity_pick.add_item(file.get_basename())
 		_entity_pick.set_item_metadata(_entity_pick.item_count - 1, ENTITY_DIR + file)
 	_entity_pick.item_selected.connect(_show_entity_at)
-	box.add_child(_entity_pick)
 
-	_anim_pick = OptionButton.new()
 	_anim_pick.item_selected.connect(_play_animation)
-	box.add_child(_anim_pick)
-
-	var spin := HSlider.new()
-	spin.max_value = 360.0
-	spin.custom_minimum_size.x = 200
-	spin.value_changed.connect(func(v: float): pivot.rotation_degrees = Vector3(0.0, v, 0.0))
-	box.add_child(spin)
-
-	_status = Label.new()
-	_status.hide()
-	box.add_child(_status)
-
-
-func _make_spin(prefix: String, max_value: int) -> SpinBox:
-	var s := SpinBox.new()
-	s.prefix = prefix
-	s.max_value = max_value
-	s.rounded = true
-	s.value_changed.connect(func(_v: float): _rebuild_chunk())
-	return s
-
-
-func _make_button(label: String, on_press: Callable) -> Button:
-	var b := Button.new()
-	b.text = label
-	b.pressed.connect(on_press)
-	return b
+	_spin.value_changed.connect(func(v: float): pivot.rotation_degrees = Vector3(0.0, v, 0.0))
 
 
 func _say(text: String) -> void:
