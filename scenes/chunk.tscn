@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dsmdch1charhc"]
 
-[ext_resource type="Script" uid="uid://g10bjemtmg6s" path="res://scripts/terrain/chunk.gd" id="1_16sgi"]
+[ext_resource type="Script" uid="uid://g10bjemtmg6s" path="res://scripts/world/terrain/chunk.gd" id="1_16sgi"]
 [ext_resource type="Shader" uid="uid://bnobd3qinwotm" path="res://scripts/shaders/models.gdshader" id="2_c3gog"]
 [ext_resource type="Texture2D" uid="uid://2htkletl4hgi" path="res://assets/resources/atlas.tres" id="3_y5xp6"]
 

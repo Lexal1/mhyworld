@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="TreeFeature" format=3 uid="uid://dnjmc6ggd1a2d"]
 
-[ext_resource type="Script" uid="uid://cwbdkoe0wx7gj" path="res://scripts/terrain/features/cactus_feature.gd" id="1_s50j5"]
+[ext_resource type="Script" uid="uid://cwbdkoe0wx7gj" path="res://scripts/world/terrain/features/cactus_feature.gd" id="1_s50j5"]
 
 [resource]
 script = ExtResource("1_s50j5")

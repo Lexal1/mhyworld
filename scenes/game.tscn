@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cradyr4imf0tk"]
 
 [ext_resource type="Script" uid="uid://d0jinjwheg73p" path="res://scripts/game.gd" id="1_5dhsp"]
-[ext_resource type="Script" uid="uid://b68eysrf87yjn" path="res://scripts/world.gd" id="2_0tnpc"]
+[ext_resource type="Script" uid="uid://b68eysrf87yjn" path="res://scripts/world/world.gd" id="2_0tnpc"]
 [ext_resource type="Script" uid="uid://c4rnoxgp2qfxf" path="res://scripts/systems/day_night.gd" id="2_gee14"]
 [ext_resource type="PackedScene" uid="uid://dl24p08af224r" path="res://scenes/entities/player.tscn" id="2_nni6g"]
 [ext_resource type="Environment" uid="uid://brc6bsfocnk1h" path="res://assets/resources/game_enviroment.tres" id="2_oaiob"]
@@ -12,18 +12,25 @@
 [ext_resource type="PackedScene" uid="uid://icnvwdb1o10x" path="res://scenes/ui/inventory/inventory.tscn" id="8_0tnpc"]
 [ext_resource type="Script" uid="uid://cyhr5ih02h0bc" path="res://scripts/systems/clouds.gd" id="8_kvuet"]
 [ext_resource type="AudioStream" uid="uid://2g6excy7awpg" path="res://assets/audio/sfx/die.opus" id="8_vtaks"]
+[ext_resource type="Script" path="res://scripts/world/chunk_manager.gd" id="chunk_mgr"]
+[ext_resource type="Script" path="res://scripts/world/fluid_chunk_manager.gd" id="fluid_mgr"]
+[ext_resource type="Script" path="res://scripts/world/player_chunk_interaction.gd" id="player_chunks"]
+[ext_resource type="Script" uid="uid://bxdsd4qieh1in" path="res://scripts/systems/fluid/fluid_system.gd" id="fluid_sys"]
+[ext_resource type="Script" uid="uid://dv1go1852n7n" path="res://scripts/systems/fire/fire_system.gd" id="fire_sys"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_upgun"]
 
 [node name="Game" type="Node3D" unique_id=1003255847]
 script = ExtResource("1_5dhsp")
 
-[node name="World" type="Node3D" parent="." unique_id=421522664 node_paths=PackedStringArray("player")]
+[node name="World" type="Node3D" parent="." node_paths=PackedStringArray("player", "chunks", "fluids", "player_chunks", "fire")]
 unique_name_in_owner = true
 script = ExtResource("2_0tnpc")
-render_distance = 10
-blockShape = SubResource("BoxShape3D_upgun")
 player = NodePath("../Player")
+chunks = NodePath("ChunkManager")
+fluids = NodePath("FluidChunks")
+player_chunks = NodePath("PlayerChunks")
+fire = NodePath("FireSystem")
 
 [node name="Environment" type="Node" parent="World" unique_id=1344819257]
 
@@ -74,6 +81,25 @@ script = ExtResource("8_kvuet")
 cloud_cover = 0.258
 metadata/_custom_type_script = "uid://cyhr5ih02h0bc"
 
+[node name="FireSystem" type="Node" parent="World"]
+script = ExtResource("fire_sys")
+
+[node name="ChunkManager" type="Node" parent="World" node_paths=PackedStringArray("player")]
+script = ExtResource("chunk_mgr")
+player = NodePath("../../Player")
+
+[node name="FluidChunks" type="Node" parent="World" node_paths=PackedStringArray("system")]
+script = ExtResource("fluid_mgr")
+system = NodePath("FluidSystem")
+
+[node name="FluidSystem" type="Node" parent="World/FluidChunks"]
+script = ExtResource("fluid_sys")
+
+[node name="PlayerChunks" type="Node" parent="World" node_paths=PackedStringArray("player")]
+script = ExtResource("player_chunks")
+player = NodePath("../../Player")
+block_shape = SubResource("BoxShape3D_upgun")
+
 [node name="Player" parent="." unique_id=825439093 instance=ExtResource("2_nni6g")]
 
 [node name="die" type="AudioStreamPlayer" parent="." unique_id=1165512681]
@@ -91,8 +117,8 @@ offset_bottom = 1.5258789e-05
 [node name="Crosshair" parent="HUD/MarginContainer/Control" parent_id_path=PackedInt32Array(1430509112, 447482288) index="0" unique_id=713079517]
 width = 2.0
 
-[connection signal="break_block" from="Player" to="World" method="_on_player_break_block"]
+[connection signal="break_block" from="Player" to="World/PlayerChunks" method="on_break_block"]
 [connection signal="die" from="Player" to="." method="_on_player_die"]
-[connection signal="place_block" from="Player" to="World" method="_on_player_place_block"]
+[connection signal="place_block" from="Player" to="World/PlayerChunks" method="on_place_block"]
 
 [editable path="HUD"]

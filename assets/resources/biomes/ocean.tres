@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="Biome" format=3 uid="uid://dejvob7os8a0d"]
 
 [ext_resource type="AudioStream" uid="uid://daxyq78qcuabf" path="res://assets/audio/sfx/ambience/ambience_ocean.ogg" id="1_qpm1x"]
-[ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/terrain/biome.gd" id="1_vhdoe"]
+[ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/world/terrain/biome.gd" id="1_vhdoe"]
 
 [resource]
 script = ExtResource("1_vhdoe")

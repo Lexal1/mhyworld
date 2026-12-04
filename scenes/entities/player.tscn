@@ -106,7 +106,8 @@ metadata/_custom_type_script = "uid://dvuld60rm7wwi"
 [node name="Swim" type="Node" parent="." unique_id=1319879675 node_paths=PackedStringArray("underwater")]
 script = ExtResource("13_5ki56")
 underwater = NodePath("../Underwater")
-drag = 6.0
+drag = 7.5
+swim_accel = 12.0
 burst_speed = 12.0
 burst_glide_time = 0.9
 burst_glide_drag = 1.5
