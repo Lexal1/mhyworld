@@ -27,7 +27,9 @@ var _glide := 0.0
 
 ## Returns true if the player is in water. In that case the velocity is already set.
 func apply(direction: Vector3, delta: float) -> bool:
-	swimming = player.world.is_in_fluid(player.global_position)
+	var fill: float = player.world.fluid_fill_at(player.global_position)
+	print(fill)
+	swimming = fill > 0.0
 	if not swimming:
 		_glide = 0.0
 		return false
@@ -43,8 +45,9 @@ func apply(direction: Vector3, delta: float) -> bool:
 
 	var vertical := Input.get_axis("crouch", "jump")
 	v += direction * swim_accel * delta
-	v.y += (vertical * rise_accel if vertical != 0.0 else -sink_accel) * delta
-	v *= exp(-(burst_glide_drag if _glide > 0.0 else drag) * delta) # same drag at any frame rate
+	v.y += (vertical * rise_accel if vertical != 0.0 else -sink_accel * fill) * delta
+	var d := burst_glide_drag if _glide > 0.0 else drag
+	v *= exp(-d * fill * delta) # less water = less drag
 
 	if direction != Vector3.ZERO and player.is_on_wall() and _can_hop(direction):
 		v.y = maxf(v.y, ledge_hop_speed)

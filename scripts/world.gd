@@ -340,21 +340,26 @@ func is_position_loaded(pos: Vector3) -> bool:
 	return c != null and c.hasChunkGenerated and c.visible \
 		and c.generated_at == c.chunk_position and c.collision_wanted
 
-
-## True if `pos` is below the fluid surface of its cell.
-func is_in_fluid(pos: Vector3) -> bool:
+## 0 = not in fluid, otherwise how full the cell is (0..1). Full if the same fluid is above.
+func fluid_fill_at(pos: Vector3) -> float:
 	var b := Vector3i(pos.floor())
 	var chunk := get_chunk(_chunk_of_block(b))
-	if chunk == null or not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return false
+	if chunk == null or not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return 0.0
 	var l := _local_in_chunk(b)
 	var i := Chunk.block_index(l.x, l.y, l.z)
-	var fluid := BlockRegistry.get_by_idx(chunk.blocks[i]) as FluidBlock
+	var flud := BlockRegistry.get_by_idx(chunk.blocks[i]) as FluidBlock
 	var fill := 0.0
-	if fluid != null: fill = float(chunk.fluid_levels[i]) / fluid.capacity
+	if flud != null: fill = float(chunk.fluid_levels[i]) / flud.capacity
+	print(fill)
 	chunk.blocksMutex.unlock()
-	if fluid == null: return false
+	if flud == null: return 0.0
 	# The mesh draws a cell full when the same fluid is above it.
-	return pos.y - b.y < fill or get_block_at(pos + Vector3.UP) == fluid
+	if get_block_at(pos + Vector3.UP) == fluid: return 1.0
+	return fill if pos.y - b.y < fill else 0.0
+
+
+func is_in_fluid(pos: Vector3) -> bool:
+	return fluid_fill_at(pos) > 0.0
 
 #region RenderDistance
 

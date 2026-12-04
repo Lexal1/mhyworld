@@ -19,6 +19,7 @@ script = ExtResource("1_tguvk")
 [node name="ChunkRoot" type="Node3D" parent="Pivot/Holder" unique_id=1248668028]
 
 [node name="Chunk" parent="Pivot/Holder/ChunkRoot" unique_id=546656502 instance=ExtResource("2_1a10f")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16, 0)
 visible = false
 auto_generate = false
 

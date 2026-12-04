@@ -1,7 +1,7 @@
 class_name PlayerUnderwaterComponent extends PlayerComponent
 ## Tells the HUD when the camera is under fluid, and fades the underwater fog in and out.
 
-const FOG_FADE_TIME := 0.3 ## Seconds to fade the fog in or out.
+const FOG_FADE_TIME := 0.5 ## Seconds to fade the fog in or out.
 
 var underwater := false
 

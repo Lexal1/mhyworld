@@ -12,8 +12,8 @@ dest_files=["res://.godot/imported/viewer.opus-0afa68be276cca85b254e0439605f7e4.
 
 [params]
 
-loop=false
-loop_offset=0.0
+loop=true
+loop_offset=59.53
 bpm=0.0
 beat_count=0
 bar_beats=4
