@@ -5,11 +5,11 @@ const FOG_FADE_TIME := 0.3 ## Seconds to fade the fog in or out.
 
 var underwater := false
 
-var _day_night: DayNight
+var _fog: Fog
 
 
 func setup() -> void:
-	_day_night = player.world.get_node_or_null("Environment/DayNight") as DayNight
+	_fog = player.world.get_node_or_null("Environment/Fog") as Fog
 
 
 func tick(delta: float) -> void:
@@ -17,6 +17,6 @@ func tick(delta: float) -> void:
 	if now != underwater:
 		underwater = now
 		player.hud.set_underwater(now)
-	if _day_night != null:
-		_day_night.underwater_amount = move_toward(
-			_day_night.underwater_amount, 1.0 if underwater else 0.0, delta / FOG_FADE_TIME)
+	if _fog != null:
+		_fog.underwater_amount = move_toward(
+			_fog.underwater_amount, 1.0 if underwater else 0.0, delta / FOG_FADE_TIME)

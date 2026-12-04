@@ -17,6 +17,7 @@ const SHELTER_RANGE := 40.0
 
 @export var day_night: DayNight
 @export var player: Node3D
+@export var clouds: Clouds
 @export var start_state := State.CLEAR
 
 @export_group("Timing")
@@ -84,7 +85,7 @@ func _set_state(s: State) -> void:
 	state = s
 	_time_left = randf_range(min_duration, max_duration)
 	var range: Vector2 = COVER[s]
-	day_night.fade_cloud_cover(randf_range(range.x, range.y), fade_seconds)
+	clouds.fade_cloud_cover(randf_range(range.x, range.y), fade_seconds)
 
 
 func _next_state() -> State:
@@ -154,7 +155,7 @@ func _build_rain() -> void:
 
 ## True while it is actually raining (not just a rain state with clouds still building).
 func is_raining() -> bool:
-	return state == State.RAIN and day_night.cloud_cover >= RAIN_MIN_COVER
+	return state == State.RAIN and clouds.cloud_cover >= RAIN_MIN_COVER
 
 
 ## Wind as a vector with length 0..1, on world X/Z.
