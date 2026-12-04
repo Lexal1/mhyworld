@@ -9,4 +9,5 @@ display_name = "LGA 1155"
 render_distance = 8
 vertical_render_distance = 4
 fog_scale = 0.8
+shadows = false
 cloud_shadows = false

@@ -92,7 +92,7 @@ func _tick() -> void:
 			_active.erase(chunk)
 			_gen.erase(chunk)
 	for c: Chunk in _dirty.keys():
-		if is_instance_valid(c) and c.hasChunkGenerated: c.request_remesh()
+		if is_instance_valid(c) and c.hasChunkGenerated: c.request_remesh(true)
 	_dirty.clear()
 
 

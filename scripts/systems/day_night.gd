@@ -40,6 +40,11 @@ class_name DayNight extends Node
 @export_group("Space")
 @export var space_color := Color("02030a")
 
+@export_group("Underwater")
+@export var water_fog_color := Color("2a6f9a") ## Darkened at night.
+@export var water_fog_end := 14.0 ## Visibility in blocks.
+@export var water_fog_curve := 1.0 ## The land fog uses 3.0. Lower = thicker near you.
+
 var space_amount := 0.0 ## 0 = ground, 1 = space. SpaceSystem sets this.
 var time := 0.0 ## 0.0 = midnight, 0.5 = noon. Wraps at 1.0.
 var day := 0 ## Counts up each noon. Drives the moon phase.
@@ -56,7 +61,9 @@ var _clear_brightness: float
 var _clear_contrast: float
 var _clear_fog_end: float
 var _sky_mat: ShaderMaterial
-
+var underwater_amount := 0.0 ## 0 = air, 1 = camera under water. PlayerUnderwaterComponent sets this.
+var _clear_fog_curve: float
+var _clear_fog_sky: float
 
 func _ready() -> void:
 	time = start_hour / 24.0
@@ -70,6 +77,8 @@ func _ready() -> void:
 	_clear_brightness = env.adjustment_brightness
 	_clear_contrast = env.adjustment_contrast
 	_clear_fog_end = env.fog_depth_end
+	_clear_fog_curve = env.fog_depth_curve
+	_clear_fog_sky = env.fog_sky_affect
 
 	_sky_resource = env.sky
 	Global.graphics_changed.connect(_apply_graphics)
@@ -251,7 +260,8 @@ func update_environment() -> void:
 		_sky_mat.set_shader_parameter("moon_frame", day % maxi(1, int(atlas.x * atlas.y)))
 
 	var env := sky.environment
-	env.fog_light_color = horizon
+	var water := water_fog_color.darkened(lerpf(0.85, 0.0, daylight))
+	env.fog_light_color = horizon.lerp(water, underwater_amount)
 	if not sky_enabled: # flat sky: same colour as the fog, so distant terrain still fades into it
 		env.background_color = horizon
 		env.ambient_light_color = top.lerp(horizon, 0.5)
@@ -261,7 +271,9 @@ func update_environment() -> void:
 	env.adjustment_saturation = lerpf(_clear_saturation, overcast_saturation, overcast)
 	env.adjustment_brightness = lerpf(_clear_brightness, overcast_brightness, overcast)
 	env.adjustment_contrast = lerpf(_clear_contrast, overcast_contrast, overcast)
-	env.fog_depth_end = lerpf(_clear_fog_end, overcast_fog_end, overcast) * fog_scale
+	env.fog_depth_end = lerpf(lerpf(_clear_fog_end, overcast_fog_end, overcast), water_fog_end, underwater_amount)
+	env.fog_depth_curve = lerpf(_clear_fog_curve, water_fog_curve, underwater_amount)
+	env.fog_sky_affect = lerpf(_clear_fog_sky, 1.0, underwater_amount)
 
 	_update_cloud_shadows(sun_dir, h)
 

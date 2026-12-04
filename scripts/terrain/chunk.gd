@@ -26,7 +26,8 @@ var collision_wanted := false ## Set by World: true only near the player.
 var _mesh_lock := Mutex.new()   # one meshing at a time (st is shared)
 var _state_mutex := Mutex.new() # guards _meshing and _dirty
 var _meshing := false
-var _dirty := false
+var _dirty := false        # full remesh wanted (terrain + fluid)
+var _fluid_dirty := false  # fluid-only remesh wanted
 var generated_at := Vector3i.ZERO # chunk position the current `blocks` were generated for
 var _world: Node
 var _neighbor_snaps: Array[PackedInt32Array] = [] # parallel to NEIGHBOR_DIRS, empty = not available
@@ -231,10 +232,12 @@ func _update_mesh() -> void:
 
 
 ## Remeshes on a worker thread. Requests made mid-mesh are merged into one extra pass.
-func request_remesh() -> void:
+## fluid_only = true skips the terrain mesh and its collision.
+func request_remesh(fluid_only := false) -> void:
 	_state_mutex.lock()
-	if _meshing:
-		_dirty = true # the running worker will loop again
+	if fluid_only: _fluid_dirty = true
+	else: _dirty = true
+	if _meshing: # the running worker will loop again
 		_state_mutex.unlock()
 		return
 	_meshing = true
@@ -244,14 +247,18 @@ func request_remesh() -> void:
 
 func _remesh_loop() -> void:
 	while true:
-		update()
 		_state_mutex.lock()
-		if not _dirty:
+		var full := _dirty
+		var fluid := _fluid_dirty
+		if not full and not fluid:
 			_meshing = false
 			_state_mutex.unlock()
 			return
 		_dirty = false
+		_fluid_dirty = false
 		_state_mutex.unlock()
+		if full: update() # already rebuilds the fluid too
+		else: update_fluid()
 
 
 func _is_transparent(snap: PackedInt32Array, x: int, y: int, z: int) -> bool:
@@ -345,6 +352,48 @@ func _add_face_if_exposed(snap: PackedInt32Array, face: Array, pos: Vector3i, di
 	if _is_transparent(snap, n.x, n.y, n.z):
 		_face_count += 1
 		BlockMesh.add_face(st, face, Vector3(pos), atlas_offset, emission)
+
+
+func update_fluid() -> void:
+	_mesh_lock.lock() # same lock as update(): they share st/_neighbor_snaps
+	_update_fluid_mesh()
+	_mesh_lock.unlock()
+
+
+@warning_ignore("integer_division")
+func _update_fluid_mesh() -> void:
+	if Global.gameIsQuitting: return
+	_snapshot_neighbors()
+
+	blocksMutex.lock()
+	var snap := blocks.duplicate()
+	var fluid_snap := fluid_levels.duplicate()
+	blocksMutex.unlock()
+
+	var old_fluid := fluid_instance
+	_fluid_face_count = 0
+	fluid_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	fluid_st.set_smooth_group(-1)
+	for idx in snap.size():
+		var block := snap[idx]
+		var def := block_defs[block]
+		if def is FluidBlock:
+			var pos := Vector3i(idx % SX, idx / LAYER, (idx / SX) % SZ)
+			_create_fluid(snap, fluid_snap, pos, block, def)
+
+	var new_fluid: MeshInstance3D = null
+	if _fluid_face_count > 0:
+		fluid_st.generate_normals(false)
+		fluid_st.set_material(FLUID_MATERIAL)
+		new_fluid = MeshInstance3D.new()
+		new_fluid.set_mesh(fluid_st.commit())
+		new_fluid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		fluid_st.clear()
+	fluid_instance = new_fluid
+
+	if old_fluid: old_fluid.queue_free.call_deferred()
+	if new_fluid: add_child.call_deferred(new_fluid)
 
 
 ## Copies each neighbour's blocks, or leaves an empty array if it can't be used right now.

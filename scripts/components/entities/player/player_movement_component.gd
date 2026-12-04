@@ -7,6 +7,11 @@ const COYOTE_TIME := 0.1 ## Seconds after leaving a ledge where you can still ju
 
 var noclip := false
 var _coyote := 0.0
+var _swim: PlayerSwimComponent
+
+
+func setup() -> void:
+	_swim = player.get_component(PlayerSwimComponent) as PlayerSwimComponent
 
 
 func toggle_noclip() -> void:
@@ -18,6 +23,8 @@ func tick(delta: float) -> void:
 	var direction := _input_direction()
 	if noclip:
 		_fly(direction)
+	elif _swim != null and _swim.apply(direction, delta):
+		return # in water: the swim component already set the velocity
 	else:
 		_walk(direction, delta)
 

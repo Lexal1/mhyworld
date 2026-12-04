@@ -12,6 +12,7 @@ const DROPPED_ITEM_SCENE := preload("res://scenes/entities/dropped_item.tscn")
 
 var air_idx: int
 var player_released := false
+var _busy := false ## True while _resize is running. Nothing else may touch chunks.
 var _pending: Array[Chunk] = []    # chunks waiting to be generated
 var _generating: Array[Chunk] = [] # chunks currently on a worker thread
 var _spawn_chunks: Array[Vector3i] = [] # must be ready before the player is released
@@ -55,7 +56,7 @@ func _process(_delta: float) -> void:
 func _chunks() -> Array[Chunk]:
 	var result: Array[Chunk] = []
 	for c in get_children():
-		if c is Chunk: result.push_back(c)
+		if c is Chunk and not c.is_queued_for_deletion(): result.push_back(c)
 	return result
 
 
@@ -114,6 +115,7 @@ func _add_chunk(cp: Vector3i) -> void:
 
 ## Chunks form a grid that wraps around the player on all 3 axes.
 func chunk_processing() -> void:
+	if _busy: return
 	var player_chunk := _player_chunk()
 
 	for c in _chunks():
@@ -371,6 +373,7 @@ func _on_graphics_changed(p: GraphicsPreset) -> void:
 func _resize(size: Vector2i) -> void:
 	# Stop everything that touches chunks, then let worker threads finish.
 	# Freeing a chunk that a worker is still generating or meshing would crash.
+	_busy = true
 	process_mode = Node.PROCESS_MODE_DISABLED
 	Global.Tasks.force_wait_for_tasks()
 	await get_tree().process_frame # lets the workers' deferred calls run
@@ -401,6 +404,7 @@ func _resize(size: Vector2i) -> void:
 				if not kept.has(cp): _add_chunk(cp)
 
 	process_mode = Node.PROCESS_MODE_INHERIT
+	_busy = false
 
 
 ## Same window _wrap_axis keeps chunks in.
@@ -419,6 +423,7 @@ func _remove_chunk(c: Chunk) -> void:
 	var key := Global.wrap_chunk(c.chunk_position)
 	if _chunk_map.get(key) == c: _chunk_map.erase(key)
 	_map_mutex.unlock()
+	remove_child(c) # gone from _chunks() right now, not at end of frame
 	c.queue_free()
 
 #endregion
