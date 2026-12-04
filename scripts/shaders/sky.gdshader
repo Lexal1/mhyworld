@@ -36,6 +36,7 @@ uniform sampler2D planet_texture : source_color, filter_nearest, repeat_enable;
 uniform vec2 planet_center = vec2(0.5); // player's position as 0..1 across the world (space_system.gd)
 uniform float planet_size_near = 1.3;                     // radians, planet shrinks as you rise
 uniform float planet_size_far = 0.7;
+uniform float planet_cloud_scale = 6.0; // noise units across the whole world (lower = bigger clouds)
 
 float hash31(vec3 p) {
 	p = fract(p * 0.1031);
@@ -165,7 +166,16 @@ void sky() {
 			float r2 = dot(off, off);
 			if (r2 < 1.0) {
 				vec3 n = vec3(off.x, sqrt(1.0 - r2), off.y); // sphere normal (x, up, z)
-				vec3 albedo = textureLod(planet_texture, planet_center + off * 0.5, 0.0).rgb;
+				vec2 planet_uv = planet_center + off * 0.5;
+				vec3 albedo = textureLod(planet_texture, planet_uv, 0.0).rgb;
+
+				// Clouds, same noise and weather as the sky layer
+				vec2 cp = floor(planet_uv * planet_cloud_scale * cloud_pixels) / cloud_pixels + TIME * cloud_wind;
+				float cthr = mix(0.35, -0.55, pow(cloud_cover, 1.5));
+				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, TIME * cloud_evolve)));
+				pcov *= smoothstep(0.0, 0.05, cloud_cover); // exactly clear at 0
+				pcov = floor(pcov * 3.0 + 0.5) / 3.0;       // PSX opacity steps
+				albedo = mix(albedo, vec3(0.95), pcov * 0.9);
 				float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 9.0 + 0.5) / 9.0; // PSX: banded
 				vec3 planet = albedo * (0.06 + 0.94 * light);
 				planet += vec3(0.3, 0.5, 1.0) * pow(1.0 - n.y, 3.0) * (0.15 + 0.85 * light); // edge haze
