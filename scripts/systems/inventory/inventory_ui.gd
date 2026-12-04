@@ -198,7 +198,7 @@ func open_options() -> void:
 	if is_instance_valid(_options_win):
 		focus_window(_options_win)
 		return
-	_options_win = _open_window("Options", options_scene.instantiate(), Vector2(320, 90),
+	_options_win = _open_window("Options", options_scene.instantiate(), Vector2(400, 120),
 		FileIcon.Icon.FILE, false, true)
 
 

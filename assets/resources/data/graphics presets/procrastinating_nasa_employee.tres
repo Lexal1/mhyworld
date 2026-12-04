@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/graphics_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nasa"
+display_name = "procrastinating nasa employee"
+render_distance = 10
+vertical_render_distance = 5
+fog_scale = 1.0
+shadows = true
+cloud_shadows = true
+sky_shader = true

@@ -44,6 +44,10 @@ var space_amount := 0.0 ## 0 = ground, 1 = space. SpaceSystem sets this.
 var time := 0.0 ## 0.0 = midnight, 0.5 = noon. Wraps at 1.0.
 var day := 0 ## Counts up each noon. Drives the moon phase.
 var realtime := false ## When true, `time` follows the computer's clock instead of day_duration.
+var fog_scale := 1.0
+var sky_enabled := true
+var cloud_shadows_enabled := true
+var _sky_resource: Sky
 
 var _moon: DirectionalLight3D
 var _cover_tween: Tween
@@ -66,6 +70,10 @@ func _ready() -> void:
 	_clear_brightness = env.adjustment_brightness
 	_clear_contrast = env.adjustment_contrast
 	_clear_fog_end = env.fog_depth_end
+
+	_sky_resource = env.sky
+	Global.graphics_changed.connect(_apply_graphics)
+	_apply_graphics(Global.graphics)
 
 	_moon = DirectionalLight3D.new()
 	_moon.light_color = moon_color
@@ -126,6 +134,23 @@ func toggle_realtime() -> bool:
 	return realtime
 
 
+func _apply_graphics(p: GraphicsPreset) -> void:
+	var env := sky.environment
+	fog_scale = p.fog_scale
+	sun.shadow_enabled = p.shadows
+	# Cloud shadows are built from the sky's cloud noise, so no sky = no cloud shadows.
+	cloud_shadows_enabled = p.cloud_shadows and p.sky_shader
+	sky_enabled = p.sky_shader
+	if sky_enabled:
+		env.sky = _sky_resource
+		env.background_mode = Environment.BG_SKY
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	else:
+		env.sky = null # not drawn, and not rendered into the ambient light either
+		env.background_mode = Environment.BG_COLOR
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+
+
 ## Weather hooks. Call these from a future weather system.
 func set_cloud_cover(value: float) -> void:
 	if _cover_tween != null: _cover_tween.kill()
@@ -143,7 +168,7 @@ func _update_cloud_shadows(sun_dir: Vector3, h: float) -> void:
 	# at low sun (long streaks), and in space.
 	var strength := (1.0 - smoothstep(0.35, 0.85, cloud_cover)) \
 		* smoothstep(0.0, 0.05, cloud_cover) \
-		* smoothstep(0.05, 0.3, h) * (1.0 - space_amount)
+		* smoothstep(0.05, 0.3, h) * (1.0 - space_amount) * (1.0 if cloud_shadows_enabled else 0.0)
 	var threshold := lerpf(0.35, -0.55, pow(cloud_cover, 1.5)) # same as sky.gdshader
 
 	var wind: Vector2 = _sky_param("cloud_wind", Vector2(0.02, 0.0))
@@ -227,13 +252,16 @@ func update_environment() -> void:
 
 	var env := sky.environment
 	env.fog_light_color = horizon
+	if not sky_enabled: # flat sky: same colour as the fog, so distant terrain still fades into it
+		env.background_color = horizon
+		env.ambient_light_color = top.lerp(horizon, 0.5)
 	env.ambient_light_energy = lerpf(night_ambient, day_ambient, daylight) * lerpf(1.0, 0.7, overcast)
 
 	# Colour grading and fog follow the weather too.
 	env.adjustment_saturation = lerpf(_clear_saturation, overcast_saturation, overcast)
 	env.adjustment_brightness = lerpf(_clear_brightness, overcast_brightness, overcast)
 	env.adjustment_contrast = lerpf(_clear_contrast, overcast_contrast, overcast)
-	env.fog_depth_end = lerpf(_clear_fog_end, overcast_fog_end, overcast)
+	env.fog_depth_end = lerpf(_clear_fog_end, overcast_fog_end, overcast) * fog_scale
 
 	_update_cloud_shadows(sun_dir, h)
 

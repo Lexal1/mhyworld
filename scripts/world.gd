@@ -33,22 +33,17 @@ func _ready() -> void:
 	add_child(_entities)
 	air_idx = BlockRegistry.get_idx_of(&"air")
 	_place_player_at_spawn()
+	render_distance = Global.graphics.render_distance
+	vertical_render_distance = Global.graphics.vertical_render_distance
+	Global.graphics_changed.connect(_on_graphics_changed)
 	var pc := _player_chunk()
 	for x in render_distance:
 		for y in vertical_render_distance:
 			for z in render_distance:
-				var chunk: Chunk = CHUNK_SCENE.instantiate()
-				chunk.auto_generate = false # we schedule it ourselves
-				# Put it straight into its slot around the player, no wrap-around later.
-				chunk.chunk_position = Vector3i(
+				_add_chunk(Vector3i(
 					_wrap_axis(x, pc.x, render_distance),
 					_wrap_axis(y, pc.y, vertical_render_distance),
-					_wrap_axis(z, pc.z, render_distance))
-				_register_chunk(chunk, chunk.chunk_position, chunk.chunk_position)
-				chunk.on_chunk_ready.connect(save_chunk_to_file)
-				chunk.on_chunk_ready.connect(_check_player_chunk)
-				add_child(chunk)
-				_pending.push_back(chunk)
+					_wrap_axis(z, pc.z, render_distance)))
 
 
 func _process(_delta: float) -> void:
@@ -105,6 +100,17 @@ func _local_in_chunk(b: Vector3i) -> Vector3i:
 
 
 #region ChunkStreaming
+
+func _add_chunk(cp: Vector3i) -> void:
+	var chunk: Chunk = CHUNK_SCENE.instantiate()
+	chunk.auto_generate = false # we schedule it ourselves
+	chunk.chunk_position = cp
+	_register_chunk(chunk, cp, cp)
+	chunk.on_chunk_ready.connect(save_chunk_to_file)
+	chunk.on_chunk_ready.connect(_check_player_chunk)
+	add_child(chunk)
+	_pending.push_back(chunk)
+
 
 ## Chunks form a grid that wraps around the player on all 3 axes.
 func chunk_processing() -> void:
@@ -347,3 +353,72 @@ func is_in_fluid(pos: Vector3) -> bool:
 	if fluid == null: return false
 	# The mesh draws a cell full when the same fluid is above it.
 	return pos.y - b.y < fill or get_block_at(pos + Vector3.UP) == fluid
+
+#region RenderDistance
+
+var _resizing := false
+var _wanted := Vector2i.ZERO
+
+func _on_graphics_changed(p: GraphicsPreset) -> void:
+	_wanted = Vector2i(p.render_distance, p.vertical_render_distance)
+	if _resizing: return # the running loop will pick up the newest value
+	_resizing = true
+	while Vector2i(render_distance, vertical_render_distance) != _wanted:
+		await _resize(_wanted)
+	_resizing = false
+
+
+func _resize(size: Vector2i) -> void:
+	# Stop everything that touches chunks, then let worker threads finish.
+	# Freeing a chunk that a worker is still generating or meshing would crash.
+	process_mode = Node.PROCESS_MODE_DISABLED
+	Global.Tasks.force_wait_for_tasks()
+	await get_tree().process_frame # lets the workers' deferred calls run
+	Global.Tasks.force_wait_for_tasks()
+
+	render_distance = size.x
+	vertical_render_distance = size.y
+	var pc := _player_chunk()
+
+	# Chunks still inside the new window stay as they are. The rest are freed.
+	var kept := {}
+	for c in _chunks():
+		var cp := c.chunk_position
+		if _in_window(cp.x, pc.x, render_distance) and _in_window(cp.y, pc.y, vertical_render_distance) \
+				and _in_window(cp.z, pc.z, render_distance):
+			kept[cp] = true
+		else:
+			_remove_chunk(c)
+
+	# Then fill any empty slots (when the window grew).
+	for x in render_distance:
+		for y in vertical_render_distance:
+			for z in render_distance:
+				var cp := Vector3i(
+					_wrap_axis(x, pc.x, render_distance),
+					_wrap_axis(y, pc.y, vertical_render_distance),
+					_wrap_axis(z, pc.z, render_distance))
+				if not kept.has(cp): _add_chunk(cp)
+
+	process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Same window _wrap_axis keeps chunks in.
+@warning_ignore("integer_division")
+func _in_window(coord: int, player_coord: int, count: int) -> bool:
+	var lo := player_coord - count / 2
+	return coord >= lo and coord < lo + count
+
+
+func _remove_chunk(c: Chunk) -> void:
+	_pending.erase(c)
+	_generating.erase(c)
+	fire.forget_chunk(c)
+	fluid.forget_chunk(c)
+	_map_mutex.lock()
+	var key := Global.wrap_chunk(c.chunk_position)
+	if _chunk_map.get(key) == c: _chunk_map.erase(key)
+	_map_mutex.unlock()
+	c.queue_free()
+
+#endregion

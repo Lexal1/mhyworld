@@ -2,14 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/systems/inventory/options_view.gd" id="1_script"]
 
-[node name="OptionsView" type="HBoxContainer"]
+[node name="OptionsView" type="VBoxContainer"]
 script = ExtResource("1_script")
 
-[node name="MusicLabel" type="Label" parent="."]
+[node name="MusicRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="MusicLabel" type="Label" parent="MusicRow"]
 layout_mode = 2
 text = "Music volume"
 
-[node name="Slider" type="HSlider" parent="."]
+[node name="Slider" type="HSlider" parent="MusicRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
@@ -17,4 +20,17 @@ size_flags_vertical = 4
 max_value = 1.0
 step = 0.01
 
-[connection signal="value_changed" from="Slider" to="." method="_on_slider_value_changed"]
+[node name="GraphicsRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="GraphicsLabel" type="Label" parent="GraphicsRow"]
+layout_mode = 2
+text = "Graphics"
+
+[node name="Presets" type="OptionButton" parent="GraphicsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+
+[connection signal="value_changed" from="MusicRow/Slider" to="." method="_on_slider_value_changed"]
+[connection signal="item_selected" from="GraphicsRow/Presets" to="." method="_on_preset_selected"]

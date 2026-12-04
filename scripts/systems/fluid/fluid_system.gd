@@ -308,8 +308,15 @@ static func _index_next(local: Vector3i, dir: Vector3i) -> int:
 	return Chunk.block_index(posmod(p.x, Chunk.SX), posmod(p.y, Chunk.SY), posmod(p.z, Chunk.SZ))
 
 
-@warning_ignore("integer_division")
+
 static func _local_of(i: int) -> Vector3i:
+	@warning_ignore("integer_division")
 	return Vector3i(i % Chunk.SX, i / Chunk.LAYER, (i / Chunk.SX) % Chunk.SZ)
 
 #endregion
+
+## World calls this before freeing a chunk, so no dictionary keeps a dead reference.
+func forget_chunk(chunk: Chunk) -> void:
+	_active.erase(chunk)
+	_gen.erase(chunk)
+	_dirty.erase(chunk)

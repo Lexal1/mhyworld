@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/graphics_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"baked_potato"
+display_name = "baked potato"
+render_distance = 6
+vertical_render_distance = 3
+fog_scale = 0.5
+shadows = false
+cloud_shadows = false
+sky_shader = false

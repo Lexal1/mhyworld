@@ -320,3 +320,6 @@ func _exposed_to_sky(chunk: Chunk, i: int) -> bool:
 		if b == null: return false # chunk busy, try again next tick
 		if b.solid: return false
 	return true
+
+## World calls this before freeing a chunk.
+func forget_chunk(chunk: Chunk) -> void: _drop_chunk(chunk)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GraphicsPreset" format=3 uid="uid://bbklmtbaplwyi"]
+
+[ext_resource type="Script" uid="uid://cyv4mbgnnhk87" path="res://scripts/data/graphics_preset.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"1155"
+display_name = "LGA 1155"
+render_distance = 8
+vertical_render_distance = 4
+fog_scale = 0.8
+cloud_shadows = false
