@@ -3,6 +3,8 @@ class_name PlayerSwimComponent extends PlayerComponent
 ## Getting around is Warframe-style: crouch + jump is a "bullet burst" toward where you aim,
 ## and the speed bleeds off slowly. PlayerMovementComponent calls apply() every frame.
 
+@export var underwater = Node
+
 @export_group("Water")
 @export var drag := 4.5 ## Velocity lost per second. Higher = thicker water.
 @export var sink_accel := 6.0 ## Idle sinking pull. Sink speed is about sink_accel / drag.
@@ -28,7 +30,6 @@ var _glide := 0.0
 ## Returns true if the player is in water. In that case the velocity is already set.
 func apply(direction: Vector3, delta: float) -> bool:
 	var fill: float = player.world.fluid_fill_at(player.global_position)
-	print(fill)
 	swimming = fill > 0.0
 	if not swimming:
 		_glide = 0.0
@@ -38,7 +39,7 @@ func apply(direction: Vector3, delta: float) -> bool:
 	_glide = maxf(_glide - delta, 0.0)
 	var v := player.velocity
 
-	if Input.is_action_pressed("crouch") and Input.is_action_just_pressed("jump") and _cooldown <= 0.0:
+	if Input.is_action_pressed("crouch") and Input.is_action_just_pressed("jump") and _cooldown <= 0.0 and underwater.underwater:
 		v = _aim_direction() * burst_speed
 		_glide = burst_glide_time
 		_cooldown = burst_cooldown

@@ -347,19 +347,19 @@ func fluid_fill_at(pos: Vector3) -> float:
 	if chunk == null or not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return 0.0
 	var l := _local_in_chunk(b)
 	var i := Chunk.block_index(l.x, l.y, l.z)
-	var flud := BlockRegistry.get_by_idx(chunk.blocks[i]) as FluidBlock
+	var _fluid := BlockRegistry.get_by_idx(chunk.blocks[i]) as FluidBlock
 	var fill := 0.0
-	if flud != null: fill = float(chunk.fluid_levels[i]) / flud.capacity
-	print(fill)
+	if _fluid != null: fill = float(chunk.fluid_levels[i]) / _fluid.capacity
 	chunk.blocksMutex.unlock()
-	if flud == null: return 0.0
-	# The mesh draws a cell full when the same fluid is above it.
-	if get_block_at(pos + Vector3.UP) == fluid: return 1.0
-	return fill if pos.y - b.y < fill else 0.0
+	if _fluid == null: return 0.0
+	if get_block_at(pos + Vector3.UP) == _fluid: return 1.0
+	return fill
 
 
 func is_in_fluid(pos: Vector3) -> bool:
-	return fluid_fill_at(pos) > 0.0
+	var fill := fluid_fill_at(pos)
+	if fill <= 0.0: return false
+	return fill >= 1.0 or pos.y - floorf(pos.y) < fill
 
 #region RenderDistance
 
