@@ -164,6 +164,10 @@ func on_add_component(pos: Vector3, component: StringName) -> void:
 		chunk.request_remesh()
 		_chunks.remesh_border_neighbors(chunk, local)
 
+	var center := Vector3(block_pos) + Vector3(0.5, 0.5, 0.5)
+	for t in crossed:
+		for a in t.actions: a.run(_world, center, player)
+
 
 ## True if the block at `pos` would still take a unit of `component`.
 func can_add_component(pos: Vector3, component: StringName) -> bool:

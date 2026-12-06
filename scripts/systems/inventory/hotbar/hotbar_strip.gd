@@ -13,6 +13,8 @@ func _ready() -> void:
 	for i in Hotbar.SLOT_COUNT:
 		var b: Button = app_scene.instantiate()
 		add_child(b)
+		b.gui_input.connect(_on_app_input.bind(i))
+		b.pressed.connect(_refresh) # buttons now take clicks: undo the toggle, the hotbar decides what's "pressed"
 		_buttons.push_back(b)
 
 
@@ -33,6 +35,10 @@ func _refresh() -> void:
 		if id == &"": continue
 		var kind: int = _hotbar.kinds[i]
 		b.icon = FileIcon._component_icon(id) if kind == InvFile.Kind.COMPONENT else FileIcon._block_icon(id)
-		b.text = "%s x%d" % [id, _inv.count_of(id, kind)]
-		b.tooltip_text = String(id)
-		b.set_pressed_no_signal(i == _hotbar.selected) # "pressed" = selected, like the focused window
+		b.tooltip_text = "%s x%d\nRight-click to remove" % [id, _inv.count_of(id, kind)]
+		b.set_pressed_no_signal(i == _hotbar.selected)
+
+
+func _on_app_input(event: InputEvent, i: int) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		_hotbar.set_slot(i, &"") # emits `changed`, so this strip and the HUD ring both refresh

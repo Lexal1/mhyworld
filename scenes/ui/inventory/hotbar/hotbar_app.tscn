@@ -1,12 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b1f7bv8dw828r"]
 
-[node name="HotbarApp" type="Button"]
-custom_minimum_size = Vector2(90, 0)
+[node name="HotbarApp" type="Button" unique_id=587677592]
 texture_filter = 1
-mouse_filter = 2
+custom_minimum_size = Vector2(28, 0)
 focus_mode = 0
 theme_override_constants/icon_max_width = 16
 toggle_mode = true
-alignment = 0
-clip_text = true
 expand_icon = true

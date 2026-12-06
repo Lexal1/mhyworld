@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bnpmxp78lvk41"]
 
-[ext_resource type="Script" path="res://scripts/effects/addition_effect.gd" id="1_fx"]
+[ext_resource type="Script" uid="uid://sw4tkp8yjkc1" path="res://scripts/effects/addition_effect.gd" id="1_fx"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_speck"]
 shading_mode = 0
@@ -11,17 +11,15 @@ billboard_mode = 1
 material = SubResource("Mat_speck")
 size = Vector2(0.07, 0.07)
 
-[node name="AdditionEffect" type="Node3D"]
+[node name="AdditionEffect" type="Node3D" unique_id=155368306]
 script = ExtResource("1_fx")
 
-[node name="Particles" type="CPUParticles3D" parent="."]
+[node name="Particles" type="CPUParticles3D" parent="." unique_id=1129047155]
 top_level = true
+cast_shadow = 0
 emitting = false
 amount = 24
 lifetime = 0.35
-fixed_fps = 15
-local_coords = false
-cast_shadow = 0
 mesh = SubResource("Mesh_speck")
 emission_shape = 1
 emission_sphere_radius = 0.05
