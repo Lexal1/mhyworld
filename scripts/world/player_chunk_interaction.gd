@@ -105,6 +105,16 @@ func on_break_block(pos: Vector3) -> void:
 	on_place_block(pos, _air_idx)
 
 
+## `block_center` is already the middle of the broken block.
+func _drop_block(block: Block, block_center: Vector3) -> void:
+	if block == null or block.id == &"air" or block is FluidBlock: return
+	_world.spawn_entity(DROPPED_ITEM_SCENE, block_center, func(e: Entity):
+		var item := e.get_component(ItemComponent) as ItemComponent
+		item.item_id = block.id
+		e.velocity = Vector3(randf_range(-1.0, 1.0), 3.0, randf_range(-1.0, 1.0)))
+
+#endregion
+
 #region Addition
 
 ## One unit of `component` into the block at `pos`. Uses one from the inventory.
@@ -165,16 +175,5 @@ func can_add_component(pos: Vector3, component: StringName) -> bool:
 	var have: int = chunk.block_components.get(local, {}).get(component, 0)
 	chunk.blocksMutex.unlock()
 	return have < block.addition_cap(component)
-
-#endregion
-
-
-## `block_center` is already the middle of the broken block.
-func _drop_block(block: Block, block_center: Vector3) -> void:
-	if block == null or block.id == &"air" or block is FluidBlock: return
-	_world.spawn_entity(DROPPED_ITEM_SCENE, block_center, func(e: Entity):
-		var item := e.get_component(ItemComponent) as ItemComponent
-		item.item_id = block.id
-		e.velocity = Vector3(randf_range(-1.0, 1.0), 3.0, randf_range(-1.0, 1.0)))
 
 #endregion

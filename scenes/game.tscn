@@ -43,6 +43,7 @@ transform = Transform3D(4.371139e-08, -1, -8.742278e-08, -1, -4.371139e-08, 0, -
 [node name="Sun" type="DirectionalLight3D" parent="World/Environment/SunPivot" unique_id=840323454]
 transform = Transform3D(-4.3711385e-08, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, -4.3711385e-08, 0, 0, 0)
 shadow_enabled = true
+shadow_blur = 5.348
 directional_shadow_pancake_size = 1.0
 
 [node name="DayNight" type="Node" parent="World/Environment" unique_id=169369929 node_paths=PackedStringArray("sun", "sky", "clouds", "fog", "label")]
@@ -117,7 +118,7 @@ offset_bottom = 1.5258789e-05
 [node name="Crosshair" parent="HUD/MarginContainer/Control" parent_id_path=PackedInt32Array(1430509112, 447482288) index="0" unique_id=713079517]
 width = 2.0
 
-[connection signal="add_component" from="Player" to="World/PlayerChunks" method="_on_add_component"]
+[connection signal="add_component" from="Player" to="World/PlayerChunks" method="on_add_component"]
 [connection signal="break_block" from="Player" to="World/PlayerChunks" method="on_break_block"]
 [connection signal="die" from="Player" to="." method="_on_player_die"]
 [connection signal="place_block" from="Player" to="World/PlayerChunks" method="on_place_block"]

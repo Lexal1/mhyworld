@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_4obfa"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_mje64"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_o6asi"]
 [ext_resource type="AudioStream" uid="uid://bb0ti6e2wxsp0" path="res://assets/audio/sfx/block_wood.wav" id="3_ksie0"]
 
 [sub_resource type="Resource" id="Resource_mje64"]

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="FluidBlock" format=3 uid="uid://6f7o1j7i835p"]
 
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_37n22"]
 [ext_resource type="Script" uid="uid://ul80sy2nngfr" path="res://scripts/blocks/fluid_block.gd" id="1_fluid"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_atlas"]
 
