@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="Block" format=3 uid="uid://df26hylysxcin"]
+
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_bfavl"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_g4pyg"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="2_jvhc1"]
+[ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="3_d6bod"]
+[ext_resource type="AudioStream" uid="uid://bb0ti6e2wxsp0" path="res://assets/audio/sfx/block_wood.wav" id="5_5dx33"]
+
+[sub_resource type="Resource" id="Resource_y70ic"]
+script = ExtResource("2_g4pyg")
+TOP = Vector2(5, 2)
+BOTTOM = Vector2(5, 2)
+NORTH = Vector2(5, 2)
+SOUTH = Vector2(5, 2)
+WEST = Vector2(5, 2)
+EAST = Vector2(5, 2)
+metadata/_custom_type_script = "uid://c2j5n5wf30urt"
+
+[sub_resource type="Resource" id="Resource_g4pyg"]
+script = ExtResource("3_d6bod")
+metadata/_custom_type_script = "uid://cfhgmupo5dng0"
+
+[resource]
+script = ExtResource("2_jvhc1")
+id = &"planks"
+atlas_position = SubResource("Resource_y70ic")
+step_sound = ExtResource("5_5dx33")
+flammable = SubResource("Resource_g4pyg")
+metadata/_custom_type_script = "uid://dpu3cqoygdjs1"

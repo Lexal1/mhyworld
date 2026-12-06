@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://tgyo75hvv6he"]
+
+[ext_resource type="Script" uid="uid://calx6m0bvjxu7" path="res://scripts/components/blocks/light_component.gd" id="1_ftg34"]
+
+[node name="LightComponent" type="Node" unique_id=1029969456]
+script = ExtResource("1_ftg34")
+energy = 2.0
+light_range = 16.0

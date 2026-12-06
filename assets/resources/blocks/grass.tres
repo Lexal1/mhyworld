@@ -1,9 +1,16 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://bk8lhc2wht4gt"]
 
 [ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_55gyr"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_h5y0j"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_t20kv"]
 [ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="2_lpjro"]
 [ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="4_h5y0j"]
+
+[sub_resource type="Resource" id="Resource_264po"]
+script = ExtResource("1_h5y0j")
+component = &"ordo"
+becomes = &"turf"
+metadata/_custom_type_script = "uid://2cxha1ynd3gf"
 
 [sub_resource type="Resource" id="Resource_t20kv"]
 script = ExtResource("1_t20kv")
@@ -32,4 +39,4 @@ recycle = Dictionary[StringName, int]({
 })
 step_sound = ExtResource("4_h5y0j")
 flammable = SubResource("Resource_rgt2t")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"
+additions = Array[ExtResource("1_h5y0j")]([SubResource("Resource_264po")])

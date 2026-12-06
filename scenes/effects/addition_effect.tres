@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/addition_effect.gd" id="1_fx"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_speck"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="Mesh_speck"]
+material = SubResource("Mat_speck")
+size = Vector2(0.07, 0.07)
+
+[node name="AdditionEffect" type="Node3D"]
+script = ExtResource("1_fx")
+
+[node name="Particles" type="CPUParticles3D" parent="."]
+top_level = true
+emitting = false
+amount = 24
+lifetime = 0.35
+fixed_fps = 15
+local_coords = false
+cast_shadow = 0
+mesh = SubResource("Mesh_speck")
+emission_shape = 1
+emission_sphere_radius = 0.05
+spread = 4.0
+gravity = Vector3(0, 0, 0)

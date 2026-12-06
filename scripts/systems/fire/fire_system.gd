@@ -193,6 +193,7 @@ func _burn_out(chunk: Chunk, cf: ChunkFire, i: int, fl: FlammableData) -> bool:
 	var local := _local_of(i)
 	var old := BlockRegistry.get_by_idx(chunk.blocks[i])
 	old.on_block_destroyed(local, chunk.chunk_position, chunk)
+	chunk.block_components.erase(local)
 	chunk.blocks[i] = ash
 	chunk.blocksMutex.unlock()
 	_remove(cf, i)

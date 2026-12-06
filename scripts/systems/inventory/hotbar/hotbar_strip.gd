@@ -31,7 +31,8 @@ func _refresh() -> void:
 		var b := _buttons[i]
 		b.visible = id != &""
 		if id == &"": continue
-		b.icon = FileIcon._block_icon(id)
-		b.text = "%s x%d" % [id, _inv.count_of(id)]
+		var kind: int = _hotbar.kinds[i]
+		b.icon = FileIcon._component_icon(id) if kind == InvFile.Kind.COMPONENT else FileIcon._block_icon(id)
+		b.text = "%s x%d" % [id, _inv.count_of(id, kind)]
 		b.tooltip_text = String(id)
 		b.set_pressed_no_signal(i == _hotbar.selected) # "pressed" = selected, like the focused window

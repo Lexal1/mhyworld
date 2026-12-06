@@ -11,6 +11,7 @@ class_name BlockDef extends Node
 @export var recycle: Dictionary[StringName, int] = {} ## component id -> amount. Empty = can't be recycled.
 @export var step_sound: AudioStream
 @export var flammable: FlammableData
+@export var additions: Array[AdditionThreshold] = []
 
 func build() -> SceneBlock:
 	var block := SceneBlock.new(id, solid)
@@ -21,6 +22,7 @@ func build() -> SceneBlock:
 	block.recycle = recycle
 	block.step_sound = step_sound
 	block.flammable = flammable
+	block.additions = additions
 	if atlas_position != null:
 		block.atlas_position = atlas_position
 	for child in get_children():

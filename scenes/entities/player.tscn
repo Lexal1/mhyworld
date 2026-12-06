@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://qf6h7np714b5" path="res://scripts/components/entities/player/player_block_component.gd" id="5_block"]
 [ext_resource type="Script" uid="uid://5ebof4uvmvj1" path="res://scripts/components/entities/player/player_target_component.gd" id="6_target"]
 [ext_resource type="Script" uid="uid://dx0ybcll1d4th" path="res://scripts/components/entities/player/player_debug_component.gd" id="7_debug"]
+[ext_resource type="PackedScene" path="res://scenes/effects/addition_effect.tres" id="7_saib0"]
 [ext_resource type="Script" uid="uid://tvk8cbwqbpmb" path="res://scripts/components/entities/player/player_footstep_component.gd" id="9_c5rqy"]
 [ext_resource type="Script" uid="uid://dofe1vj1cmm7k" path="res://scripts/components/entities/player/player_talk_component.gd" id="10_b6tgf"]
 [ext_resource type="Script" uid="uid://5wc4p2361a5y" path="res://scripts/components/entities/player/player_underwater_component.gd" id="11_73kkf"]
@@ -76,6 +77,8 @@ script = ExtResource("4_cam")
 script = ExtResource("5_block")
 outline = NodePath("../BlockOutline")
 sfx = NodePath("../Head/Camera/RayCast/blok")
+
+[node name="AdditionEffect" parent="BlockInteraction" unique_id=1381701997 instance=ExtResource("7_saib0")]
 
 [node name="Targeting" type="Node" parent="." unique_id=1415192222]
 script = ExtResource("6_target")

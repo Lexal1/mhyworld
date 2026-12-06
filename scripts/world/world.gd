@@ -53,4 +53,6 @@ func _chunk_of_block(b: Vector3i) -> Vector3i: return chunks.chunk_of_block(b)
 func _local_in_chunk(b: Vector3i) -> Vector3i: return chunks.local_in_chunk(b)
 func _remesh_border_neighbors(chunk: Chunk, local: Vector3i) -> void:
 	chunks.remesh_border_neighbors(chunk, local)
+func can_add_component(pos: Vector3, component: StringName) -> bool:
+	return player_chunks.can_add_component(pos, component)
 #endregion

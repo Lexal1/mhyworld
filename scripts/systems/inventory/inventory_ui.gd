@@ -332,12 +332,12 @@ func _make_hotbar_drop(c: Control) -> void:
 
 
 func _can_drop_on_taskbar(_at: Vector2, data: Variant) -> bool:
-	return data is Dictionary and data.has("inv_file") \
-		and (data["inv_file"] as InvFile).kind == InvFile.Kind.ITEM
+	return data is Dictionary and data.has("inv_file") and (data["inv_file"] as InvFile).is_stack()
 
 
 func _drop_on_taskbar(_at: Vector2, data: Variant) -> void:
-	player.hotbar.assign((data["inv_file"] as InvFile).item_id)
+	var f := data["inv_file"] as InvFile
+	player.hotbar.assign(f.item_id, f.kind)
 
 #endregion
 

@@ -1,10 +1,9 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://xfliq40ml1ft"]
 
 [ext_resource type="Script" uid="uid://ffdxr6y0lx3b" path="res://scripts/systems/inventory/hotbar/hotbar_strip.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/hotbar/hotbar_app.tscn" id="2_app"]
 
-
-[node name="HotbarStrip" type="HBoxContainer"]
+[node name="HotbarStrip" type="HBoxContainer" unique_id=691579533]
 mouse_filter = 2
 theme_override_constants/separation = 3
 script = ExtResource("1_script")

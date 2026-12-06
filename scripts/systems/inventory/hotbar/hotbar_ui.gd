@@ -35,7 +35,7 @@ func setup(h: Hotbar) -> void:
 func _refresh_icons() -> void:
 	$Animation.play("RESET")
 	for i in _slots.size():
-		_slots[i].set_item(_hotbar.slots[i])
+		_slots[i].set_item(_hotbar.slots[i], _hotbar.kinds[i])
 
 
 func _on_selected_changed(step: int) -> void:

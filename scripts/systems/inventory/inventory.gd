@@ -45,8 +45,8 @@ func add(id: StringName, count := 1) -> int:
 	return count - fit
 
 
-func remove(id: StringName, count := 1) -> bool:
-	var stacks := _stacks_of(root, InvFile.Kind.ITEM, id)
+func remove(id: StringName, count := 1, kind := InvFile.Kind.ITEM) -> bool:
+	var stacks := _stacks_of(root, kind, id)
 	var have := 0
 	for s in stacks: have += s.count
 	if have < count: return false
@@ -59,9 +59,9 @@ func remove(id: StringName, count := 1) -> bool:
 	changed.emit()
 	return true
 
-func count_of(id: StringName) -> int:
+func count_of(id: StringName, kind := InvFile.Kind.ITEM) -> int:
 	var n := 0
-	for s in _stacks_of(root, InvFile.Kind.ITEM, id): n += s.count
+	for s in _stacks_of(root, kind, id): n += s.count
 	return n
 
 #endregion

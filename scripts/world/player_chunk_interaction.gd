@@ -105,6 +105,70 @@ func on_break_block(pos: Vector3) -> void:
 	on_place_block(pos, _air_idx)
 
 
+#region Addition
+
+## One unit of `component` into the block at `pos`. Uses one from the inventory.
+func on_add_component(pos: Vector3, component: StringName) -> void:
+	var block_pos := Vector3i(pos.floor())
+	var chunk := _chunks.get_chunk(_chunks.chunk_of_block(block_pos))
+	if chunk == null or not chunk.hasChunkGenerated: return
+	if not chunk.blocksMutex.try_lock(): return
+
+	var local := _chunks.local_in_chunk(block_pos)
+	var i := Chunk.block_index(local.x, local.y, local.z)
+	var old_idx: int = chunk.blocks[i]
+	var block: Block = BlockRegistry.get_by_idx(old_idx)
+	var amounts: Dictionary = chunk.block_components.get(local, {})
+	var before: int = amounts.get(component, 0)
+	if before >= block.addition_cap(component) \
+			or not player.inventory.remove(component, 1, InvFile.Kind.COMPONENT):
+		chunk.blocksMutex.unlock()
+		return
+	amounts[component] = before + 1
+	chunk.block_components[local] = amounts
+
+	# Thresholds crossed by this exact unit.
+	var crossed: Array[AdditionThreshold] = []
+	for t in block.rules:
+		if t.component == component and before < t.amount and before + 1 >= t.amount:
+			crossed.push_back(t)
+
+	var new_idx := old_idx
+	for t in crossed:
+		var target := BlockRegistry.get_idx_of(t.becomes) if t.becomes != &"" else -1
+		if target >= 0:
+			new_idx = target
+			break
+
+	if new_idx == old_idx:
+		for t in crossed: block.on_threshold_reached(t, local, chunk)
+	else: # the block becomes something else, and the components are used up
+		block.on_block_destroyed(local, chunk.chunk_position, chunk)
+		chunk.blocks[i] = new_idx
+		chunk.block_components.erase(local)
+		_fluids.apply_edit(chunk, i, old_idx, new_idx)
+	chunk.blocksMutex.unlock()
+
+	if new_idx != old_idx:
+		_fire.block_changed(chunk, i)
+		chunk.request_remesh()
+		_chunks.remesh_border_neighbors(chunk, local)
+
+
+## True if the block at `pos` would still take a unit of `component`.
+func can_add_component(pos: Vector3, component: StringName) -> bool:
+	var block_pos := Vector3i(pos.floor())
+	var chunk := _chunks.get_chunk(_chunks.chunk_of_block(block_pos))
+	if chunk == null or not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return false
+	var local := _chunks.local_in_chunk(block_pos)
+	var block: Block = BlockRegistry.get_by_idx(chunk.blocks[Chunk.block_index(local.x, local.y, local.z)])
+	var have: int = chunk.block_components.get(local, {}).get(component, 0)
+	chunk.blocksMutex.unlock()
+	return have < block.addition_cap(component)
+
+#endregion
+
+
 ## `block_center` is already the middle of the broken block.
 func _drop_block(block: Block, block_center: Vector3) -> void:
 	if block == null or block.id == &"air" or block is FluidBlock: return

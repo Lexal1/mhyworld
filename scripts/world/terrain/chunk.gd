@@ -41,6 +41,7 @@ var terrain: TerrainGenerator
 var st := SurfaceTool.new()
 var mesh_instance: MeshInstance3D = null
 var block_tags: Dictionary[Vector3, Variant] = {} # LightBlock stores its light here
+var block_components := {} ## local block pos (Vector3i) -> {component id -> units}. Guarded by blocksMutex.
 var _face_count := 0
 var generation := 0 ## Bumped each time new terrain is generated into this chunk.
 

@@ -6,6 +6,7 @@ class_name Player extends Entity
 signal place_block(pos, t)
 signal break_block(pos)
 signal die()
+signal add_component(pos, component)
 
 var frozen := true ## World releases the player once the spawn chunks are meshed.
 var inventory := Inventory.new()

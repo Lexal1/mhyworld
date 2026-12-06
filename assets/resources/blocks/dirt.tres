@@ -1,8 +1,16 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://4dvpyspo5rux"]
 
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_8ratt"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_qd0t5"]
 [ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_qp6sq"]
 [ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/block_light.wav" id="3_dir4h"]
+
+[sub_resource type="Resource" id="Resource_rysoc"]
+script = ExtResource("1_qd0t5")
+component = &"herba"
+amount = 5
+becomes = &"grass"
+metadata/_custom_type_script = "uid://2cxha1ynd3gf"
 
 [sub_resource type="Resource" id="Resource_8ratt"]
 script = ExtResource("1_8ratt")
@@ -22,4 +30,4 @@ recycle = Dictionary[StringName, int]({
 &"terra": 5
 })
 step_sound = ExtResource("3_dir4h")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"
+additions = Array[ExtResource("1_qd0t5")]([SubResource("Resource_rysoc")])

@@ -2,6 +2,7 @@
 extends Node
 
 const BLOCK_DIR := "res://assets/resources/blocks/"
+const ADDITION_DIR := "res://assets/resources/additions/"
 
 var _blocks: Array[Block] = []
 var _idx_by_id: Dictionary = {} # StringName -> int
@@ -9,6 +10,7 @@ var solid_table := PackedByteArray() # solid_table[idx] = 1 if solid
 var hook_table := PackedByteArray()  # hook_table[idx] = 1 if the block has components to run
 var _scene_roots: Array[Node] = [] # templates stay alive; components live in them
 var _flammable: Array[FlammableData] = [] # idx -> FlammableData, or null
+var blanket: Array[AdditionThreshold] = [] ## Rules that apply to every block.
 
 
 func _ready() -> void:
@@ -33,6 +35,7 @@ func _ready() -> void:
 			continue
 		register(block, block_file)
 		print("loaded block %s (%s)" % [block.id, block_file])
+	_load_blanket()
 	_build_solid_table()
 
 
@@ -56,6 +59,9 @@ func _build_solid_table() -> void:
 		solid_table[i] = 1 if b.solid else 0
 		hook_table[i] = 1 if (b is SceneBlock and not b.components.is_empty()) else 0
 		_flammable[i] = b.flammable
+		b.rules.clear()
+		b.rules.append_array(blanket)
+		b.rules.append_array(b.additions)
 
 
 func get_by_id(id: StringName) -> Block:
@@ -75,5 +81,18 @@ func block_exists(block: Block) -> bool: return _blocks.has(block)
 
 func get_flammable(idx: int) -> FlammableData: return _flammable[idx]
 
+## Keeps a template node alive (and frees it on exit) without it being a block.
+func adopt(root: Node) -> void:
+	_scene_roots.push_back(root)
+
+
 func _exit_tree() -> void:
 	for r in _scene_roots: r.free()
+
+
+func _load_blanket() -> void:
+	var files := DirAccess.get_files_at(ADDITION_DIR)
+	files.sort()
+	for filename in files:
+		var res := load(ADDITION_DIR + filename.replace(".remap", ""))
+		if res is AdditionThreshold: blanket.push_back(res)

@@ -8,7 +8,12 @@ const PLACE_SFX := preload("uid://dp41vjlbt4jvs")
 const PICKUP_SFX := preload("uid://cjix1fey5nmg1")
 const MAX_RAY_STEPS := 64
 const MINE_SFX_INTERVAL := 0.25 ## Seconds between hit sounds while mining.
+const ADD_INTERVAL := 0.5 ## Seconds per component added while holding right click.
+const ADD_COLOR := Color(0.2, 0.8, 1.0)
+const PALETTE := preload("res://assets/resources/data/component_palette.tres")
+const HAND_OFFSET := Vector3(0.3, -0.25, -0.4) ## Where the specks leave, relative to the camera.
 
+@export var addition_effect: AdditionEffect
 @export var outline: MeshInstance3D
 @export var sfx: AudioStreamPlayer3D
 
@@ -22,6 +27,10 @@ var _outline_material: StandardMaterial3D
 var _pickup_audio: AudioStreamPlayer
 var _mine_sfx: AudioStreamPlayer3D
 var _mine_sfx_timer := 0.0
+var _adding := false
+var _add_pos := Vector3i.ZERO
+var _add_timer := 0.0
+
 
 func setup() -> void:
 	_outline_material = outline.mesh.material
@@ -60,14 +69,14 @@ func _update_target(delta: float) -> void:
 	outline.visible = true
 
 	_update_breaking(delta, hit_pos)
-	if Input.is_action_just_pressed("mouse2") and DialogueComponent.talkable(player.target_entity) == null:
-		var id := player.hotbar.selected_item()
-		if id != &"": # empty slot places nothing
-			player.place_block.emit(hit_pos + normal, BlockRegistry.get_idx_of(id))
-	if Input.is_action_just_pressed("mouse3"):
-		var picked: Block = player.world.get_block_at(hit_pos)
-		if picked != null and player.inventory.count_of(picked.id) > 0:
-			player.hotbar.set_slot(player.hotbar.selected, picked.id)
+	if player.hotbar.selected_kind() == InvFile.Kind.COMPONENT:
+		_update_adding(delta, hit_pos)
+	else:
+		_reset_adding()
+		if Input.is_action_just_pressed("mouse2") and DialogueComponent.talkable(player.target_entity) == null:
+			var id := player.hotbar.selected_item()
+			if id != &"": # empty slot places nothing
+				player.place_block.emit(hit_pos + normal, BlockRegistry.get_idx_of(id))
 
 
 func _clear_target() -> void:
@@ -152,6 +161,46 @@ func _reset_breaking() -> void:
 	_breaking = false
 	_break_progress = 0.0
 	_outline_material.albedo_color = OUTLINE_IDLE
+
+#endregion
+
+
+#region Adding
+
+## Hold right click with a component selected: one unit goes in every ADD_INTERVAL.
+## The outline fills with colour as the next unit gets ready, and specks fly into the block.
+func _update_adding(delta: float, hit_pos: Vector3) -> void:
+	var id := player.hotbar.selected_item()
+	if not Input.is_action_pressed("mouse2") or DialogueComponent.talkable(player.target_entity) != null:
+		_reset_adding()
+		return
+	var pos := Vector3i(hit_pos.floor())
+	if not _adding or pos != _add_pos: # new target: start over
+		_add_pos = pos
+		_add_timer = ADD_INTERVAL
+		_adding = true
+
+	if not player.world.can_add_component(hit_pos, id): # doesn't take it, or already full
+		addition_effect.stop()
+		return
+
+	_add_timer -= delta
+	if _add_timer <= 0.0:
+		_add_timer = ADD_INTERVAL
+		player.add_component.emit(hit_pos, id)
+	var t := 1.0 - _add_timer / ADD_INTERVAL
+	_outline_material.albedo_color = Color(ADD_COLOR, 0.17 + 0.5 * t)
+
+	var cam := player.camera
+	addition_effect.stream(
+		cam.global_position + cam.global_basis * HAND_OFFSET,
+		Vector3(pos) + Vector3(0.5, 0.5, 0.5),
+		PALETTE.color_of(id))
+
+
+func _reset_adding() -> void:
+	_adding = false
+	addition_effect.stop()
 
 #endregion
 
