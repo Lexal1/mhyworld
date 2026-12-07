@@ -26,7 +26,7 @@
 [node name="Game" type="Node3D" unique_id=1003255847]
 script = ExtResource("1_5dhsp")
 
-[node name="World" type="Node3D" parent="." unique_id=1238160995 node_paths=PackedStringArray("player", "chunks", "fluids", "player_chunks", "fire")]
+[node name="World" type="Node3D" parent="." unique_id=1238160995 node_paths=PackedStringArray("player", "chunks", "fluids", "player_chunks", "fire", "entities")]
 unique_name_in_owner = true
 script = ExtResource("2_0tnpc")
 player = NodePath("../Player")
@@ -34,6 +34,7 @@ chunks = NodePath("ChunkManager")
 fluids = NodePath("FluidChunks")
 player_chunks = NodePath("PlayerChunks")
 fire = NodePath("FireSystem")
+entities = NodePath("Entities")
 
 [node name="Environment" type="Node" parent="World" unique_id=1344819257]
 
@@ -49,9 +50,13 @@ shadow_enabled = true
 shadow_blur = 5.348
 directional_shadow_pancake_size = 1.0
 
-[node name="DayNight" type="Node" parent="World/Environment" unique_id=169369929 node_paths=PackedStringArray("sun", "sky", "clouds", "fog", "label")]
+[node name="Moon" type="DirectionalLight3D" parent="World/Environment"]
+light_color = Color(0.6, 0.7, 1, 1)
+
+[node name="DayNight" type="Node" parent="World/Environment" unique_id=169369929 node_paths=PackedStringArray("sun", "moon", "sky", "clouds", "fog", "label")]
 script = ExtResource("2_gee14")
 sun = NodePath("../SunPivot/Sun")
+moon = NodePath("../Moon")
 sky = NodePath("../Sky")
 clouds = NodePath("../Clouds")
 fog = NodePath("../Fog")
@@ -104,6 +109,8 @@ script = ExtResource("fluid_sys")
 script = ExtResource("player_chunks")
 player = NodePath("../../Player")
 block_shape = SubResource("BoxShape3D_upgun")
+
+[node name="Entities" type="Node3D" parent="World"]
 
 [node name="Player" parent="." unique_id=825439093 instance=ExtResource("2_nni6g")]
 

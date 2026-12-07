@@ -6,12 +6,10 @@ class_name HUD extends Control
 @onready var hotbar_ui: HotbarUI = $Hotbar
 @onready var underwater_tint: ColorRect = $UnderwaterTint
 
-var dialogue: DialogueBox
+@onready var dialogue: DialogueBox = $DialogueBox
 
 
 func _ready() -> void:
-	dialogue = DialogueBox.new()
-	add_child(dialogue)
 	if OS.is_debug_build():
 		ver.text = "Mhyworld c." + GitStatus.get_hash_string()
 	else:

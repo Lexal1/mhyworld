@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_flame"]
+material = SubResource("StandardMaterial3D_flame")
+size = Vector2(0.12, 0.12)
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_flame"]
+offsets = PackedFloat32Array(0, 0.4, 0.8, 1)
+colors = PackedColorArray(1, 0.95, 0.4, 1, 1, 0.55, 0.1, 1, 0.8, 0.15, 0.05, 1, 0.15, 0.05, 0.05, 1)
+
+[node name="FireFlames" type="CPUParticles3D"]
+cast_shadow = 0
+amount = 30
+lifetime = 0.7
+fixed_fps = 12
+lifetime_randomness = 0.4
+mesh = SubResource("QuadMesh_flame")
+emission_shape = 3
+emission_box_extents = Vector3(0.55, 0.55, 0.55)
+direction = Vector3(0, 1, 0)
+spread = 20.0
+gravity = Vector3(0, 2.5, 0)
+initial_velocity_min = 0.2
+initial_velocity_max = 0.6
+scale_amount_min = 0.6
+scale_amount_max = 1.4
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_flame")

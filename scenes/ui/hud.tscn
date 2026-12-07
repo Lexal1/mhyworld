@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dwqrgjgu48wwx" path="res://scripts/crosshair.gd" id="1_ahhtf"]
 [ext_resource type="FontFile" uid="uid://bocinqr2prvyh" path="res://assets/resources/consola.ttf" id="1_oo0fn"]
 [ext_resource type="PackedScene" uid="uid://cg4jhw7mu6wjb" path="res://scenes/ui/inventory/hotbar/hotbar.tscn" id="4_8qguk"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="5_dbox"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_gee14"]
 font = ExtResource("1_oo0fn")
@@ -91,3 +92,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.1, 0.3, 0.6, 0.35)
+
+[node name="DialogueBox" parent="." instance=ExtResource("5_dbox")]
+layout_mode = 1

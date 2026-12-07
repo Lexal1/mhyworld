@@ -15,6 +15,7 @@
 [ext_resource type="Script" uid="uid://dvuld60rm7wwi" path="res://scripts/components/entities/player/player_ambience_component.gd" id="12_n5sgd"]
 [ext_resource type="Script" uid="uid://bsjybptlcoyph" path="res://scripts/components/entities/player/player_swim_component.gd" id="13_5ki56"]
 [ext_resource type="Script" path="res://scripts/components/entities/player/player_held_tool_component.gd" id="14_held"]
+[ext_resource type="AudioStream" uid="uid://cjix1fey5nmg1" path="res://assets/audio/sfx/pickup.wav" id="15_pickup"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_f56tk"]
 radius = 0.4
@@ -95,6 +96,10 @@ debug_shape_custom_color = Color(1, 0, 1, 0.21568628)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.78793)
 bus = &"SFX"
 
+[node name="mine" type="AudioStreamPlayer3D" parent="Head/Camera/RayCast"]
+top_level = true
+bus = &"SFX"
+
 [node name="Hand" type="Node3D" parent="Head/Camera"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.32, -0.38)
 
@@ -117,13 +122,20 @@ script = ExtResource("3_ss7kx")
 [node name="CameraControl" type="Node" parent="." unique_id=1791372845]
 script = ExtResource("4_cam")
 
-[node name="BlockInteraction" type="Node" parent="." unique_id=1916059492 node_paths=PackedStringArray("addition_effect", "outline", "sfx")]
+[node name="BlockInteraction" type="Node" parent="." unique_id=1916059492 node_paths=PackedStringArray("addition_effect", "outline", "sfx", "mine_sfx", "pickup_audio")]
 script = ExtResource("5_block")
 addition_effect = NodePath("AdditionEffect")
 outline = NodePath("../BlockOutline")
 sfx = NodePath("../Head/Camera/RayCast/blok")
+mine_sfx = NodePath("../Head/Camera/RayCast/mine")
+pickup_audio = NodePath("PickupAudio")
 
 [node name="AdditionEffect" parent="BlockInteraction" unique_id=1381701997 instance=ExtResource("7_saib0")]
+
+[node name="PickupAudio" type="AudioStreamPlayer" parent="BlockInteraction"]
+stream = ExtResource("15_pickup")
+volume_db = -12.0
+max_polyphony = 4
 
 [node name="Targeting" type="Node" parent="." unique_id=1415192222]
 script = ExtResource("6_target")
@@ -131,8 +143,13 @@ script = ExtResource("6_target")
 [node name="Debug" type="Node" parent="." unique_id=1321043249]
 script = ExtResource("7_debug")
 
-[node name="Footsteps" type="Node" parent="." unique_id=912703499]
+[node name="Footsteps" type="Node" parent="." unique_id=912703499 node_paths=PackedStringArray("audio")]
 script = ExtResource("9_c5rqy")
+audio = NodePath("Audio")
+
+[node name="Audio" type="AudioStreamPlayer" parent="Footsteps"]
+volume_db = -12.0
+max_polyphony = 2
 
 [node name="Talking" type="Node" parent="." unique_id=590447314]
 script = ExtResource("10_b6tgf")

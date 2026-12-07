@@ -4,6 +4,7 @@ class_name FireSystem extends Node
 
 const TICK := 0.2 ## Seconds between fire updates.
 const OVERLAY_SHADER := preload("res://scripts/shaders/fire_overlay.gdshader")
+const FLAMES_SCENE := preload("res://scenes/effects/fire_flames.tscn")
 const NEIGHBORS: Array[Vector3i] = [
 	Vector3i(1, 0, 0), Vector3i(-1, 0, 0),
 	Vector3i(0, 1, 0), Vector3i(0, -1, 0),
@@ -21,9 +22,6 @@ var world: Node # world.gd
 
 var _fires := {} # Chunk -> ChunkFire
 var _acc := 0.0
-var _flame_mesh: QuadMesh
-var _flame_gradient: Gradient
-var _flame_shrink: Curve
 var _overlay_mesh: BoxMesh
 var weather: Weather
 
@@ -43,24 +41,6 @@ class ChunkFire extends RefCounted:
 
 func _ready() -> void:
 	weather = get_tree().get_first_node_in_group("weather") as Weather
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.vertex_color_use_as_albedo = true
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	_flame_mesh = QuadMesh.new()
-	_flame_mesh.size = Vector2(0.12, 0.12)
-	_flame_mesh.material = mat
-
-	_flame_gradient = Gradient.new()
-	_flame_gradient.offsets = PackedFloat32Array([0.0, 0.4, 0.8, 1.0])
-	_flame_gradient.colors = PackedColorArray([
-		Color(1.0, 0.95, 0.4), Color(1.0, 0.55, 0.1),
-		Color(0.8, 0.15, 0.05), Color(0.15, 0.05, 0.05)])
-
-	_flame_shrink = Curve.new()
-	_flame_shrink.clear_points()
-	_flame_shrink.add_point(Vector2(0, 1))
-	_flame_shrink.add_point(Vector2(1, 0))
 
 	var overlay_mat := ShaderMaterial.new()
 	overlay_mat.shader = OVERLAY_SHADER
@@ -256,24 +236,7 @@ func _drop_chunk(chunk: Chunk) -> void:
 
 func _start_flames(chunk: Chunk, i: int, s: BurnState) -> void:
 	if s.flames != null: return
-	var p := CPUParticles3D.new()
-	p.amount = 30
-	p.lifetime = 0.7
-	p.lifetime_randomness = 0.4
-	p.fixed_fps = 12 # choppy on purpose, to match the PSX look
-	p.mesh = _flame_mesh
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.55, 0.55, 0.55)
-	p.direction = Vector3.UP
-	p.spread = 20.0
-	p.gravity = Vector3(0, 2.5, 0) # flames rise
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 0.6
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.4
-	p.scale_amount_curve = _flame_shrink
-	p.color_ramp = _flame_gradient
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var p: CPUParticles3D = FLAMES_SCENE.instantiate()
 	p.position = Vector3(_local_of(i)) + HALF
 	chunk.add_child(p)
 	s.flames = p

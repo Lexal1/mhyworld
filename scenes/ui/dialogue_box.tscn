@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://b1mt1mc5440pq" path="res://scripts/systems/dialogue_box.gd" id="1_dbox"]
+[ext_resource type="Theme" uid="uid://be74h2fudfjk0" path="res://assets/resources/theme_default.tres" id="2_theme"]
+
+[node name="DialogueBox" type="PanelContainer"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = -96.0
+offset_right = -32.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_dbox")
+
+[node name="Label" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+autowrap_mode = 3

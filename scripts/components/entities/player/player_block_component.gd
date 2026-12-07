@@ -5,7 +5,6 @@ class_name PlayerBlockComponent extends PlayerComponent
 const OUTLINE_IDLE := Color(1, 0.459, 0.055, 0.17) # the colour set in player.tscn
 const BREAK_SFX := preload("uid://bfo1tlcvugcfg")
 const PLACE_SFX := preload("uid://dp41vjlbt4jvs")
-const PICKUP_SFX := preload("uid://cjix1fey5nmg1")
 const MAX_RAY_STEPS := 64
 const MINE_SFX_INTERVAL := 0.25 ## Seconds between hit sounds while mining.
 const ADD_INTERVAL := 0.5 ## Seconds per component added while holding right click.
@@ -16,6 +15,8 @@ const HAND_OFFSET := Vector3(0.3, -0.25, -0.4) ## Where the specks leave, relati
 @export var addition_effect: AdditionEffect
 @export var outline: MeshInstance3D
 @export var sfx: AudioStreamPlayer3D
+@export var mine_sfx: AudioStreamPlayer3D ## Separate from sfx, so hit sounds don't cut off break/place. Top-level: moved onto the mined block.
+@export var pickup_audio: AudioStreamPlayer
 
 var mine_speed := 1.0 # later: pickaxe raises this, no tool lowers it
 var fast_break := false
@@ -24,8 +25,6 @@ var _break_pos := Vector3i.ZERO
 var _break_progress := 0.0
 var _breaking := false
 var _outline_material: StandardMaterial3D
-var _pickup_audio: AudioStreamPlayer
-var _mine_sfx: AudioStreamPlayer3D
 var _mine_sfx_timer := 0.0
 var _adding := false
 var _add_pos := Vector3i.ZERO
@@ -34,12 +33,6 @@ var _add_timer := 0.0
 
 func setup() -> void:
 	_outline_material = outline.mesh.material
-	_pickup_audio = AudioStreamPlayer.new()
-	_pickup_audio.stream = PICKUP_SFX
-	_pickup_audio.max_polyphony = 4 # several items collected at once overlap
-	add_child(_pickup_audio)
-	_mine_sfx = sfx.duplicate() as AudioStreamPlayer3D # same position and settings as sfx
-	sfx.get_parent().add_child(_mine_sfx)
 
 
 func tick(delta: float) -> void:
@@ -154,7 +147,9 @@ func _update_breaking(delta: float, hit_pos: Vector3, normal: Vector3, radius: i
 	_mine_sfx_timer -= delta
 	if _mine_sfx_timer <= 0.0:
 		_mine_sfx_timer = MINE_SFX_INTERVAL
-		if block.step_sound != null: _play_sfx(_mine_sfx, block.step_sound)
+		if block.step_sound != null:
+			mine_sfx.global_position = hit_pos # sound comes from the block being mined
+			_play_sfx(mine_sfx, block.step_sound)
 
 	var t := clampf(_break_progress / block.hardness, 0.0, 1.0)
 	_outline_material.albedo_color = Color.from_hsv(t * 0.8, 0.8, 0.8 - t * 0.8, 0.5)
@@ -243,9 +238,8 @@ func play_break_sfx() -> void: _play_sfx(sfx, BREAK_SFX)
 func play_place_sfx() -> void: _play_sfx(sfx, PLACE_SFX)
 
 func play_pickup_sfx() -> void:
-	_pickup_audio.pitch_scale = randf_range(0.90, 1.10)
-	_pickup_audio.volume_db = -12
-	_pickup_audio.play()
+	pickup_audio.pitch_scale = randf_range(0.90, 1.10)
+	pickup_audio.play()
 
 func _play_sfx(source: AudioStreamPlayer3D, stream: AudioStream) -> void:
 	source.stream = stream

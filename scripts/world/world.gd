@@ -8,15 +8,11 @@ class_name World extends Node3D
 @export var fluids: FluidChunkManager
 @export var player_chunks: PlayerChunkInteraction
 @export var fire: FireSystem
-
-var _entities: Node3D # parent for every spawned entity
+@export var entities: Node3D ## Parent for every spawned entity.
 
 
 func _ready() -> void:
 	fire.world = self
-	_entities = Node3D.new()
-	_entities.name = "Entities"
-	add_child(_entities)
 
 	fluids.setup(self, chunks)
 	player_chunks.setup(self, chunks, fluids, fire)
@@ -38,7 +34,7 @@ func spawn_entity(scene: PackedScene, pos: Vector3, setup := Callable()) -> Enti
 	e.world = self
 	e.position = pos
 	if setup.is_valid(): setup.call(e)
-	_entities.add_child(e)
+	entities.add_child(e)
 	return e
 
 

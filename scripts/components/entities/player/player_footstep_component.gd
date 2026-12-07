@@ -5,15 +5,9 @@ const STRIDE := 2.2        ## Blocks walked between steps. Higher = slower foots
 const FEET_OFFSET := 0.975 ## Half the collision capsule's height (1.95 in player.tscn).
 const PROBE_DEPTH := 0.1   ## How far below the feet to look for the block.
 
+@export var audio: AudioStreamPlayer
+
 var _distance := 0.0
-var _audio: AudioStreamPlayer
-
-
-func setup() -> void:
-	_audio = AudioStreamPlayer.new()
-	_audio.volume_db = -12
-	_audio.max_polyphony = 2 # a new step doesn't cut off the previous one
-	add_child(_audio)
 
 
 func tick(delta: float) -> void:
@@ -27,6 +21,6 @@ func tick(delta: float) -> void:
 	_distance = 0.0
 	if block.step_sound == null: return
 
-	_audio.stream = block.step_sound
-	_audio.pitch_scale = randf_range(0.80, 1.20)
-	_audio.play()
+	audio.stream = block.step_sound
+	audio.pitch_scale = randf_range(0.80, 1.20)
+	audio.play()

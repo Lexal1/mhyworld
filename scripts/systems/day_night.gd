@@ -1,6 +1,7 @@
 class_name DayNight extends Node
 
 @export var sun: DirectionalLight3D
+@export var moon: DirectionalLight3D
 @export var sky: WorldEnvironment
 @export var clouds: Clouds
 @export var fog: Fog
@@ -16,7 +17,6 @@ class_name DayNight extends Node
 
 @export_group("Moon")
 @export var moon_energy := 0.15
-@export var moon_color := Color(0.6, 0.7, 1.0)
 
 @export_group("Ambient")
 @export var day_ambient := 0.85
@@ -41,7 +41,6 @@ var sky_enabled := true
 var cloud_shadows_enabled := true
 var _sky_resource: Sky
 
-var _moon: DirectionalLight3D
 var _sky_mat: ShaderMaterial
 
 func _ready() -> void:
@@ -58,10 +57,6 @@ func _ready() -> void:
 	Global.graphics_changed.connect(_apply_graphics)
 	_apply_graphics(Global.graphics)
 
-	_moon = DirectionalLight3D.new()
-	_moon.light_color = moon_color
-	_moon.shadow_enabled = false # one shadow caster (the sun) is plenty
-	add_child(_moon)
 	MusicManager.register_day_night(self)
 
 	update_environment()
@@ -163,9 +158,9 @@ func update_environment() -> void:
 	sun.visible = h > 0.0 # no shadow pass at night
 
 	# Moon: always opposite the sun.
-	_aim(_moon, sun_dir)
-	_moon.light_energy = moon_energy * smoothstep(0.0, 0.25, -h)
-	_moon.visible = h < 0.0
+	_aim(moon, sun_dir)
+	moon.light_energy = moon_energy * smoothstep(0.0, 0.25, -h)
+	moon.visible = h < 0.0
 
 	# Grey the sky here (not in the shader) so the fog colour follows it too.
 	var top := _grey_out(_ramp(night_top, dusk_top, day_top, h), overcast)
