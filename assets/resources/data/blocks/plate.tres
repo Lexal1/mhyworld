@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://dxqbj0bfdju5m"]
 
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_7iudg"]
-[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_aovs0"]
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_uf4bn"]
-[ext_resource type="AudioStream" uid="uid://tk0c267qd2ex" path="res://assets/audio/sfx/block_metal.wav" id="3_7kkql"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_51ud3"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_ojym1"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="3_xgu2d"]
+[ext_resource type="AudioStream" uid="uid://tk0c267qd2ex" path="res://assets/audio/sfx/block_metal.wav" id="4_1gbec"]
 
 [sub_resource type="Resource" id="Resource_aovs0"]
-script = ExtResource("1_aovs0")
+script = ExtResource("2_ojym1")
 TOP = Vector2(0, 1)
 BOTTOM = Vector2(0, 1)
 NORTH = Vector2(0, 1)
@@ -16,11 +16,11 @@ EAST = Vector2(0, 1)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
-script = ExtResource("1_7iudg")
+script = ExtResource("3_xgu2d")
 id = &"plate"
 atlas_position = SubResource("Resource_aovs0")
 recycle = Dictionary[StringName, int]({
 &"metallum": 5
 })
-step_sound = ExtResource("3_7kkql")
+step_sound = ExtResource("4_1gbec")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

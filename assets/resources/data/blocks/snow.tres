@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://d3olrwipgdoxt"]
 
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_8vjhj"]
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_hdopo"]
-[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_sq8cm"]
-[ext_resource type="AudioStream" uid="uid://irgygfsu4bru" path="res://assets/audio/sfx/block_heavy.wav" id="3_hdopo"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_2jpuf"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_0cu0c"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="3_lcgoy"]
+[ext_resource type="AudioStream" uid="uid://irgygfsu4bru" path="res://assets/audio/sfx/block_heavy.wav" id="4_aog38"]
 
 [sub_resource type="Resource" id="Resource_6v0ot"]
-script = ExtResource("1_sq8cm")
+script = ExtResource("2_0cu0c")
 TOP = Vector2(5, 3)
 BOTTOM = Vector2(5, 3)
 NORTH = Vector2(5, 3)
@@ -16,11 +16,11 @@ EAST = Vector2(5, 3)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
-script = ExtResource("1_8vjhj")
+script = ExtResource("3_lcgoy")
 id = &"snow"
 atlas_position = SubResource("Resource_6v0ot")
 recycle = Dictionary[StringName, int]({
 &"gelum": 3
 })
-step_sound = ExtResource("3_hdopo")
+step_sound = ExtResource("4_aog38")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

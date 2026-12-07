@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://wmoo5syak4t7"]
 
-[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_6nwfi"]
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_6ts04"]
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_uhbup"]
-[ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="2_3v1tp"]
-[ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/block_light.wav" id="4_3v1tp"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_q20pb"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_larsk"]
+[ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="3_ubkav"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="4_o4inb"]
+[ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/block_light.wav" id="5_glvlk"]
 
 [sub_resource type="Resource" id="Resource_6nwfi"]
-script = ExtResource("1_6nwfi")
+script = ExtResource("2_larsk")
 TOP = Vector2(4, 3)
 BOTTOM = Vector2(2, 0)
 NORTH = Vector2(4, 2)
@@ -17,14 +17,14 @@ EAST = Vector2(4, 2)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [sub_resource type="Resource" id="Resource_6ts04"]
-script = ExtResource("2_3v1tp")
+script = ExtResource("3_ubkav")
 burn_time = 3.0
 catch_rate = 0.6
 ash_block = &"dirt"
 metadata/_custom_type_script = "uid://cfhgmupo5dng0"
 
 [resource]
-script = ExtResource("1_uhbup")
+script = ExtResource("4_o4inb")
 id = &"grass_dry"
 atlas_position = SubResource("Resource_6nwfi")
 recycle = Dictionary[StringName, int]({
@@ -32,6 +32,6 @@ recycle = Dictionary[StringName, int]({
 &"perditio": 2,
 &"terra": 5
 })
-step_sound = ExtResource("4_3v1tp")
+step_sound = ExtResource("5_glvlk")
 flammable = SubResource("Resource_6ts04")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

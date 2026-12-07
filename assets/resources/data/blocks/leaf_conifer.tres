@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://is0puqwc3i3t"]
 
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_m256n"]
-[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_yyu6e"]
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="2_mtxmi"]
-[ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="2_rxoxu"]
-[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="3_mtxmi"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_87n71"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_nuwl8"]
+[ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="3_on5yt"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="4_k0uxd"]
+[ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="5_ntthb"]
 
 [sub_resource type="Resource" id="Resource_mje64"]
-script = ExtResource("1_yyu6e")
+script = ExtResource("2_nuwl8")
 TOP = Vector2(2, 3)
 BOTTOM = Vector2(2, 3)
 NORTH = Vector2(2, 3)
@@ -17,12 +17,12 @@ EAST = Vector2(2, 3)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
-script = ExtResource("2_mtxmi")
+script = ExtResource("4_k0uxd")
 id = &"leaf_conifer"
 atlas_position = SubResource("Resource_mje64")
 recycle = Dictionary[StringName, int]({
 &"herba": 1
 })
-step_sound = ExtResource("3_mtxmi")
-flammable = ExtResource("2_rxoxu")
+step_sound = ExtResource("5_ntthb")
+flammable = ExtResource("3_on5yt")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

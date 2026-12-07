@@ -1,16 +1,16 @@
 [gd_resource type="Resource" script_class="AdditionThreshold" format=3 uid="uid://c4e7vhaii6rkw"]
 
-[ext_resource type="Script" uid="uid://clt8s4gxieax2" path="res://scripts/blocks/addition_action.gd" id="1_4a8ac"]
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="2_2yfth"]
-[ext_resource type="Script" uid="uid://cr1ek5s0qa0oh" path="res://scripts/blocks/ignite_action.gd" id="2_kwvmv"]
+[ext_resource type="Script" uid="uid://clt8s4gxieax2" path="res://scripts/blocks/addition_action.gd" id="1_v05h4"]
+[ext_resource type="Script" uid="uid://cr1ek5s0qa0oh" path="res://scripts/blocks/ignite_action.gd" id="2_u7jd5"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="3_u5fgw"]
 
 [sub_resource type="Resource" id="Resource_4a8ac"]
-script = ExtResource("2_kwvmv")
+script = ExtResource("2_u7jd5")
 metadata/_custom_type_script = "uid://cr1ek5s0qa0oh"
 
 [resource]
-script = ExtResource("2_2yfth")
+script = ExtResource("3_u5fgw")
 component = &"ignis"
 amount = 3
-actions = Array[ExtResource("1_4a8ac")]([SubResource("Resource_4a8ac")])
+actions = Array[ExtResource("1_v05h4")]([SubResource("Resource_4a8ac")])
 metadata/_custom_type_script = "uid://2cxha1ynd3gf"

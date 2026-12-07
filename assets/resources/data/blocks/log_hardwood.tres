@@ -1,21 +1,21 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://br03af5utls35"]
 
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_d5rt3"]
-[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_pr07f"]
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_qjg3u"]
-[ext_resource type="Resource" uid="uid://u4audw772k14" path="res://scripts/components/blocks/hardwood_flammable.tres" id="2_1fq66"]
-[ext_resource type="Script" uid="uid://clt8s4gxieax2" path="res://scripts/blocks/addition_action.gd" id="2_pxcub"]
-[ext_resource type="AudioStream" uid="uid://bb0ti6e2wxsp0" path="res://assets/audio/sfx/block_wood.wav" id="4_1fq66"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_mff8v"]
+[ext_resource type="Script" uid="uid://clt8s4gxieax2" path="res://scripts/blocks/addition_action.gd" id="2_nr6qq"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="3_f4xuw"]
+[ext_resource type="Resource" uid="uid://u4audw772k14" path="res://scripts/components/blocks/hardwood_flammable.tres" id="4_lf7gj"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="5_b7k5r"]
+[ext_resource type="AudioStream" uid="uid://bb0ti6e2wxsp0" path="res://assets/audio/sfx/block_wood.wav" id="6_edug7"]
 
 [sub_resource type="Resource" id="Resource_5newe"]
-script = ExtResource("1_d5rt3")
+script = ExtResource("1_mff8v")
 component = &"ordo"
 amount = 1
 becomes = &"planks_hardwood"
 metadata/_custom_type_script = "uid://2cxha1ynd3gf"
 
 [sub_resource type="Resource" id="Resource_pr07f"]
-script = ExtResource("1_pr07f")
+script = ExtResource("3_f4xuw")
 TOP = Vector2(1, 4)
 BOTTOM = Vector2(1, 4)
 NORTH = Vector2(2, 4)
@@ -25,13 +25,13 @@ EAST = Vector2(2, 4)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
-script = ExtResource("1_qjg3u")
+script = ExtResource("5_b7k5r")
 id = &"log_hardwood"
 atlas_position = SubResource("Resource_pr07f")
 recycle = Dictionary[StringName, int]({
 &"herba": 4,
 &"tenebrae": 1
 })
-step_sound = ExtResource("4_1fq66")
-flammable = ExtResource("2_1fq66")
-additions = Array[ExtResource("1_d5rt3")]([SubResource("Resource_5newe")])
+step_sound = ExtResource("6_edug7")
+flammable = ExtResource("4_lf7gj")
+additions = Array[ExtResource("1_mff8v")]([SubResource("Resource_5newe")])

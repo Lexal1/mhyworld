@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://ccthfa13m4jiu"]
 
-[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_3qkbx"]
-[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_c25mb"]
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_ijkk1"]
-[ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/block_light.wav" id="3_3qkbx"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_ebisk"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_jig3k"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="3_nxew5"]
+[ext_resource type="AudioStream" uid="uid://cxc3v4v4rsg5" path="res://assets/audio/sfx/block_light.wav" id="4_c5318"]
 
 [sub_resource type="Resource" id="Resource_ncih5"]
-script = ExtResource("1_c25mb")
+script = ExtResource("2_jig3k")
 TOP = Vector2(4, 1)
 BOTTOM = Vector2(2, 0)
 NORTH = Vector2(4, 4)
@@ -16,12 +16,12 @@ EAST = Vector2(4, 4)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
-script = ExtResource("1_ijkk1")
+script = ExtResource("3_nxew5")
 id = &"grass_scorched"
 atlas_position = SubResource("Resource_ncih5")
 recycle = Dictionary[StringName, int]({
 &"permutatio": 2,
 &"terra": 1
 })
-step_sound = ExtResource("3_3qkbx")
+step_sound = ExtResource("4_c5318")
 metadata/_custom_type_script = "uid://bvocj4r036lxu"

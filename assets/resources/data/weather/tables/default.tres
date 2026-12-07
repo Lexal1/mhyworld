@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WeatherTable" format=3]
+[gd_resource type="Resource" script_class="WeatherTable" format=3 uid="uid://b78hbirsjeewl"]
 
 [ext_resource type="Script" uid="uid://bkcgarqbl6juo" path="res://scripts/systems/weather_table.gd" id="1_table"]
 [ext_resource type="Script" uid="uid://dfbas4j1xwel6" path="res://scripts/systems/weather_chance.gd" id="2_chance"]
