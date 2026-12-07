@@ -223,3 +223,7 @@ g_cloud_shadow={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
+g_world_light={
+"type": "float",
+"value": 1.0
+}

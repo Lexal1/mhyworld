@@ -1,7 +1,7 @@
 class_name ToolRegistry extends RefCounted
 ## Every ToolDef in TOOL_DIR, loaded the first time one is asked for.
 
-const TOOL_DIR := "res://assets/resources/tools/"
+const TOOL_DIR := "res://assets/resources/data/tools/"
 
 static var _tools: Dictionary = {} # StringName -> ToolDef
 static var _loaded := false

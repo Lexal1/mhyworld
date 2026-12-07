@@ -188,6 +188,9 @@ func update_environment() -> void:
 		env.background_color = horizon
 		env.ambient_light_color = top.lerp(horizon, 0.5)
 	env.ambient_light_energy = lerpf(night_ambient, day_ambient, daylight) * lerpf(1.0, 0.7, overcast)
+	# 0..1 brightness for unshaded things (precipitation) that should still follow the time of day.
+	var world_light := clampf(env.ambient_light_energy / maxf(day_ambient, 0.001), 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set(&"g_world_light", world_light)
 
 	clouds.update(sun_dir, h, space_amount)
 	fog.update(horizon, daylight, overcast)

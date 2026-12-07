@@ -1,0 +1,35 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://scripts/shaders/precipitation.gdshader" id="1_precip"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_splash"]
+render_priority = 0
+shader = ExtResource("1_precip")
+shader_parameter/albedo = Color(0.75, 0.85, 1, 0.6)
+shader_parameter/min_light = 0.12
+shader_parameter/fixed_y = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_splash"]
+material = SubResource("ShaderMaterial_splash")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="Gradient" id="Gradient_splash"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[node name="RainSplash" type="CPUParticles3D"]
+cast_shadow = 0
+emitting = false
+amount = 5
+lifetime = 0.35
+one_shot = true
+explosiveness = 1.0
+local_coords = false
+mesh = SubResource("QuadMesh_splash")
+direction = Vector3(0, 1, 0)
+spread = 35.0
+gravity = Vector3(0, -14, 0)
+initial_velocity_min = 1.2
+initial_velocity_max = 2.4
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+color_ramp = SubResource("Gradient_splash")

@@ -1,8 +1,8 @@
 @tool
 extends Node
 
-const BLOCK_DIR := "res://assets/resources/blocks/"
-const ADDITION_DIR := "res://assets/resources/additions/"
+const BLOCK_DIR := "res://assets/resources/data/blocks/"
+const ADDITION_DIR := "res://assets/resources/data/additions/"
 
 var _blocks: Array[Block] = []
 var _idx_by_id: Dictionary = {} # StringName -> int

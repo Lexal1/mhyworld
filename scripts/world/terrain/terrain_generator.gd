@@ -1,7 +1,7 @@
 class_name TerrainGenerator extends RefCounted
 ## Pure functions of world position. Read-only after _init, so worker threads can share it.
 
-const BIOME_DIR := "res://assets/resources/biomes/"
+const BIOME_DIR := "res://assets/resources/data/biomes/"
 const SEAM := 128
 const CLIMATE_GAIN := 1.6        ## Raw noise rarely nears +-1; this spreads biomes out.
 const BLEND_SHARPNESS := 12.0    ## Higher = sharper biome borders.

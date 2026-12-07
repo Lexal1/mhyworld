@@ -1,7 +1,7 @@
 @tool
 extends EditorScript
 
-const BLOCKS_DIR := "res://assets/resources/blocks/"
+const BLOCKS_DIR := "res://assets/resources/data/blocks/"
 const OUTPUT_PATH := "res://scripts/blocks/Blocks.gd"
 const BEGIN_MARKER := "# BEGIN GENERATED BLOCK IDS"
 const END_MARKER := "# END GENERATED BLOCK IDS"

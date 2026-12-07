@@ -1,26 +1,39 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=5 format=3]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.7, 0.8, 1, 0.5)
-billboard_mode = 2
+[ext_resource type="Shader" path="res://scripts/shaders/precipitation.gdshader" id="1_precip"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_rain"]
+render_priority = 0
+shader = ExtResource("1_precip")
+shader_parameter/albedo = Color(0.7, 0.8, 1, 0.5)
+shader_parameter/min_light = 0.12
+shader_parameter/fixed_y = true
 
 [sub_resource type="QuadMesh" id="QuadMesh_rain"]
-material = SubResource("StandardMaterial3D_rain")
+material = SubResource("ShaderMaterial_rain")
 size = Vector2(0.03, 0.7)
 
-[node name="Rain" type="CPUParticles3D"]
-cast_shadow = 0
-emitting = false
-amount = 500
-lifetime = 0.8
-local_coords = false
-mesh = SubResource("QuadMesh_rain")
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_rain"]
 emission_shape = 3
 emission_box_extents = Vector3(12, 0.5, 12)
 direction = Vector3(0, -1, 0)
 spread = 0.0
-gravity = Vector3(0, -4, 0)
 initial_velocity_min = 20.0
 initial_velocity_max = 20.0
+gravity = Vector3(0, -4, 0)
+collision_mode = 2
+
+[node name="Rain" type="GPUParticles3D"]
+cast_shadow = 0
+emitting = false
+amount = 1200
+lifetime = 0.8
+visibility_aabb = AABB(-14, -20, -14, 28, 22, 28)
+process_material = SubResource("ParticleProcessMaterial_rain")
+draw_pass_1 = SubResource("QuadMesh_rain")
+
+[node name="Collision" type="GPUParticlesCollisionHeightField3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -20, 0)
+size = Vector3(32, 64, 32)
+resolution = 0
+update_mode = 1

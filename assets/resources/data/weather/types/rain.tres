@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="WeatherType" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeatherType" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/systems/weather_type.gd" id="1_type"]
 [ext_resource type="PackedScene" path="res://scenes/effects/weather/rain.tscn" id="2_rain"]
+[ext_resource type="PackedScene" path="res://scenes/effects/weather/rain_splash.tscn" id="3_splash"]
 
 [resource]
 script = ExtResource("1_type")
@@ -10,3 +11,5 @@ cover = Vector2(0.85, 1)
 max_duration = 999.9
 can_follow = Array[StringName]([&"cloudy"])
 precipitation = ExtResource("2_rain")
+intensity = Vector2(0.3, 1)
+splash = ExtResource("3_splash")
