@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_55gyr"]
 [ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_h5y0j"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="1_t20kv"]
+[ext_resource type="Script" uid="uid://clt8s4gxieax2" path="res://scripts/blocks/addition_action.gd" id="2_bif05"]
 [ext_resource type="Script" uid="uid://cfhgmupo5dng0" path="res://scripts/data/flammable_data.gd" id="2_lpjro"]
 [ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="4_h5y0j"]
 

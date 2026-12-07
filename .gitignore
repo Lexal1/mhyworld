@@ -18,3 +18,4 @@ mono_crash.*.json
 .vscode/
 addons/godot-jxl/bin/windows/~GodotJXL.windows.template_debug.x86_64.dll
 addons/OpusGdextension/bin/windows/~OpusGdextension.windows.template_debug.x86_64.dll
+addons/godot-jxl/bin/windows/~GodotJXL.windows.template_debug.x86_64.dll
