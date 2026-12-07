@@ -23,7 +23,7 @@ var hasChunkGenerated := false
 var collision_wanted := false ## Set by World: true only near the player.
 
 # Remesh bookkeeping
-var _mesh_lock := Mutex.new()   # one meshing at a time (st is shared)
+var _mesh_lock := Mutex.new()   # one meshing at a time (the buffers are shared)
 var _state_mutex := Mutex.new() # guards _meshing and _dirty
 var _meshing := false
 var _dirty := false        # full remesh wanted (terrain + fluid)
@@ -38,17 +38,15 @@ var block_defs: Array[Block] = [] ## block index -> Block, so meshing skips the 
 var air_idx: int
 
 var terrain: TerrainGenerator
-var st := SurfaceTool.new()
+var _terrain_buf := BlockMesh.Buffers.new()
 var mesh_instance: MeshInstance3D = null
 var block_tags: Dictionary[Vector3, Variant] = {} # LightBlock stores its light here
 var block_components := {} ## local block pos (Vector3i) -> {component id -> units}. Guarded by blocksMutex.
-var _face_count := 0
 var generation := 0 ## Bumped each time new terrain is generated into this chunk.
 
 var fluid_levels := PackedByteArray() ## Parallel to `blocks`. Guarded by blocksMutex.
 var fluid_instance: MeshInstance3D = null ## Fluid surface. No collision on purpose.
-var fluid_st := SurfaceTool.new()
-var _fluid_face_count := 0
+var _fluid_buf := BlockMesh.Buffers.new()
 var _neighbor_fluid_snaps: Array[PackedByteArray] = [] # parallel to _neighbor_snaps
 
 var _chunk_position := Vector3i.ZERO
@@ -163,73 +161,62 @@ func _update_mesh() -> void:
 
 	var old_instance := mesh_instance # freed last, so collision never disappears
 	var old_fluid := fluid_instance
-	_face_count = 0
-	_fluid_face_count = 0
+	_terrain_buf.clear()
+	_fluid_buf.clear()
 
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	fluid_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	fluid_st.set_smooth_group(-1)
 	for y in SY:
+		var y_inner := y > 0 and y < SY - 1
 		for z in SZ:
 			if Global.gameIsQuitting: return
+			var yz_inner := y_inner and z > 0 and z < SZ - 1
 			var row := (y * SZ + z) * SX
 			for x in SX:
 				var idx := row + x
 				var block := snap[idx]
 				if block == air_idx: continue
-				# Only interior blocks can be checked against `snap` directly.
+				# Interior blocks can be checked against `snap` directly.
+				var inner := yz_inner and x > 0 and x < SX - 1
 				# `and` stops at the first non-solid neighbour, so exposed blocks exit fast.
-				if x > 0 and x < SX - 1 and y > 0 and y < SY - 1 and z > 0 and z < SZ - 1 \
-						and hook_table[block] == 0 \
+				if inner and hook_table[block] == 0 \
 						and solid_table[snap[idx - 1]] == 1 and solid_table[snap[idx + 1]] == 1 \
 						and solid_table[snap[idx - SX]] == 1 and solid_table[snap[idx + SX]] == 1 \
 						and solid_table[snap[idx - LAYER]] == 1 and solid_table[snap[idx + LAYER]] == 1:
 					continue
-				_create_block(snap, fluid_snap, Vector3i(x, y, z), block)
+				_create_block(snap, fluid_snap, Vector3i(x, y, z), idx, inner, block)
 
-	# All-air or fully buried chunks have no faces; an empty mesh makes
-	# create_trimesh_collision() error, so don't build one.
+	# All-air or fully buried chunks have no faces, so no mesh (and no collision) is built.
 	var new_instance: MeshInstance3D = null
-	if _face_count > 0:
-		st.generate_normals(false)
-		st.set_material(shaderMaterial)
+	var terrain_mesh := _terrain_buf.to_mesh(shaderMaterial)
+	if terrain_mesh:
 		new_instance = MeshInstance3D.new()
-		new_instance.set_mesh(st.commit())
-	else:
-		st.clear()
+		new_instance.mesh = terrain_mesh
+		new_instance.set_meta(&"collision_faces", _terrain_buf.collision_faces())
 	mesh_instance = new_instance
+	_terrain_buf.clear() # don't keep a second copy of the geometry around
 
-	var new_fluid: MeshInstance3D = null # NEW
-	if _fluid_face_count > 0:
-		fluid_st.generate_normals(false)
-		fluid_st.set_material(FLUID_MATERIAL)
-		new_fluid = MeshInstance3D.new()
-		new_fluid.set_mesh(fluid_st.commit())
-		new_fluid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else:
-		fluid_st.clear()
-	fluid_instance = new_fluid
-
-	if Engine.is_editor_hint():
-		if old_instance: old_instance.queue_free.call_deferred()
-		if old_fluid: old_fluid.queue_free.call_deferred() # NEW
-		if new_instance:
-			add_child.call_deferred(new_instance)
-			_apply_collision.call_deferred(new_instance)
-		if new_fluid: add_child.call_deferred(new_fluid) # NEW
-		set_visible.call_deferred(true)
-		on_chunk_ready.emit.call_deferred(self)
-		return
+	var new_fluid := _build_fluid_instance()
 
 	if old_instance: old_instance.queue_free.call_deferred()
-	if old_fluid: old_fluid.queue_free.call_deferred() # NEW
+	if old_fluid: old_fluid.queue_free.call_deferred()
 	if new_instance:
 		add_child.call_deferred(new_instance)
-		new_instance.create_trimesh_collision.call_deferred()
-	if new_fluid: add_child.call_deferred(new_fluid) # NEW
+		# Only chunks near the player get collision (World toggles it via collision_wanted).
+		_apply_collision.call_deferred(new_instance)
+	if new_fluid: add_child.call_deferred(new_fluid)
 	set_visible.call_deferred(true)
 	on_chunk_ready.emit.call_deferred(self)
+
+
+func _build_fluid_instance() -> MeshInstance3D:
+	var fluid_mesh := _fluid_buf.to_mesh(FLUID_MATERIAL)
+	_fluid_buf.clear()
+	var inst: MeshInstance3D = null
+	if fluid_mesh:
+		inst = MeshInstance3D.new()
+		inst.mesh = fluid_mesh
+		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fluid_instance = inst
+	return inst
 
 
 ## Remeshes on a worker thread. Requests made mid-mesh are merged into one extra pass.
@@ -278,7 +265,8 @@ func _is_transparent(snap: PackedInt32Array, x: int, y: int, z: int) -> bool:
 	return solid_table[snap[block_index(x, y, z)]] == 0
 
 
-func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vector3i, block: int) -> void:
+## `inner` = not on the chunk's edge, so all 6 neighbours are in `snap` at idx +- 1/SX/LAYER.
+func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vector3i, idx: int, inner: bool, block: int) -> void:
 	var block_data := block_defs[block]
 	if block_data is FluidBlock:
 		_create_fluid(snap, fluid_snap, pos, block, block_data)
@@ -287,12 +275,22 @@ func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vec
 	if block_data.render_cube:
 		var atlas := block_data.atlas_position
 		var e := block_data.emission
-		_add_face_if_exposed(snap, BlockMesh.TOP,    pos, Vector3i(0, 1, 0),  atlas.TOP, e)
-		_add_face_if_exposed(snap, BlockMesh.BOTTOM, pos, Vector3i(0, -1, 0), atlas.BOTTOM, e)
-		_add_face_if_exposed(snap, BlockMesh.NORTH,  pos, Vector3i(0, 0, 1),  atlas.NORTH, e)
-		_add_face_if_exposed(snap, BlockMesh.SOUTH,  pos, Vector3i(0, 0, -1), atlas.SOUTH, e)
-		_add_face_if_exposed(snap, BlockMesh.EAST,   pos, Vector3i(1, 0, 0),  atlas.EAST, e)
-		_add_face_if_exposed(snap, BlockMesh.WEST,   pos, Vector3i(-1, 0, 0), atlas.WEST, e)
+		var p := Vector3(pos)
+		var buf := _terrain_buf
+		if inner:
+			if solid_table[snap[idx + LAYER]] == 0: buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e)
+			if solid_table[snap[idx - LAYER]] == 0: buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e)
+			if solid_table[snap[idx + SX]] == 0:    buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e)
+			if solid_table[snap[idx - SX]] == 0:    buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e)
+			if solid_table[snap[idx + 1]] == 0:     buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e)
+			if solid_table[snap[idx - 1]] == 0:     buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e)
+		else:
+			if _is_transparent(snap, pos.x, pos.y + 1, pos.z): buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e)
+			if _is_transparent(snap, pos.x, pos.y - 1, pos.z): buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e)
+			if _is_transparent(snap, pos.x, pos.y, pos.z + 1): buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e)
+			if _is_transparent(snap, pos.x, pos.y, pos.z - 1): buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e)
+			if _is_transparent(snap, pos.x + 1, pos.y, pos.z): buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e)
+			if _is_transparent(snap, pos.x - 1, pos.y, pos.z): buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e)
 
 	if hook_table[block] == 1 and not Engine.is_editor_hint():
 		block_data.on_block_created(pos, chunk_position, self)
@@ -328,8 +326,7 @@ func _fluid_side(snap: PackedInt32Array, face: Array, pos: Vector3i, dir: Vector
 
 
 func _add_fluid_face(face: Array, pos: Vector3i, atlas: Vector2, corners: PackedFloat32Array) -> void:
-	_fluid_face_count += 1
-	BlockMesh.add_face_corners(fluid_st, face, Vector3(pos), atlas, corners)
+	_fluid_buf.add_face_corners(face, Vector3(pos), corners, atlas)
 
 
 ## Fluid level at a spot that may be just outside this chunk. -1 if unknown.
@@ -348,15 +345,8 @@ func _level_at(fluid_snap: PackedByteArray, x: int, y: int, z: int) -> int:
 	return fluid_snap[block_index(x, y, z)]
 
 
-func _add_face_if_exposed(snap: PackedInt32Array, face: Array, pos: Vector3i, dir: Vector3i, atlas_offset: Vector2, emission: float) -> void:
-	var n := pos + dir
-	if _is_transparent(snap, n.x, n.y, n.z):
-		_face_count += 1
-		BlockMesh.add_face(st, face, Vector3(pos), atlas_offset, emission)
-
-
 func update_fluid() -> void:
-	_mesh_lock.lock() # same lock as update(): they share st/_neighbor_snaps
+	_mesh_lock.lock() # same lock as update(): they share the buffers/_neighbor_snaps
 	_update_fluid_mesh()
 	_mesh_lock.unlock()
 
@@ -372,9 +362,7 @@ func _update_fluid_mesh() -> void:
 	blocksMutex.unlock()
 
 	var old_fluid := fluid_instance
-	_fluid_face_count = 0
-	fluid_st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	fluid_st.set_smooth_group(-1)
+	_fluid_buf.clear()
 	for idx in snap.size():
 		var block := snap[idx]
 		var def := block_defs[block]
@@ -382,16 +370,7 @@ func _update_fluid_mesh() -> void:
 			var pos := Vector3i(idx % SX, idx / LAYER, (idx / SX) % SZ)
 			_create_fluid(snap, fluid_snap, pos, block, def)
 
-	var new_fluid: MeshInstance3D = null
-	if _fluid_face_count > 0:
-		fluid_st.generate_normals(false)
-		fluid_st.set_material(FLUID_MATERIAL)
-		new_fluid = MeshInstance3D.new()
-		new_fluid.set_mesh(fluid_st.commit())
-		new_fluid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else:
-		fluid_st.clear()
-	fluid_instance = new_fluid
+	var new_fluid := _build_fluid_instance()
 
 	if old_fluid: old_fluid.queue_free.call_deferred()
 	if new_fluid: add_child.call_deferred(new_fluid)
@@ -450,7 +429,18 @@ func _apply_collision(inst: MeshInstance3D) -> void:
 	if not is_instance_valid(inst) or inst.is_queued_for_deletion(): return
 	var has := inst.get_child_count() > 0 # the collision body is the mesh's only child
 	if collision_wanted and not has:
-		inst.create_trimesh_collision()
+		# Faces were gathered on the worker, so nothing is read back from the GPU here.
+		var faces: PackedVector3Array = inst.get_meta(&"collision_faces", PackedVector3Array())
+		if faces.is_empty():
+			inst.create_trimesh_collision()
+			return
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces)
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		var body := StaticBody3D.new()
+		body.add_child(col)
+		inst.add_child(body)
 	elif not collision_wanted and has:
 		for c in inst.get_children(): c.queue_free()
 

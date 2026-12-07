@@ -13,6 +13,10 @@ func write_chunk(chunk: Chunk, file: FileAccess) -> void:
 	file.store_var(chunk.blocks) # unsafe as FUCK
 	chunk.blocksMutex.unlock()
 
+## Same format as write_chunk, for a copy of a chunk's blocks (safe to call from a worker).
+func write_blocks(blocks: PackedInt32Array, file: FileAccess) -> void:
+	file.store_var(blocks)
+
 func read_chunk(file, pos: Vector3i) -> WFChunk:
 	var blocks: PackedInt32Array = file.get_var()
 	var wfc = WFChunk.new()

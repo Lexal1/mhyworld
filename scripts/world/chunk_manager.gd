@@ -17,6 +17,7 @@ var _pending: Array[Chunk] = []
 var _generating: Array[Chunk] = []
 var _chunk_map := {} # wrapped chunk position -> Chunk
 var _map_mutex := Mutex.new()
+var _save_mutex := Mutex.new()
 var _resizing := false
 var _wanted := Vector2i.ZERO
 
@@ -202,15 +203,26 @@ func _wrap_axis(chunk_coord: int, player_coord: int, count: int) -> int:
 
 #region Saving and debug
 
+## Runs after every remesh, so the disk write happens on a worker to keep the frame smooth.
 func save_chunk_to_file(chunk: Chunk) -> void:
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var cp := Global.wrap_chunk(chunk.chunk_position)
 	var path := "%s/c.%d.%d.%d.chunk" % [SAVE_DIR, cp.x, cp.y, cp.z]
+	# Copy now, so the worker never touches a chunk that gets moved or freed meanwhile.
+	chunk.blocksMutex.lock()
+	var blocks := chunk.blocks.duplicate()
+	chunk.blocksMutex.unlock()
+	Global.Tasks.add_task(WorkerThreadPool.add_task(_write_chunk_file.bind(blocks, path)))
+
+
+func _write_chunk_file(blocks: PackedInt32Array, path: String) -> void:
+	_save_mutex.lock() # two saves of the same chunk must not write the file at once
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		printerr("Couldn't save chunk to %s (error %d)" % [path, FileAccess.get_open_error()])
-		return
-	WorldFile.new().write_chunk(chunk, file)
+	else:
+		WorldFile.new().write_blocks(blocks, file)
+	_save_mutex.unlock()
 
 
 func _print_chunk_sizes() -> void:
