@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://b22icctuhbw2e" path="res://assets/resources/models/shovelwip.gltf" id="1_model"]
+
+[node name="ShovelHeld" type="Node3D"]
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+transform = Transform3D(-0.04909, 0.04995, -0.02683, -0.00264, 0.03344, 0.06708, 0.05664, 0.04485, -0.02012, -0.03669, 0.11151, -0.02659)

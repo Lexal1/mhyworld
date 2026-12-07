@@ -34,7 +34,7 @@ func _refresh() -> void:
 		b.visible = id != &""
 		if id == &"": continue
 		var kind: int = _hotbar.kinds[i]
-		b.icon = FileIcon._component_icon(id) if kind == InvFile.Kind.COMPONENT else FileIcon._block_icon(id)
+		b.icon = FileIcon.icon_for(id, kind)
 		b.tooltip_text = "%s x%d\nRight-click to remove" % [id, _inv.count_of(id, kind)]
 		b.set_pressed_no_signal(i == _hotbar.selected)
 

@@ -1,7 +1,7 @@
 class_name InvFile extends RefCounted
-## One entry in the inventory's file tree: a folder, an item stack, a component stack or a text file.
+## One entry in the inventory's file tree: a folder, an item stack, a component stack, a tool or a text file.
 
-enum Kind { FOLDER, ITEM, COMPONENT, TEXT }
+enum Kind { FOLDER, ITEM, COMPONENT, TEXT, TOOL } # TOOL last, so saved kind numbers keep meaning the same
 const COMPONENT_SIZE := 64 ## Bytes per component.
 const TEXT_HEADER := 32    ## Bytes every text file costs, even when empty.
 
@@ -50,7 +50,7 @@ static func text_file(n: String) -> InvFile:
 
 func is_folder() -> bool: return kind == Kind.FOLDER
 
-func is_stack() -> bool: return kind == Kind.ITEM or kind == Kind.COMPONENT
+func is_stack() -> bool: return kind == Kind.ITEM or kind == Kind.COMPONENT or kind == Kind.TOOL
 
 
 func display_name() -> String:
@@ -64,6 +64,9 @@ func size_bytes() -> int:
 			return count * (b.size if b != null else 0)
 		Kind.COMPONENT:
 			return count * COMPONENT_SIZE
+		Kind.TOOL:
+			var t := ToolRegistry.get_by_id(item_id)
+			return count * (t.size if t != null else 0)
 		Kind.TEXT:
 			return TEXT_HEADER + text.to_utf8_buffer().size()
 	var total := 0

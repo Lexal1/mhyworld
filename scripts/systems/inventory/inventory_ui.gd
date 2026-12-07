@@ -379,6 +379,7 @@ static func type_name(f: InvFile) -> String:
 		InvFile.Kind.FOLDER: return "File Folder"
 		InvFile.Kind.ITEM: return "Item stack"
 		InvFile.Kind.COMPONENT: return "Component stack"
+		InvFile.Kind.TOOL: return "Tool"
 	return "Text Document"
 
 

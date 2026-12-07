@@ -9,7 +9,7 @@ const TILT_DEGREES := 45.0
 func set_item(id: StringName, kind := InvFile.Kind.ITEM) -> void:
 	_icon.texture = null
 	if id == &"": return
-	_icon.texture = FileIcon._component_icon(id) if kind == InvFile.Kind.COMPONENT else FileIcon._block_icon(id)
+	_icon.texture = FileIcon.icon_for(id, kind)
 
 
 ## 0 = flat square, 1 = selected (diamond). The icon is turned back so the item stays upright.

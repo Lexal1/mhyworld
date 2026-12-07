@@ -57,6 +57,10 @@ func _apply() -> void:
 		if comp_tex != null:
 			# 32px drawn at 32px, so the pixels stay crisp (no uneven scaling).
 			_show_overlay(comp_tex, Vector2((s - COMP_PX) * 0.5, s - COMP_PX - 2.0), Vector2(COMP_PX, COMP_PX))
+	elif file.kind == InvFile.Kind.TOOL:
+		var tool_tex := _tool_icon(file.item_id)
+		if tool_tex != null:
+			_show_overlay(tool_tex, Vector2(s * 0.25, s * 0.35), Vector2(s, s) * 0.5)
 
 
 func _show_overlay(tex: Texture2D, pos: Vector2, sz: Vector2) -> void:
@@ -71,6 +75,19 @@ static func _gui_icon(i: int) -> AtlasTexture:
 	t.atlas = GUI_TEX
 	t.region = Rect2(i * ICON_PX, ICON_ROW_Y, ICON_PX, ICON_PX)
 	return t
+
+
+## The picture for a hotbar slot or stack of `kind`.
+static func icon_for(id: StringName, kind: int) -> Texture2D:
+	match kind:
+		InvFile.Kind.COMPONENT: return _component_icon(id)
+		InvFile.Kind.TOOL: return _tool_icon(id)
+	return _block_icon(id)
+
+
+static func _tool_icon(id: StringName) -> Texture2D:
+	var t := ToolRegistry.get_by_id(id)
+	return t.icon if t != null else null
 
 
 static func _block_icon(id: StringName) -> AtlasTexture:

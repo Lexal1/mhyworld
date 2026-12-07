@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ToolDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/tool_def.gd" id="1_tool"]
+[ext_resource type="Texture2D" path="res://assets/resources/models/shovelwip.png" id="2_tex"]
+[ext_resource type="PackedScene" path="res://scenes/items/shovel_held.tscn" id="3_held"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
+atlas = ExtResource("2_tex")
+region = Rect2(32, 32, 32, 32)
+
+[resource]
+script = ExtResource("1_tool")
+id = &"shovel"
+icon = SubResource("AtlasTexture_icon")
+held_scene = ExtResource("3_held")
+mine_radius = 1

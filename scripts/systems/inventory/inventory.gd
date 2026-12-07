@@ -16,6 +16,8 @@ func free_space() -> int: return maxi(capacity - used(), 0)
 
 
 func item_size(id: StringName) -> int:
+	var t := ToolRegistry.get_by_id(id)
+	if t != null: return t.size
 	var b: Block = BlockRegistry.get_by_id(id)
 	return b.size if b != null else 0
 
@@ -27,18 +29,19 @@ func expand(amount: int) -> void:
 
 #region Items
 
-## Adds as many as fit. Returns how many did NOT fit.
+## Adds as many as fit. Returns how many did NOT fit. Tool ids go in as tools, anything else as blocks.
 @warning_ignore("integer_division")
 func add(id: StringName, count := 1) -> int:
-	var b: Block = BlockRegistry.get_by_id(id)
-	if b == null:
+	var kind: InvFile.Kind = InvFile.Kind.TOOL if ToolRegistry.exists(id) else InvFile.Kind.ITEM
+	if kind == InvFile.Kind.ITEM and BlockRegistry.get_by_id(id) == null:
 		push_error("Inventory: unknown item '%s'" % id)
 		return count
-	var fit := count if b.size <= 0 else mini(count, free_space() / b.size)
+	var each := item_size(id)
+	var fit := count if each <= 0 else mini(count, free_space() / each)
 	if fit <= 0: return count
-	var existing := _stacks_of(root, InvFile.Kind.ITEM, id)
+	var existing := _stacks_of(root, kind, id)
 	if existing.is_empty():
-		_put_stack(root, InvFile.Kind.ITEM, id, fit)
+		_put_stack(root, kind, id, fit)
 	else:
 		existing[0].count += fit
 	changed.emit()

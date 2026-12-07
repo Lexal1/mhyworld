@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://5wc4p2361a5y" path="res://scripts/components/entities/player/player_underwater_component.gd" id="11_73kkf"]
 [ext_resource type="Script" uid="uid://dvuld60rm7wwi" path="res://scripts/components/entities/player/player_ambience_component.gd" id="12_n5sgd"]
 [ext_resource type="Script" uid="uid://bsjybptlcoyph" path="res://scripts/components/entities/player/player_swim_component.gd" id="13_5ki56"]
+[ext_resource type="Script" path="res://scripts/components/entities/player/player_held_tool_component.gd" id="14_held"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_f56tk"]
 radius = 0.4
@@ -28,6 +29,39 @@ albedo_color = Color(1, 0.45882353, 0.05490196, 0.16862746)
 [sub_resource type="BoxMesh" id="BoxMesh_mnnn6"]
 material = SubResource("StandardMaterial3D_egrin")
 size = Vector3(1.02, 1.02, 1.02)
+
+[sub_resource type="Animation" id="Animation_swing"]
+resource_name = "swing"
+length = 0.3
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Pivot:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.3),
+"transitions": PackedFloat32Array(0.5, 2, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-1, 0.3, 0.2), Vector3(0, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Pivot:position")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.3),
+"transitions": PackedFloat32Array(0.5, 2, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-0.08, 0.03, -0.1), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_hand"]
+_data = {
+&"swing": SubResource("Animation_swing")
+}
 
 [node name="Player" type="CharacterBody3D" unique_id=1501628855]
 script = ExtResource("1_wh74w")
@@ -60,6 +94,16 @@ debug_shape_custom_color = Color(1, 0, 1, 0.21568628)
 [node name="blok" type="AudioStreamPlayer3D" parent="Head/Camera/RayCast" unique_id=1385764948]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.78793)
 bus = &"SFX"
+
+[node name="Hand" type="Node3D" parent="Head/Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.32, -0.38)
+
+[node name="Pivot" type="Node3D" parent="Head/Camera/Hand"]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Head/Camera/Hand"]
+libraries = {
+&"": SubResource("AnimationLibrary_hand")
+}
 
 [node name="HealthComponent" type="Node" parent="." unique_id=788843434]
 script = ExtResource("3_dnykm")
@@ -116,3 +160,8 @@ burst_speed = 12.0
 burst_glide_time = 0.9
 burst_glide_drag = 1.5
 metadata/_custom_type_script = "uid://bsjybptlcoyph"
+
+[node name="HeldTool" type="Node" parent="." node_paths=PackedStringArray("pivot", "anim")]
+script = ExtResource("14_held")
+pivot = NodePath("../Head/Camera/Hand/Pivot")
+anim = NodePath("../Head/Camera/Hand/AnimationPlayer")

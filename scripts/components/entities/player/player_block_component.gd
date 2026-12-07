@@ -65,15 +65,18 @@ func _update_target(delta: float) -> void:
 	var normal: Vector3 = hit.normal
 	var hit_pos := Vector3(hit.cell) + Vector3(0.5, 0.5, 0.5) # centre of the targeted block
 
+	var radius := _mine_radius()
 	outline.position = hit_pos - player.position
+	outline.scale = _area_size(normal, radius) # grows to cover everything a tool would mine
 	outline.visible = true
 
-	_update_breaking(delta, hit_pos)
-	if player.hotbar.selected_kind() == InvFile.Kind.COMPONENT:
+	_update_breaking(delta, hit_pos, normal, radius)
+	var kind := player.hotbar.selected_kind()
+	if kind == InvFile.Kind.COMPONENT:
 		_update_adding(delta, hit_pos)
 	else:
 		_reset_adding()
-		if Input.is_action_just_pressed("mouse2") and DialogueComponent.talkable(player.target_entity) == null:
+		if kind == InvFile.Kind.ITEM and Input.is_action_just_pressed("mouse2") and DialogueComponent.talkable(player.target_entity) == null:
 			var id := player.hotbar.selected_item()
 			if id != &"": # empty slot places nothing
 				player.place_block.emit(hit_pos + normal, BlockRegistry.get_idx_of(id))
@@ -122,10 +125,10 @@ func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 
 #region Breaking
 
-func _update_breaking(delta: float, hit_pos: Vector3) -> void:
+func _update_breaking(delta: float, hit_pos: Vector3, normal: Vector3, radius: int) -> void:
 	if fast_break:
 		if Input.is_action_just_pressed("mouse1"):
-			player.break_block.emit(hit_pos)
+			_break_area(hit_pos, normal, radius)
 		return
 
 	if not Input.is_action_pressed("mouse1"):
@@ -144,7 +147,7 @@ func _update_breaking(delta: float, hit_pos: Vector3) -> void:
 
 	_break_progress += delta * mine_speed
 	if _break_progress >= block.hardness:
-		player.break_block.emit(hit_pos)
+		_break_area(hit_pos, normal, radius)
 		_reset_breaking()
 		return
 
@@ -161,6 +164,34 @@ func _reset_breaking() -> void:
 	_breaking = false
 	_break_progress = 0.0
 	_outline_material.albedo_color = OUTLINE_IDLE
+
+
+## Extra blocks mined on each side of the target: the held tool's mine_radius, or 0.
+func _mine_radius() -> int:
+	if player.hotbar.selected_kind() != InvFile.Kind.TOOL: return 0
+	var t := ToolRegistry.get_by_id(player.hotbar.selected_item())
+	return t.mine_radius if t != null else 0
+
+
+## Size of the square of blocks around the target, flat against the face that was hit.
+func _area_size(normal: Vector3, radius: int) -> Vector3:
+	var s := Vector3.ONE * (radius * 2 + 1)
+	for a in 3:
+		if normal[a] != 0.0: s[a] = 1.0
+	return s
+
+
+## Breaks the target, plus every minable block within `radius` of it on the hit face's plane.
+## Timing follows the target alone, so a soft centre block also takes harder ones around it.
+func _break_area(hit_pos: Vector3, normal: Vector3, radius: int) -> void:
+	var size := Vector3i(_area_size(normal, radius))
+	for x in size.x:
+		for y in size.y:
+			for z in size.z:
+				var pos := hit_pos + Vector3(x, y, z) - Vector3(size / 2)
+				var block: Block = player.world.get_block_at(pos)
+				if block != null and block.id != &"air" and not block is FluidBlock:
+					player.break_block.emit(pos)
 
 #endregion
 
