@@ -6,6 +6,7 @@
 script = ExtResource("1_pal")
 colors = Dictionary[StringName, Color]({
 &"aer": Color(0.9, 0.95, 0.7, 1),
+&"aqua": Color(0.2, 0.5, 1, 1),
 &"gelum": Color(0.6, 0.85, 1, 1),
 &"herba": Color(0.3, 0.8, 0.25, 1),
 &"ignis": Color(1, 0.4, 0.1, 1),

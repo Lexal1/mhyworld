@@ -4,6 +4,7 @@ class_name FluidSystem extends Node
 
 const TICK := 0.2
 const MAX_CELLS_PER_TICK := 2048
+const FRAME_BUDGET_USEC := 3000 ## A tick is spread over several frames so big floods never stall one.
 const SEARCH_LIMIT := 512 ## Cells checked when looking for room for displaced fluid.
 const HORIZONTAL: Array[Vector3i] = [
 	Vector3i(1, 0, 0), Vector3i(0, 0, 1), Vector3i(-1, 0, 0), Vector3i(0, 0, -1)]
@@ -23,20 +24,37 @@ var _pending: Array[Dictionary] = [] # displaced fluid still looking for room
 var _acc := 0.0
 var _tick_count := 0
 var air_idx := 0
+var _fluid_defs: Array[FluidBlock] = [] # block index -> FluidBlock, or null
+var _nb_cache := {} # chunk position -> Chunk (or null), rebuilt every tick
+
+# The tick in progress: cells taken from _active at its start, worked through over several frames.
+var _ticking := false
+var _work_chunks: Array = [] # untyped: entries may be freed while the tick runs
+var _work_gens := PackedInt32Array()
+var _work_cells: Array[PackedInt32Array] = []
+var _work_ci := 0
+var _work_i := 0
+var _budget := 0
 
 
 func _ready() -> void:
 	air_idx = BlockRegistry.get_idx_of(&"air")
+	for i in BlockRegistry.solid_table.size():
+		_fluid_defs.push_back(BlockRegistry.get_by_idx(i) as FluidBlock)
 
 
 func _process(delta: float) -> void:
+	if _ticking:
+		_continue_tick()
+		return
 	if _active.is_empty() and _pending.is_empty():
 		_acc = 0.0
 		return
 	_acc += delta
 	if _acc < TICK: return
 	_acc = 0.0
-	_tick()
+	_start_tick()
+	_continue_tick()
 
 
 #region Public
@@ -70,27 +88,51 @@ func apply_edit(chunk: Chunk, i: int, old_idx: int, new_idx: int) -> void:
 
 #region Simulation
 
-func _tick() -> void:
+## Takes every awake cell out of _active. Cells woken while the tick runs wait for the next one.
+func _start_tick() -> void:
 	_tick_count += 1
+	_nb_cache.clear()
 	_resolve_pending()
-	var budget := MAX_CELLS_PER_TICK
+	_work_chunks.clear()
+	_work_gens.clear()
+	_work_cells.clear()
 	for chunk: Chunk in _active.keys():
-		if not is_instance_valid(chunk) or _gen.get(chunk) != chunk.generation:
-			_active.erase(chunk) # terrain was regenerated, these cells mean nothing now
-			_gen.erase(chunk)
-			continue
-		var cells: Dictionary = _active[chunk]
-		var todo := cells.keys()
-		cells.clear() # cells woken during this pass wait for the next tick
-		for i: int in todo:
-			if budget <= 0:
-				cells[i] = true
+		if is_instance_valid(chunk) and _gen.get(chunk) == chunk.generation:
+			_work_chunks.push_back(chunk)
+			_work_gens.push_back(chunk.generation)
+			_work_cells.push_back(PackedInt32Array(_active[chunk].keys()))
+	_active.clear() # terrain that was regenerated is dropped here too
+	_gen.clear()
+	_work_ci = 0
+	_work_i = 0
+	_budget = MAX_CELLS_PER_TICK
+	_ticking = true
+
+
+## Works on the current tick until it ends or this frame's time is used up.
+func _continue_tick() -> void:
+	var stop_at := Time.get_ticks_usec() + FRAME_BUDGET_USEC
+	var n := 0
+	while _work_ci < _work_chunks.size():
+		var cells := _work_cells[_work_ci]
+		var alive := is_instance_valid(_work_chunks[_work_ci])
+		var chunk: Chunk = _work_chunks[_work_ci] if alive else null
+		alive = alive and chunk.generation == _work_gens[_work_ci]
+		while alive and _work_i < cells.size():
+			var i := cells[_work_i]
+			_work_i += 1
+			if _budget <= 0:
+				_wake(chunk, i) # over the cap: try again next tick
 				continue
-			budget -= 1
-			if _flow(chunk, i): cells[i] = true
-		if cells.is_empty():
-			_active.erase(chunk)
-			_gen.erase(chunk)
+			_budget -= 1
+			if _flow(chunk, i): _wake(chunk, i)
+			n += 1
+			if (n & 31) == 0 and Time.get_ticks_usec() > stop_at: return
+		_work_ci += 1
+		_work_i = 0
+	_ticking = false
+	_work_chunks.clear()
+	_work_cells.clear()
 	for c: Chunk in _dirty.keys():
 		if is_instance_valid(c) and c.hasChunkGenerated: c.request_remesh(true)
 	_dirty.clear()
@@ -101,7 +143,7 @@ func _tick() -> void:
 func _flow(chunk: Chunk, i: int) -> bool:
 	var cur := _peek(chunk, i)
 	if cur.x < 0: return true # busy, try again
-	var fluid := BlockRegistry.get_by_idx(cur.x) as FluidBlock
+	var fluid := _fluid_defs[cur.x]
 	if fluid == null: return false
 	var level := cur.y
 	if level <= 0:
@@ -170,7 +212,7 @@ func _resolve_pending() -> void:
 
 func _deposit(e: Dictionary) -> bool:
 	var fluid_idx: int = e["fluid"]
-	var fluid := BlockRegistry.get_by_idx(fluid_idx) as FluidBlock
+	var fluid := _fluid_defs[fluid_idx]
 	var start: Vector3i = e["pos"]
 	var seen := {start: true}
 	var queue: Array[Vector3i] = []
@@ -220,7 +262,7 @@ func _room(c: Chunk, i: int, fluid_idx: int, cap: int) -> int:
 
 ## Moves up to `amount` units from a to b. Re-checks everything inside the locks.
 func _transfer(a: Chunk, ai: int, b: Chunk, bi: int, fluid_idx: int, amount: int) -> bool:
-	var fluid := BlockRegistry.get_by_idx(fluid_idx) as FluidBlock
+	var fluid := _fluid_defs[fluid_idx]
 	if not a.blocksMutex.try_lock(): return false
 	if not b.blocksMutex.try_lock():
 		a.blocksMutex.unlock()
@@ -252,7 +294,7 @@ func _add(chunk: Chunk, i: int, fluid_idx: int, n: int) -> int:
 	var added := 0
 	if cur == air_idx or cur == fluid_idx:
 		var have: int = chunk.fluid_levels[i] if cur == fluid_idx else 0
-		var cap := (BlockRegistry.get_by_idx(fluid_idx) as FluidBlock).capacity
+		var cap := (_fluid_defs[fluid_idx]).capacity
 		added = mini(n, cap - have)
 		if added > 0:
 			chunk.blocks[i] = fluid_idx
@@ -275,7 +317,8 @@ func _clear_empty(chunk: Chunk, i: int, fluid_idx: int) -> void:
 
 #region Helpers
 
-## Wakes the cell and its neighbours. `remesh` also marks the chunks for a new mesh.
+## Wakes the cell and its fluid neighbours (air and solids have nothing to move, so they sleep).
+## `remesh` also marks the chunks for a new mesh.
 func _touch(chunk: Chunk, i: int, remesh: bool) -> void:
 	var local := _local_of(i)
 	_wake(chunk, i)
@@ -283,8 +326,17 @@ func _touch(chunk: Chunk, i: int, remesh: bool) -> void:
 	for dir in NEIGHBORS:
 		var nc := _chunk_next(chunk, local, dir)
 		if nc == null: continue
-		_wake(nc, _index_next(local, dir))
+		var ni := _index_next(local, dir)
+		if _may_hold_fluid(nc, ni): _wake(nc, ni)
 		if remesh and nc != chunk: _dirty[nc] = true # faces on the border depend on it
+
+
+## False only if the cell surely holds no fluid. Busy or unready chunks count as maybe.
+func _may_hold_fluid(chunk: Chunk, i: int) -> bool:
+	if not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return true
+	var b := chunk.blocks[i]
+	chunk.blocksMutex.unlock()
+	return b >= _fluid_defs.size() or _fluid_defs[b] != null
 
 
 func _wake(chunk: Chunk, i: int) -> void:
@@ -295,12 +347,20 @@ func _wake(chunk: Chunk, i: int) -> void:
 
 
 ## The chunk holding the cell next to `local`. Null if it doesn't exist (e.g. below the world).
+## `dir` is always one step along one axis.
 func _chunk_next(chunk: Chunk, local: Vector3i, dir: Vector3i) -> Chunk:
 	var p := local + dir
-	var off := Vector3i(
-		floori(float(p.x) / Chunk.SX), floori(float(p.y) / Chunk.SY), floori(float(p.z) / Chunk.SZ))
-	if off == Vector3i.ZERO: return chunk
-	return world.lookup_chunk(chunk.chunk_position + off)
+	if p.x >= 0 and p.x < Chunk.SX and p.y >= 0 and p.y < Chunk.SY and p.z >= 0 and p.z < Chunk.SZ:
+		return chunk
+	var pos := chunk.chunk_position + dir
+	if _nb_cache.has(pos):
+		var c = _nb_cache[pos] # untyped: may have been freed
+		if typeof(c) == TYPE_NIL: return null
+		# Chunks get recycled to new positions as the player moves, so check it's still there.
+		if is_instance_valid(c) and c.chunk_position == pos: return c
+	var found: Chunk = world.lookup_chunk(pos)
+	_nb_cache[pos] = found
+	return found
 
 
 static func _index_next(local: Vector3i, dir: Vector3i) -> int:
@@ -317,6 +377,7 @@ static func _local_of(i: int) -> Vector3i:
 
 ## World calls this before freeing a chunk, so no dictionary keeps a dead reference.
 func forget_chunk(chunk: Chunk) -> void:
+	_nb_cache.clear()
 	_active.erase(chunk)
 	_gen.erase(chunk)
 	_dirty.erase(chunk)

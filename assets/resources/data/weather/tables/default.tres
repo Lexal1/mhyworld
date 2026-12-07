@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WeatherTable" format=3]
+
+[ext_resource type="Script" uid="uid://bkcgarqbl6juo" path="res://scripts/systems/weather_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://dfbas4j1xwel6" path="res://scripts/systems/weather_chance.gd" id="2_chance"]
+[ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="3_clear"]
+[ext_resource type="Resource" path="res://assets/resources/data/weather/types/cloudy.tres" id="4_cloudy"]
+[ext_resource type="Resource" path="res://assets/resources/data/weather/types/rain.tres" id="5_rain"]
+
+[sub_resource type="Resource" id="Resource_clear"]
+script = ExtResource("2_chance")
+weather = ExtResource("3_clear")
+
+[sub_resource type="Resource" id="Resource_cloudy"]
+script = ExtResource("2_chance")
+weather = ExtResource("4_cloudy")
+
+[sub_resource type="Resource" id="Resource_rain"]
+script = ExtResource("2_chance")
+weather = ExtResource("5_rain")
+
+[resource]
+script = ExtResource("1_table")
+entries = Array[ExtResource("2_chance")]([SubResource("Resource_clear"), SubResource("Resource_cloudy"), SubResource("Resource_rain")])

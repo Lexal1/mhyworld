@@ -14,6 +14,8 @@ const DOWN_BIAS := 0.3 ## ...and for the block below. Sideways stays 1.0.
 const RAIN_EXTINGUISH_RATE := 0.9 ## Chance per second that rain puts out an exposed burning block.
 const RAIN_SHELTER_RANGE := 24    ## Blocks above to check for a roof.
 const WIND_BIAS := 1.5 ## Full wind: downwind catches 2.5x as fast, upwind almost never.
+const BUSY := -1      ## _idx_at(): chunk not ready or locked.
+const FIREPROOF := -2 ## _idx_at(): an addition (e.g. Aqua) made this block fireproof.
 
 var world: Node # world.gd
 
@@ -124,9 +126,9 @@ func block_changed(chunk: Chunk, i: int) -> void:
 func _update_chunk(chunk: Chunk, cf: ChunkFire, dt: float) -> void:
 	for i: int in cf.states.keys(): # copy, because we add and remove while looping
 		var idx := _idx_at(chunk, i)
-		if idx < 0: continue # chunk busy, try next tick
-		var fl := BlockRegistry.get_flammable(idx)
-		if fl == null: # the block was replaced by something else
+		if idx == BUSY: continue # try next tick
+		var fl := BlockRegistry.get_flammable(idx) if idx >= 0 else null
+		if fl == null: # the block was replaced by something else, or fireproofed
 			_remove(cf, i)
 			continue
 		var s: BurnState = cf.states[i]
@@ -206,10 +208,14 @@ func _burn_out(chunk: Chunk, cf: ChunkFire, i: int, fl: FlammableData) -> bool:
 
 #region Helpers
 
-## The block index at `i`, or -1 if the chunk isn't ready or a worker thread holds it.
+## The block index at `i`, BUSY if the chunk isn't ready or a worker thread holds it,
+## or FIREPROOF if its additions keep fire off it.
 func _idx_at(chunk: Chunk, i: int) -> int:
-	if not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return -1
+	if not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return BUSY
 	var idx := chunk.blocks[i]
+	var b := BlockRegistry.get_by_idx(idx)
+	if b.can_fireproof and b.fireproof_by(chunk.block_components.get(_local_of(i), {})):
+		idx = FIREPROOF
 	chunk.blocksMutex.unlock()
 	return idx
 

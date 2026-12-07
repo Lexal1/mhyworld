@@ -19,6 +19,9 @@ class_name Biome extends Resource
 @export_group("Map")
 @export var map_color := Color("63b31dff") ## Colour on the planet picture.
 
+@export_group("Weather")
+@export var weather: WeatherTable ## Empty = the Weather node's default table.
+
 @export_group("Audio")
 @export var ambience: AudioStream ## Loops while the player is in this biome. Empty = silence.
 @export_range(-40.0, 0.0) var ambience_volume_db := 0.0

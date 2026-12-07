@@ -13,6 +13,7 @@ class_name Block extends Resource
 @export var additions: Array[AdditionThreshold] = [] ## Empty = accepts no components.
 
 var rules: Array[AdditionThreshold] = [] ## Blanket rules + own additions. Filled by BlockRegistry.
+var can_fireproof := false ## Some rule makes it fireproof. Filled by BlockRegistry, so fire skips the lookup otherwise.
 
 func _init(p_id: StringName = "", p_solid: bool = true, p_atlas_position: BlockAtlasPosition = null) -> void:
 	id = p_id
@@ -58,6 +59,13 @@ func reached(amounts: Dictionary) -> Array[AdditionThreshold]:
 	for t in rules:
 		if amounts.get(t.component, 0) >= t.amount: out.push_back(t)
 	return out
+
+
+## True if `amounts` (component id -> units) reach a fireproofing threshold.
+func fireproof_by(amounts: Dictionary) -> bool:
+	for t in reached(amounts):
+		if t.fireproof: return true
+	return false
 
 
 ## Own components that additions have switched off at `pos`. Called by the mesher, so it takes the lock.

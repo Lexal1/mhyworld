@@ -7,6 +7,7 @@ class_name AdditionThreshold extends Resource
 @export var grants: Array[PackedScene] = [] ## Scene roots must be a BlockComponent. Active once reached.
 @export var suppresses: Array[StringName] = [] ## Node names of the block's own components to switch off.
 @export var actions: Array[AdditionAction] = [] ## Run once when reached.
+@export var fireproof := false ## Once reached, fire can't catch or keep burning this block.
 
 var _grant_nodes: Array[BlockComponent] = []
 var _built := false

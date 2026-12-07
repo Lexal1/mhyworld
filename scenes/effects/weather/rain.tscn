@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.7, 0.8, 1, 0.5)
+billboard_mode = 2
+
+[sub_resource type="QuadMesh" id="QuadMesh_rain"]
+material = SubResource("StandardMaterial3D_rain")
+size = Vector2(0.03, 0.7)
+
+[node name="Rain" type="CPUParticles3D"]
+cast_shadow = 0
+emitting = false
+amount = 500
+lifetime = 0.8
+local_coords = false
+mesh = SubResource("QuadMesh_rain")
+emission_shape = 3
+emission_box_extents = Vector3(12, 0.5, 12)
+direction = Vector3(0, -1, 0)
+spread = 0.0
+gravity = Vector3(0, -4, 0)
+initial_velocity_min = 20.0
+initial_velocity_max = 20.0

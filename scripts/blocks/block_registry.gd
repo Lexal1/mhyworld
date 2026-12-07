@@ -62,6 +62,7 @@ func _build_solid_table() -> void:
 		b.rules.clear()
 		b.rules.append_array(blanket)
 		b.rules.append_array(b.additions)
+		b.can_fireproof = b.rules.any(func(t: AdditionThreshold) -> bool: return t.fireproof)
 
 
 func get_by_id(id: StringName) -> Block:
