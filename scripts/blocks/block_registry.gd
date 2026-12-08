@@ -36,7 +36,7 @@ func _ready() -> void:
 		register(block, block_file)
 		print("loaded block %s (%s)" % [block.id, block_file])
 	_load_blanket()
-	_build_solid_table()
+	if not Engine.is_editor_hint(): _build_solid_table()
 
 
 func register(block: Block, fname: String = "") -> void:
