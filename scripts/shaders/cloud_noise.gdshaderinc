@@ -1,7 +1,8 @@
 global uniform vec3 g_sun_dir;
-global uniform vec2 g_cloud_wind;
+global uniform vec2 g_cloud_offset; // how far the clouds have blown, in noise units
 global uniform vec4 g_cloud_params; // height, size, pixels, evolve
-global uniform vec2 g_cloud_shadow; // strength, threshold
+global uniform vec2 g_cloud_shadow; // strength, cloud cover over the player (used when there's no weather map)
+#include "res://scripts/shaders/weather_map.gdshaderinc"
 
 vec3 hash33(vec3 p) {
 	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)),
@@ -43,8 +44,15 @@ float cloud_shadow(vec3 p, float time) {
 	if (strength <= 0.0 || g_sun_dir.y <= 0.05) return 0.0;
 	float t = (g_cloud_params.x - p.y) / g_sun_dir.y;
 	if (t <= 0.0) return 0.0; // above the cloud layer
-	vec2 plane = (p.xz + g_sun_dir.xz * t) / g_cloud_params.y;
-	plane = floor(plane * g_cloud_params.z) / g_cloud_params.z + time * g_cloud_wind;
+	vec2 hit = p.xz + g_sun_dir.xz * t; // where the sun ray crosses the cloud layer
+	vec2 cell = floor(hit / g_cloud_params.y * g_cloud_params.z); // same cloud pixel as the sky
+	float cover = weather_cover((cell + 0.5) / g_cloud_params.z * g_cloud_params.y);
+	if (cover < 0.0) cover = g_cloud_shadow.y;
+	// Overcast = flat light, no shadows. Exactly clear at 0.
+	strength *= (1.0 - smoothstep(0.35, 0.85, cover)) * smoothstep(0.0, 0.05, cover);
+	if (strength <= 0.0) return 0.0;
+	float threshold = mix(0.35, -0.55, pow(cover, 1.5)); // same as sky.gdshader
+	vec2 plane = cell / g_cloud_params.z - g_cloud_offset;
 	float density = fbm(vec3(plane, time * g_cloud_params.w));
-	return step(g_cloud_shadow.y, density) * strength;
+	return step(threshold, density) * strength;
 }

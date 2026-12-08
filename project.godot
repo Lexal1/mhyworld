@@ -211,7 +211,7 @@ g_sun_dir={
 "type": "vec3",
 "value": Vector3(0, 1, 0)
 }
-g_cloud_wind={
+g_cloud_offset={
 "type": "vec2",
 "value": Vector2(0, 0)
 }
@@ -222,6 +222,14 @@ g_cloud_params={
 g_cloud_shadow={
 "type": "vec2",
 "value": Vector2(0, 0)
+}
+g_weather_map={
+"type": "sampler2D",
+"value": ""
+}
+g_weather_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
 }
 g_world_light={
 "type": "float",

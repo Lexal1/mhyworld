@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="WeatherType" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/systems/weather_type.gd" id="1_type"]
+[ext_resource type="Script" path="res://scripts/systems/weather/weather_type.gd" id="1_type"]
 
 [resource]
 script = ExtResource("1_type")
@@ -8,4 +8,6 @@ id = &"cloudy"
 cover = Vector2(0.5, 0.7)
 max_duration = 999.9
 can_follow = Array[StringName]([&"clear", &"rain"])
+dry_weight = 0.4
+wet_weight = 1.5
 

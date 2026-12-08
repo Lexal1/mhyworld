@@ -13,6 +13,14 @@ class_name WeatherType extends Resource
 ## Ignored when the player walks into a biome (or hour) where the current weather isn't allowed.
 @export var can_follow: Array[StringName] = []
 
+@export_group("Climate")
+## Chance multipliers from the climate of the biome under a cell (Biome.temperature / humidity, -1..1).
+## A biome at 0 gets 1 (no change); toward -1 / 1 it blends to these (on a sqrt curve).
+@export var dry_weight := 1.0 ## At humidity -1.
+@export var wet_weight := 1.0 ## At humidity 1.
+@export var cold_weight := 1.0 ## At temperature -1.
+@export var hot_weight := 1.0 ## At temperature 1.
+
 @export_group("Precipitation")
 @export var precipitation: PackedScene ## A particles scene that falls around the player. Empty = none.
 @export_range(0.0, 1.0) var precipitation_min_cover := 0.7 ## Only falls once clouds have thickened this much.
@@ -26,3 +34,11 @@ class_name WeatherType extends Resource
 @export_group("Sound")
 @export var sound: AudioStream ## Loops while precipitation falls. Muffled when the player is sheltered. Empty = silent.
 @export var sound_volume_db := 0.0 ## At full intensity.
+
+
+## How much more (or less) likely this is in a biome with this climate.
+func climate_weight(temperature: float, humidity: float) -> float:
+	# sqrt: most biomes sit around +-0.5, so the blend leans toward the extremes early.
+	var wet := lerpf(1.0, wet_weight if humidity > 0.0 else dry_weight, sqrt(absf(humidity)))
+	var heat := lerpf(1.0, hot_weight if temperature > 0.0 else cold_weight, sqrt(absf(temperature)))
+	return maxf(wet * heat, 0.0)

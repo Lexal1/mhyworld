@@ -2,7 +2,7 @@ class_name Clouds extends Node
 ## Cloud cover, the overcast colour grading and cloud shadows.
 ## DayNight calls setup() once and update() every frame.
 
-@export_range(0.0, 1.0) var cloud_cover := 0.5 ## 0 = clear, 1 = overcast. A weather system sets this.
+@export_range(0.0, 1.0) var cloud_cover := 0.5 ## Over the player: 0 = clear, 1 = overcast. Weather sets this every frame.
 
 @export_group("Overcast look") ## Blended in as cloud cover passes 0.6. "Clear" values come from the environment resource.
 @export_range(0.0, 2.0) var overcast_saturation := 0.7
@@ -26,13 +26,7 @@ func setup(sky: WorldEnvironment, sky_mat: ShaderMaterial) -> void:
 	_clear_saturation = _env.adjustment_saturation
 	_clear_brightness = _env.adjustment_brightness
 	_clear_contrast = _env.adjustment_contrast
-
-	LimboConsole.register_command(
-		func(p_cover: float): set_cloud_cover(p_cover),
-		"clouds set", "Set cloud cover instantly (0 = clear, 1 = overcast).")
-	LimboConsole.register_command(
-		func(p_cover: float, p_seconds: float): fade_cloud_cover(p_cover, p_seconds),
-		"clouds fade", "Fade cloud cover to a value over some seconds.")
+	# The "clouds set/fade" console commands live in Weather, which sets the cover every frame.
 
 
 ## 0..1, same curve the sky shader uses for dark clouds. Fog and DayNight read this too.
@@ -64,20 +58,17 @@ func update(sun_dir: Vector3, h: float, space_amount: float) -> void:
 
 
 func _update_shadows(sun_dir: Vector3, h: float, space_amount: float) -> void:
-	# Fades out as cover thickens (overcast = flat light, no shadows),
-	# at low sun (long streaks), and in space.
-	var strength := (1.0 - smoothstep(0.35, 0.85, cloud_cover)) \
-		* smoothstep(0.0, 0.05, cloud_cover) \
-		* smoothstep(0.05, 0.3, h) * (1.0 - space_amount) * (1.0 if shadows_enabled else 0.0)
-	var threshold := lerpf(0.35, -0.55, pow(cloud_cover, 1.5)) # same as sky.gdshader
+	# Fades out at low sun (long streaks) and in space. Fading with cloud cover (overcast = flat light,
+	# no shadows) is done per pixel in cloud_noise.gdshaderinc, since cover changes across the weather map.
+	var strength := smoothstep(0.05, 0.3, h) * (1.0 - space_amount) * (1.0 if shadows_enabled else 0.0)
 
-	var wind: Vector2 = _sky_param("cloud_wind", Vector2(0.02, 0.0))
 	RenderingServer.global_shader_parameter_set("g_sun_dir", sun_dir)
-	RenderingServer.global_shader_parameter_set("g_cloud_wind", wind)
+	RenderingServer.global_shader_parameter_set("g_cloud_offset", _sky_param("cloud_offset", Vector2.ZERO))
 	RenderingServer.global_shader_parameter_set("g_cloud_params", Color(
 		_sky_param("cloud_height", 90.0), _sky_param("cloud_size", 64.0),
 		_sky_param("cloud_pixels", 32.0), _sky_param("cloud_evolve", 0.03)))
-	RenderingServer.global_shader_parameter_set("g_cloud_shadow", Vector2(strength, threshold))
+	# Cover over the player is the fallback for when there's no weather map.
+	RenderingServer.global_shader_parameter_set("g_cloud_shadow", Vector2(strength, cloud_cover))
 
 
 ## Unset shader parameters read as null, so fall back to the shader's default.

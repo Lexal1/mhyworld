@@ -1,12 +1,17 @@
 class_name Weather extends Node
 ## Picks the weather and the wind, and drives the precipitation.
+## Weather is local: the sky around the player is split into a grid of WeatherCells, each with its
+## own weather, that drift with the wind. Their cloud cover is sent to the shaders as a small map
+## (g_weather_map), so a storm can be seen in the distance and its clouds shade only the ground under it.
+## What the player feels (cover, rain) is blended from the cells around them, so storms have soft edges.
 ## What weathers exist, where and when, is data: WeatherType / WeatherTable resources,
 ## with each Biome pointing at a table (or falling back to default_table).
-## Clouds, fog and colour grading are NOT done here: DayNight already reacts to cloud cover,
-## so we only tell it what cover we want.
+## Fog and colour grading are NOT done here: DayNight already reacts to cloud cover,
+## so we only tell Clouds the cover over the player.
 
 const TYPE_DIR := "res://assets/resources/data/weather/types/" ## Every WeatherType here can be set from the console.
-const CLOUD_WIND_SCALE := 0.004 ## Wind (blocks/s) -> sky shader cloud drift.
+const CLOUD_WIND_SCALE := 0.004 ## Wind (blocks/s) -> cloud drift (noise units/s).
+const MAP_REFRESH := 0.1 ## Seconds between cover map uploads (cover changes slowly).
 const SHELTER_CHECK := 0.25 ## Seconds between "is there a roof above me?" checks.
 const CONTEXT_CHECK := 1.0 ## Seconds between biome / hour checks.
 const AUDIO_BUS := &"Weather" ## Its first effect must be a low-pass filter (used to muffle indoors).
@@ -23,6 +28,17 @@ const SILENT := 0.001
 
 @export_group("Timing")
 @export var fade_seconds := 30.0 ## How long clouds take to thicken or thin.
+
+@export_group("Cells")
+@export var cell_size := 160.0 ## Blocks across one weather cell.
+## Cells kept on each side of the player's one (3 = a 7x7 grid). Past the grid, the sky repeats its edge,
+## so the grid should reach about as far as the cloud layer is visible.
+@export_range(1, 8) var grid_radius := 3
+## How much a cell prefers a weather its neighbours already have. Higher = bigger, more connected storms.
+@export_range(0.0, 10.0) var coherence := 2.0
+## Chance multiplier for a weather that can't follow any neighbour's (its can_follow list is also used
+## across space), e.g. rain right beside clear sky instead of having cloudy cells around it.
+@export_range(0.0, 1.0) var mismatch_weight := 0.1
 
 @export_group("Wind")
 @export var max_wind := 6.0 ## higher = slower (verify?)
@@ -45,33 +61,35 @@ const SILENT := 0.001
 @export var muffled_cutoff_hz := 700.0
 @export var muffled_volume_db := -8.0
 
-var current: WeatherType
+var current: WeatherType ## Weather of the cell the player is in.
 var wind := Vector2.ZERO ## Current wind on world X/Z. Other systems can read this.
-var intensity := 0.0 ## Current precipitation strength, 0..1. Eases in and out.
+var intensity := 0.0 ## Precipitation strength over the player, 0..1, blended from nearby cells.
 var shelter := 0.0 ## 0 = out in the open, 1 = fully covered. Smoothed.
 
 var _wind_target := Vector2.ZERO
 var _wind_from := Vector2.ZERO
 var _wind_t := 1.0
 var _wind_timer := 0.0
-var _time_left := 0.0
 var _sky_mat: ShaderMaterial
 var _exposure := 1.0 ## Raw fraction of sampled columns open to the sky.
 var _roof_blocks := 0 ## Solid blocks directly above the head, within shelter_range.
 var _shelter_timer := 0.0
 var _shelter_offsets: Array[Vector2] = []
-var _intensity_target := 0.0
-var _intensity_timer := 0.0
-var _precip_type: WeatherType ## The weather whose precipitation is showing; stays while it fades out.
+var _precip_type: WeatherType ## The weather whose precipitation is showing over the player.
 var _splash_scene: PackedScene
 var _splash_pool: Array[Node3D] = []
 var _splash_next := 0
 var _splash_debt := 0.0
 var _bus := -1
 var _lowpass: AudioEffectLowPassFilter
-var _context_timer := 0.0
 var _terrain: TerrainGenerator
-var _biome: Biome
+var _cells := {} ## Vector2i -> WeatherCell
+var _center := Vector2i.ZERO ## The player's cell.
+var _cloud_offset := Vector2.ZERO ## How far the clouds have blown, in sky noise units. Added up, so a wind change never jumps them.
+var _drift := Vector2.ZERO ## Same, in blocks: how far the cell grid has blown.
+var _map_image: Image
+var _map_texture: ImageTexture
+var _map_timer := 0.0
 var _precip := {} ## PackedScene -> GPU/CPUParticles3D instance, kept so a fading one can finish.
 var _types := {} ## id -> WeatherType
 
@@ -84,30 +102,150 @@ func _ready() -> void:
 	_shelter_offsets.push_back(Vector2.ZERO)
 	for i in 8: _shelter_offsets.push_back(Vector2.from_angle(i * TAU / 8.0) * shelter_ring_radius)
 	_setup_audio()
-	_biome = _biome_here()
-	_set_weather(start_weather if start_weather != null else _pick(false))
+	_setup_cells()
 	LimboConsole.register_command(_cmd_set, "weather set", "Set the weather by id (see 'weather list').")
 	LimboConsole.register_command(_cmd_list, "weather list", "List the weather ids.")
+	LimboConsole.register_command(_cmd_cover, "clouds set", "Set cloud cover around the player instantly (0 = clear, 1 = overcast).")
+	LimboConsole.register_command(_cmd_cover, "clouds fade", "Fade cloud cover around the player to a value over some seconds.")
 
 
 func _process(delta: float) -> void:
-	_time_left -= delta
-	if _time_left <= 0.0: _set_weather(_pick(true))
-
-	_context_timer -= delta
-	if _context_timer <= 0.0:
-		_context_timer = CONTEXT_CHECK
-		_biome = _biome_here()
-		# Walked into a biome, or reached an hour, where this weather can't happen: move on now.
-		if current != null and not _table().allows(current, _hour()):
-			_set_weather(_pick(true))
-
 	_update_wind(delta)
+	_update_cells(delta)
+	_update_local()
 	_update_shelter(delta)
-	_update_intensity(delta)
 	_update_precipitation()
 	_update_splashes(delta)
 	_update_sound()
+
+
+#region Cells
+
+func _setup_cells() -> void:
+	var n := grid_radius * 2 + 1
+	_map_image = Image.create(n, n, false, Image.FORMAT_R8)
+	_map_texture = ImageTexture.create_from_image(_map_image)
+	RenderingServer.global_shader_parameter_set(&"g_weather_map", _map_texture)
+	_center = _cell_at(_player_xz())
+	_fill_grid()
+	if start_weather != null:
+		for c in _cells_near_player(): c.set_type(start_weather, fade_seconds, true)
+	_update_local()
+	_upload_map()
+
+
+func _player_xz() -> Vector2: return Vector2(player.global_position.x, player.global_position.z)
+
+
+func _cell_at(xz: Vector2) -> Vector2i: return Vector2i(((xz - _drift) / cell_size).floor())
+
+
+func _cell_center(c: WeatherCell) -> Vector2: return (Vector2(c.coord) + Vector2(0.5, 0.5)) * cell_size + _drift
+
+
+## The player's cell and the 8 around it.
+func _cells_near_player() -> Array[WeatherCell]:
+	var out: Array[WeatherCell] = []
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			out.push_back(_cells[_center + Vector2i(dx, dz)])
+	return out
+
+
+## Drops cells that left the grid and adds the missing ones, already in the middle of their weather.
+func _fill_grid() -> void:
+	for key: Vector2i in _cells.keys():
+		if absi(key.x - _center.x) > grid_radius or absi(key.y - _center.y) > grid_radius: _cells.erase(key)
+	# Inside out, so new cells see the neighbours they're meant to match.
+	for r in grid_radius + 1:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r: continue
+				var key := _center + Vector2i(dx, dz)
+				if _cells.has(key): continue
+				var c := WeatherCell.new(key)
+				c.context_timer = randf() * CONTEXT_CHECK # spread the biome checks over frames
+				_refresh_biome(c)
+				_cells[key] = c
+				var w := _pick(c, false)
+				if w != null: c.set_type(w, fade_seconds, true)
+
+
+func _update_cells(delta: float) -> void:
+	# Moves with the sky's clouds, so a storm's clouds and its rain stay together.
+	_drift = _cloud_offset * _cloud_size()
+	var center := _cell_at(_player_xz())
+	var moved := center != _center
+	if moved:
+		_center = center
+		_fill_grid()
+
+	var hour := _hour()
+	for c: WeatherCell in _cells.values():
+		c.update(delta, intensity_ease)
+		if c.context_timer <= 0.0:
+			c.context_timer = CONTEXT_CHECK
+			_refresh_biome(c)
+			# Drifted into a biome, or reached an hour, where this weather can't happen: move on now.
+			if c.type != null and (c.table == null or not c.table.allows(c.type, hour)):
+				_change(c, _pick(c, true))
+		if c.time_left <= 0.0: _change(c, _pick(c, true))
+
+	_map_timer -= delta
+	if moved or _map_timer <= 0.0: _upload_map()
+	var n := grid_radius * 2 + 1
+	var origin := (Vector2(_center - Vector2i(grid_radius, grid_radius))) * cell_size + _drift
+	RenderingServer.global_shader_parameter_set(&"g_weather_rect", Vector4(origin.x, origin.y, cell_size, n))
+
+
+func _change(c: WeatherCell, w: WeatherType) -> void:
+	if w == null: c.time_left = c.type.min_duration if c.type != null else 60.0 # nothing else allowed, keep it
+	else: c.set_type(w, fade_seconds, false)
+
+
+func _upload_map() -> void:
+	_map_timer = MAP_REFRESH
+	for c: WeatherCell in _cells.values():
+		var p := c.coord - _center + Vector2i(grid_radius, grid_radius)
+		_map_image.set_pixel(p.x, p.y, Color(c.cover, 0.0, 0.0))
+	_map_texture.update(_map_image)
+
+
+## Blends the cells around the player into what they see and feel (same blend as the shaders).
+func _update_local() -> void:
+	var g := (_player_xz() - _drift) / cell_size - Vector2(0.5, 0.5) # in cell-centre space
+	var base := Vector2i(g.floor())
+	var f := g - Vector2(base)
+	f = f * f * (Vector2(3.0, 3.0) - 2.0 * f) # smoothstep, matches weather_map.gdshaderinc
+	var corners: Array[WeatherCell] = [_cells.get(base), _cells.get(base + Vector2i(1, 0)),
+		_cells.get(base + Vector2i(0, 1)), _cells.get(base + Vector2i(1, 1))]
+	var weights := PackedFloat32Array([(1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y])
+
+	var cover := 0.0
+	var strongest := 0.0
+	_precip_type = null
+	for i in 4:
+		var c := corners[i]
+		if c == null: continue
+		cover += c.cover * weights[i]
+		if c.precip_type != null and c.intensity * weights[i] > strongest:
+			strongest = c.intensity * weights[i]
+			_precip_type = c.precip_type
+	intensity = 0.0
+	for i in 4:
+		var c := corners[i]
+		if c != null and c.precip_type == _precip_type and _precip_type != null:
+			intensity += c.intensity * weights[i]
+	clouds.set_cloud_cover(cover)
+	var here: WeatherCell = _cells.get(_center)
+	current = here.type if here != null else null
+
+
+func _cloud_size() -> float:
+	var v: Variant = _sky_mat.get_shader_parameter("cloud_size") if _sky_mat != null else null
+	return 64.0 if v == null else float(v)
+
+#endregion
 
 
 #region Picking
@@ -122,51 +260,71 @@ func _load_types() -> void:
 func _hour() -> float: return day_night.time * 24.0
 
 
-func _biome_here() -> Biome:
-	var idx := _terrain.sample_column(floori(player.global_position.x), floori(player.global_position.z)).y
-	return _terrain.biomes[idx]
+func _refresh_biome(c: WeatherCell) -> void:
+	var xz := _cell_center(c)
+	c.biome = _terrain.biomes[_terrain.sample_column(floori(xz.x), floori(xz.y)).y]
+	c.table = c.biome.weather if c.biome != null and c.biome.weather != null else default_table
 
 
-func _table() -> WeatherTable:
-	if _biome != null and _biome.weather != null: return _biome.weather
-	return default_table
+## Weighted pick from the cell's table, scaled by the biome's climate (WeatherType.climate_weight)
+## and favouring weathers its neighbours have or could follow.
+## `follow` respects each weather's can_follow list; if that leaves nothing, it is dropped,
+## and if the table still has nothing, returns null (keep the current weather).
+func _pick(c: WeatherCell, follow: bool) -> WeatherType:
+	var table := c.table
+	if table == null: return null
+	var options := table.candidates(_hour(), c.type, follow)
+	if options.is_empty(): options = table.candidates(_hour(), c.type, false)
+	if options.is_empty(): return null
 
-
-## Weighted pick from the current table. `follow` respects each weather's can_follow list;
-## if that leaves nothing, it is dropped, and if the table still has nothing the weather stays.
-func _pick(follow: bool) -> WeatherType:
-	var table := _table()
-	if table == null: return current
-	var options := table.candidates(_hour(), current, follow)
-	if options.is_empty(): options = table.candidates(_hour(), current, false)
-	if options.is_empty(): return current
-
+	var weights := PackedFloat32Array()
 	var total := 0.0
-	for e in options: total += e.weight
-	var roll := randf() * total
 	for e in options:
-		roll -= e.weight
-		if roll <= 0.0: return e.weather
+		var w := e.weight * _neighbour_affinity(c.coord, e.weather)
+		if c.biome != null: w *= e.weather.climate_weight(c.biome.temperature, c.biome.humidity)
+		weights.push_back(w)
+		total += w
+	var roll := randf() * total
+	for i in options.size():
+		roll -= weights[i]
+		if roll <= 0.0: return options[i].weather
 	return options.back().weather
 
 
-func _set_weather(w: WeatherType) -> void:
-	if w == null: return
-	current = w
-	_time_left = randf_range(w.min_duration, w.max_duration)
-	_intensity_timer = 0.0 # pick a fresh strength for the new weather
-	clouds.fade_cloud_cover(randf_range(w.cover.x, w.cover.y), fade_seconds)
+## Weight multiplier for weather `w` from the 4 neighbouring cells: more for each that already has it,
+## and mismatch_weight if none has it or a weather it can follow (so storms are ringed by cloudy cells).
+func _neighbour_affinity(coord: Vector2i, w: WeatherType) -> float:
+	var same := 0
+	var known := 0
+	var fits := false
+	for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var c: WeatherCell = _cells.get(coord + o)
+		if c == null or c.type == null: continue
+		known += 1
+		if c.type == w: same += 1
+		if c.type == w or w.can_follow.is_empty() or w.can_follow.has(c.type.id): fits = true
+	var base := 1.0 if fits or known == 0 else mismatch_weight
+	return base + coherence * same / 4.0
+
+
+## Sets the weather of the cells around the player (used by the console).
+func set_local_weather(w: WeatherType) -> void:
+	for c in _cells_near_player(): c.set_type(w, fade_seconds, false)
 
 
 func _cmd_set(id: String) -> void:
 	if not _types.has(StringName(id)):
 		LimboConsole.error("Unknown weather. Try: %s" % ", ".join(_types.keys()))
 		return
-	_set_weather(_types[StringName(id)])
+	set_local_weather(_types[StringName(id)])
 
 
 func _cmd_list() -> void:
 	LimboConsole.info(", ".join(_types.keys()))
+
+
+func _cmd_cover(value: float, seconds: float = 0.0) -> void:
+	for c in _cells_near_player(): c.set_cover(value, seconds)
 
 #endregion
 
@@ -183,26 +341,14 @@ func _update_wind(delta: float) -> void:
 
 	_wind_t = minf(_wind_t + delta / wind_transition_seconds, 1.0)
 	wind = _wind_from.lerp(_wind_target, smoothstep(0.0, 1.0, _wind_t))
+	_cloud_offset += wind * CLOUD_WIND_SCALE * delta
 	if _sky_mat != null:
-		_sky_mat.set_shader_parameter("cloud_wind", wind * CLOUD_WIND_SCALE)
+		_sky_mat.set_shader_parameter("cloud_offset", _cloud_offset)
 
 #endregion
 
 
 #region Precipitation
-
-func _update_intensity(delta: float) -> void:
-	var target := 0.0
-	if is_precipitating():
-		_precip_type = current
-		_intensity_timer -= delta
-		if _intensity_timer <= 0.0:
-			_intensity_timer = randf_range(current.intensity_change_seconds.x, current.intensity_change_seconds.y)
-			_intensity_target = clampf(randf_range(current.intensity.x, current.intensity.y), 0.0, 1.0)
-		target = _intensity_target
-	intensity = move_toward(intensity, target, intensity_ease * delta)
-	if intensity <= 0.0 and not is_precipitating(): _precip_type = null
-
 
 func _update_precipitation() -> void:
 	var active: PackedScene = _precip_type.precipitation if _precip_type != null else null
@@ -251,9 +397,9 @@ func _set_gravity(p: Node3D, g: Vector3) -> void:
 #region Splashes
 
 func _update_splashes(delta: float) -> void:
-	var scene: PackedScene = _precip_type.splash if _precip_type != null else null
-	if scene != _splash_scene: _build_splash_pool(scene)
-	if _splash_pool.is_empty() or day_night.space_amount >= 0.3:
+	# The pool is kept when the rain stops, so walking in and out of a storm's edge doesn't rebuild it.
+	if _precip_type != null and _precip_type.splash != _splash_scene: _build_splash_pool(_precip_type.splash)
+	if _precip_type == null or _splash_pool.is_empty() or day_night.space_amount >= 0.3:
 		_splash_debt = 0.0
 		return
 	_splash_debt += _precip_type.splashes_per_second * intensity * delta
@@ -385,10 +531,9 @@ func _update_sound() -> void:
 
 
 
-## True while precipitation is actually falling (not just a wet weather with clouds still building).
+## True while precipitation is falling over the player.
 func is_precipitating() -> bool:
-	return current != null and current.precipitation != null \
-		and clouds.cloud_cover >= current.precipitation_min_cover
+	return _precip_type != null and intensity > SILENT
 
 
 ## Wind as a vector with length 0..1, on world X/Z.

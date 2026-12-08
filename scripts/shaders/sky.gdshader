@@ -1,5 +1,7 @@
 shader_type sky;
 
+#include "res://scripts/shaders/weather_map.gdshaderinc"
+
 // Colours, sun direction and time-of-day amounts are set by day_night.gd every frame.
 uniform vec3 sky_top : source_color = vec3(0.25, 0.5, 0.85);
 uniform vec3 sky_horizon : source_color = vec3(0.7, 0.83, 0.93);
@@ -21,8 +23,8 @@ uniform sampler2D moon_texture : source_color, filter_nearest, repeat_disable;
 uniform vec2 moon_atlas = vec2(4.0, 2.0);  // columns, rows
 uniform float moon_frame = 0.0;
 
-uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5; // set by day_night.gd: 0 = clear, 1 = overcast
-uniform vec2 cloud_wind = vec2(0.02, 0.0); // drift, in noise units per second
+uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5; // over the player, set by clouds.gd. The cloud layer uses the weather map instead when there is one.
+uniform vec2 cloud_offset = vec2(0.0); // how far the clouds have blown, in noise units. weather.gd adds up the wind into this.
 uniform float cloud_evolve = 0.03;         // how fast the shapes morph in place
 uniform float cloud_softness = 0.2;        // higher = fluffier edges
 uniform float sky_bands = 10.0;            // PSX: gradient colour steps from horizon to zenith
@@ -170,7 +172,7 @@ void sky() {
 				vec3 albedo = textureLod(planet_texture, planet_uv, 0.0).rgb;
 
 				// Clouds, same noise and weather as the sky layer
-				vec2 cp = floor(planet_uv * planet_cloud_scale * cloud_pixels) / cloud_pixels + TIME * cloud_wind;
+				vec2 cp = floor(planet_uv * planet_cloud_scale * cloud_pixels) / cloud_pixels - cloud_offset;
 				float cthr = mix(0.35, -0.55, pow(cloud_cover, 1.5));
 				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, TIME * cloud_evolve)));
 				pcov *= smoothstep(0.0, 0.05, cloud_cover); // exactly clear at 0
@@ -188,16 +190,21 @@ void sky() {
 	// Clouds: the sky is treated as a flat layer overhead
 	float t = (cloud_height - camera_pos.y) / (dir.y + 1e-5);
 	if (abs(dir.y) > 0.001 && t > 0.0) {
-		vec2 plane = (camera_pos.xz + dir.xz * t) / cloud_size;
-		plane = floor(plane * cloud_pixels) / cloud_pixels + TIME * cloud_wind;
+		vec2 hit = camera_pos.xz + dir.xz * t;
+		vec2 cell = floor(hit / cloud_size * cloud_pixels); // PSX: the cloud pixel this ray lands in
+		// Cover of the weather cell this bit of sky is over, so distant storms and clear patches show.
+		// Sampled once per cloud pixel: per screen pixel, the edges would cut the big pixels into slivers.
+		float cover = weather_cover((cell + 0.5) / cloud_pixels * cloud_size);
+		if (cover < 0.0) cover = cloud_cover;
+		vec2 plane = cell / cloud_pixels - cloud_offset;
 		vec3 p = vec3(plane, TIME * cloud_evolve);
 
 		// Coverage: a lower threshold lets more of the noise count as cloud.
 		// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).
-		float thr = mix(0.35, -0.55, pow(cloud_cover, 1.5));
+		float thr = mix(0.35, -0.55, pow(cover, 1.5));
 		float density = fbm(p);
-		float cov = smoothstep(thr, thr + cloud_softness, density);   
-		cov *= smoothstep(0.0, 0.05, cloud_cover);                     // exactly clear at 0
+		float cov = smoothstep(thr, thr + cloud_softness, density);
+		cov *= smoothstep(0.0, 0.05, cover);                           // exactly clear at 0
 		cov *= smoothstep(0.0, 0.15, abs(dir.y));                      // was dir.y
 		cov *= smoothstep(0.0, 6.0, abs(cloud_height - camera_pos.y)); // thin out while inside the layer
 		cov *= 1.0 - space_amount;                                     // gone in space
@@ -209,8 +216,7 @@ void sky() {
 		float lit = step(density_sun, density); // PSX: two tones, lit or shaded
 
 		// Heavy cover = darker, greyer clouds.
-		// Heavy cover = darker, greyer clouds.
-float overcast = smoothstep(0.6, 1.0, cloud_cover);
+		float overcast = smoothstep(0.6, 1.0, cover);
 
 		// Clouds on the sun's side of the sky glow more at dusk.
 		float sun_side = pow(max(dot(flat_dir, flat_sun), 0.0), 2.0);

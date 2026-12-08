@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="WeatherType" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="WeatherType" format=3 uid="uid://dt6c52xug80db"]
 
-[ext_resource type="Script" path="res://scripts/systems/weather_type.gd" id="1_type"]
+[ext_resource type="Script" uid="uid://0cug2p26bdo1" path="res://scripts/systems/weather/weather_type.gd" id="1_type"]
 [ext_resource type="PackedScene" path="res://scenes/effects/weather/rain.tscn" id="2_rain"]
+[ext_resource type="AudioStream" uid="uid://cgf6h6uuouxr" path="res://assets/audio/sfx/ambience/idea47.ogg" id="3_dle3k"]
 [ext_resource type="PackedScene" path="res://scenes/effects/weather/rain_splash.tscn" id="3_splash"]
 
 [resource]
@@ -10,6 +11,11 @@ id = &"rain"
 cover = Vector2(0.85, 1)
 max_duration = 999.9
 can_follow = Array[StringName]([&"cloudy"])
+dry_weight = 0.0
+wet_weight = 2.5
+cold_weight = 0.5
+hot_weight = 1.2
 precipitation = ExtResource("2_rain")
 intensity = Vector2(0.3, 1)
 splash = ExtResource("3_splash")
+sound = ExtResource("3_dle3k")

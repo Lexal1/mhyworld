@@ -5,9 +5,7 @@
 [ext_resource type="Script" uid="uid://c4rnoxgp2qfxf" path="res://scripts/systems/day_night.gd" id="2_gee14"]
 [ext_resource type="PackedScene" uid="uid://dl24p08af224r" path="res://scenes/entities/player.tscn" id="2_nni6g"]
 [ext_resource type="Environment" uid="uid://brc6bsfocnk1h" path="res://assets/resources/game_enviroment.tres" id="2_oaiob"]
-[ext_resource type="Script" uid="uid://bfg7l3f44cm6h" path="res://scripts/systems/weather.gd" id="5_0tnpc"]
-[ext_resource type="Resource" path="res://assets/resources/data/weather/tables/default.tres" id="weather_default"]
-[ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="weather_clear"]
+[ext_resource type="Script" uid="uid://bfg7l3f44cm6h" path="res://scripts/systems/weather/weather.gd" id="5_0tnpc"]
 [ext_resource type="PackedScene" uid="uid://de37u445imeh7" path="res://scenes/ui/hud.tscn" id="6_p57ef"]
 [ext_resource type="Script" uid="uid://mpo7jcm187su" path="res://scripts/systems/space_system.gd" id="6_vtaks"]
 [ext_resource type="Script" uid="uid://uhqijh61fc5d" path="res://scripts/systems/fog.gd" id="7_dinhu"]
@@ -19,7 +17,8 @@
 [ext_resource type="Script" uid="uid://bvq0tswkvb0em" path="res://scripts/world/fluid_chunk_manager.gd" id="fluid_mgr"]
 [ext_resource type="Script" uid="uid://bxdsd4qieh1in" path="res://scripts/systems/fluid/fluid_system.gd" id="fluid_sys"]
 [ext_resource type="Script" uid="uid://c7k1ipefgl42y" path="res://scripts/world/player_chunk_interaction.gd" id="player_chunks"]
-
+[ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="weather_clear"]
+[ext_resource type="Resource" uid="uid://b78hbirsjeewl" path="res://assets/resources/data/weather/tables/default.tres" id="weather_default"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_upgun"]
 
@@ -50,7 +49,7 @@ shadow_enabled = true
 shadow_blur = 5.348
 directional_shadow_pancake_size = 1.0
 
-[node name="Moon" type="DirectionalLight3D" parent="World/Environment"]
+[node name="Moon" type="DirectionalLight3D" parent="World/Environment" unique_id=262786369]
 light_color = Color(0.6, 0.7, 1, 1)
 
 [node name="DayNight" type="Node" parent="World/Environment" unique_id=169369929 node_paths=PackedStringArray("sun", "moon", "sky", "clouds", "fog", "label")]
@@ -69,17 +68,17 @@ day_ambient = 0.8
 script = ExtResource("5_0tnpc")
 day_night = NodePath("../DayNight")
 world = NodePath("../..")
-precipitation_audio = NodePath("PrecipitationAudio")
 player = NodePath("../../../Player")
+precipitation_audio = NodePath("PrecipitationAudio")
 clouds = NodePath("../Clouds")
 default_table = ExtResource("weather_default")
 start_weather = ExtResource("weather_clear")
 fade_seconds = 33.3
-max_wind = 1.1
+max_wind = 1.5
 wind_change_seconds = 60.0
 wind_transition_seconds = 20.0
 
-[node name="PrecipitationAudio" type="AudioStreamPlayer" parent="World/Environment/Weather"]
+[node name="PrecipitationAudio" type="AudioStreamPlayer" parent="World/Environment/Weather" unique_id=814208637]
 bus = &"Weather"
 
 [node name="Space" type="Node" parent="World/Environment" unique_id=1054935861 node_paths=PackedStringArray("player", "day_night")]
@@ -115,7 +114,7 @@ script = ExtResource("player_chunks")
 player = NodePath("../../Player")
 block_shape = SubResource("BoxShape3D_upgun")
 
-[node name="Entities" type="Node3D" parent="World"]
+[node name="Entities" type="Node3D" parent="World" unique_id=1762656349]
 
 [node name="Player" parent="." unique_id=825439093 instance=ExtResource("2_nni6g")]
 

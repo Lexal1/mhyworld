@@ -23,7 +23,6 @@ shader_parameter/moon_texture = ExtResource("2_ogcjx")
 shader_parameter/moon_atlas = Vector2(4, 2)
 shader_parameter/moon_frame = 0.0
 shader_parameter/cloud_cover = 0.5
-shader_parameter/cloud_wind = Vector2(0.02, 0)
 shader_parameter/cloud_evolve = 0.005
 shader_parameter/cloud_softness = 0.0
 shader_parameter/sky_bands = 25.0
