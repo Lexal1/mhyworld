@@ -29,7 +29,7 @@ var _glide := 0.0
 
 ## Returns true if the player is in water. In that case the velocity is already set.
 func apply(direction: Vector3, delta: float) -> bool:
-	var fill: float = player.world.fluid_fill_at(player.global_position)
+	var fill: float = player.world.fluid_fill_at(player.global_position, true)
 	swimming = fill > 0.0
 	if not swimming:
 		_glide = 0.0
@@ -73,4 +73,4 @@ func _can_hop(direction: Vector3) -> bool:
 	# Only hop if the spot we'd land on is out of the water. Otherwise a wall underwater would launch us.
 	var probe := player.global_position + ahead * 0.5 \
 		+ Vector3(0.0, ledge_check_height - PlayerFootstepComponent.FEET_OFFSET + 0.05, 0.0)
-	return not player.world.is_in_fluid(probe)
+	return not player.world.is_in_fluid(probe, true)

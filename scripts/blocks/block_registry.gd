@@ -72,6 +72,8 @@ func get_by_id(id: StringName) -> Block:
 
 func get_by_idx(idx: int) -> Block: return _blocks[idx]
 
+func count() -> int: return _blocks.size()
+
 func get_idx_of(id: StringName) -> int: return _idx_by_id.get(id, -1)
 
 func get_idx_of_block(block: Block) -> int: return _blocks.find(block)

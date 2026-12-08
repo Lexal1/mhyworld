@@ -1,0 +1,39 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://scripts/shaders/precipitation.gdshader" id="1_precip"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_snow"]
+render_priority = 0
+shader = ExtResource("1_precip")
+shader_parameter/albedo = Color(1, 1, 1, 0.9)
+shader_parameter/min_light = 0.12
+shader_parameter/fixed_y = false
+
+[sub_resource type="QuadMesh" id="QuadMesh_snow"]
+material = SubResource("ShaderMaterial_snow")
+size = Vector2(0.08, 0.08)
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_snow"]
+emission_shape = 3
+emission_box_extents = Vector3(14, 0.5, 14)
+direction = Vector3(0, -1, 0)
+spread = 0.0
+initial_velocity_min = 2.5
+initial_velocity_max = 3.0
+gravity = Vector3(0, -0.5, 0)
+collision_mode = 2
+
+[node name="Snow" type="GPUParticles3D"]
+cast_shadow = 0
+emitting = false
+amount = 2000
+lifetime = 6.0
+visibility_aabb = AABB(-24, -20, -24, 48, 22, 48)
+process_material = SubResource("ParticleProcessMaterial_snow")
+draw_pass_1 = SubResource("QuadMesh_snow")
+
+[node name="Collision" type="GPUParticlesCollisionHeightField3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -20, 0)
+size = Vector3(48, 64, 48)
+resolution = 0
+update_mode = 1

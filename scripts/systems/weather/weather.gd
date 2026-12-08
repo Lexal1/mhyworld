@@ -23,6 +23,7 @@ const SILENT := 0.001
 @export var player: Node3D
 @export var precipitation_audio: AudioStreamPlayer ## Plays the current weather's sound. Should be on the Weather bus.
 @export var clouds: Clouds
+@export var seasons: Seasons ## Shifts biome climates and weather chances over the year. Empty = no seasons.
 @export var default_table: WeatherTable ## Used by biomes that have no table of their own.
 @export var start_weather: WeatherType ## Empty = pick from the starting biome's table.
 
@@ -58,6 +59,9 @@ const SILENT := 0.001
 ## The cloud noise is checked at the player and at 4 points this far (blocks) around them.
 @export var overhead_radius := 5.0
 @export var overhead_ease := 0.8 ## How fast rain follows the clouds passing overhead, per second.
+
+@export_group("Accumulation")
+@export var accumulation_radius := 24.0 ## Accumulating precipitation (snow) builds up within this many blocks of the player.
 
 @export_group("Shelter")
 ## Blocks above the head checked for a roof, at the player and in a ring around them.
@@ -104,6 +108,7 @@ var _map_texture: ImageTexture
 var _map_timer := 0.0
 var _precip := {} ## PackedScene -> GPU/CPUParticles3D instance, kept so a fading one can finish.
 var _types := {} ## id -> WeatherType
+var _accum_debt := 0.0
 
 
 func _ready() -> void:
@@ -130,6 +135,7 @@ func _process(delta: float) -> void:
 	_update_precipitation()
 	_update_fog()
 	_update_splashes(delta)
+	_update_accumulation(delta)
 	_update_sound()
 
 
@@ -143,7 +149,7 @@ func _setup_cells() -> void:
 	_center = _cell_at(_player_xz())
 	_fill_grid()
 	if start_weather != null:
-		for c in _cells_near_player(): c.set_type(start_weather, fade_seconds, true)
+		for c in _cells_near_player(): _set_cell_type(c, start_weather, true)
 	_update_local()
 	_upload_map()
 
@@ -182,7 +188,7 @@ func _fill_grid() -> void:
 				_refresh_biome(c)
 				_cells[key] = c
 				var w := _pick(c, false)
-				if w != null: c.set_type(w, fade_seconds, true)
+				if w != null: _set_cell_type(c, w, true)
 
 
 func _update_cells(delta: float) -> void:
@@ -200,8 +206,8 @@ func _update_cells(delta: float) -> void:
 		if c.context_timer <= 0.0:
 			c.context_timer = CONTEXT_CHECK
 			_refresh_biome(c)
-			# Drifted into a biome, or reached an hour, where this weather can't happen: move on now.
-			if c.type != null and (c.table == null or not c.table.allows(c.type, hour)):
+			# Drifted into a biome, or reached an hour or temperature, where this weather can't happen: move on now.
+			if c.type != null and (c.table == null or not c.table.allows(c.type, hour) or c.temperature_scale <= 0.0):
 				_change(c, _pick(c, true))
 		if c.time_left <= 0.0: _change(c, _pick(c, true))
 
@@ -216,7 +222,12 @@ func _update_cells(delta: float) -> void:
 
 func _change(c: WeatherCell, w: WeatherType) -> void:
 	if w == null: c.time_left = c.type.min_duration if c.type != null else 60.0 # nothing else allowed, keep it
-	else: c.set_type(w, fade_seconds, false)
+	else: _set_cell_type(c, w, false)
+
+
+func _set_cell_type(c: WeatherCell, w: WeatherType, established: bool) -> void:
+	c.set_type(w, fade_seconds, established)
+	c.temperature_scale = w.temperature_scale(_climate(c.biome).x) if c.biome != null else 1.0
 
 
 func _upload_map() -> void:
@@ -356,10 +367,16 @@ func _refresh_biome(c: WeatherCell) -> void:
 	var xz := _cell_center(c)
 	c.biome = _terrain.biomes[_terrain.sample_column(floori(xz.x), floori(xz.y)).y]
 	c.table = c.biome.weather if c.biome != null and c.biome.weather != null else default_table
+	c.temperature_scale = c.type.temperature_scale(_climate(c.biome).x) if c.type != null and c.biome != null else 1.0
 
 
-## Weighted pick from the cell's table, scaled by the biome's climate (WeatherType.climate_weight)
-## and favouring weathers its neighbours have or could follow.
+## The biome's temperature / humidity right now (shifted by the season, if there are seasons).
+func _climate(biome: Biome) -> Vector2:
+	return seasons.climate(biome) if seasons != null else Vector2(biome.temperature, biome.humidity)
+
+
+## Weighted pick from the cell's table, scaled by the biome's climate right now (WeatherType.climate_weight,
+## shifted by the season) and the season's own weather weights, favouring weathers its neighbours have or could follow.
 ## `follow` respects each weather's can_follow list; if that leaves nothing, it is dropped,
 ## and if the table still has nothing, returns null (keep the current weather).
 func _pick(c: WeatherCell, follow: bool) -> WeatherType:
@@ -373,7 +390,10 @@ func _pick(c: WeatherCell, follow: bool) -> WeatherType:
 	var total := 0.0
 	for e in options:
 		var w := e.weight * _neighbour_affinity(c.coord, e.weather)
-		if c.biome != null: w *= e.weather.climate_weight(c.biome.temperature, c.biome.humidity)
+		if c.biome != null:
+			var climate := _climate(c.biome)
+			w *= e.weather.climate_weight(climate.x, climate.y)
+		if seasons != null: w *= seasons.weather_weight(e.weather.id)
 		weights.push_back(w)
 		total += w
 	var roll := randf() * total
@@ -401,7 +421,7 @@ func _neighbour_affinity(coord: Vector2i, w: WeatherType) -> float:
 
 ## Sets the weather of the cells around the player (used by the console).
 func set_local_weather(w: WeatherType) -> void:
-	for c in _cells_near_player(): c.set_type(w, fade_seconds, false)
+	for c in _cells_near_player(): _set_cell_type(c, w, false)
 
 
 func _cmd_set(id: String) -> void:
@@ -576,6 +596,50 @@ func _try_splash() -> void:
 			_splash_next = (_splash_next + 1) % _splash_pool.size()
 			p.global_position = Vector3(x, surface + 0.02, z)
 			p.call("restart")
+			return
+		first = false
+		y -= 1.0
+
+#endregion
+
+
+#region Accumulation
+
+## Precipitation like snow builds up as its fluid on open ground around the player.
+func _update_accumulation(delta: float) -> void:
+	if _precip_type == null or _precip_type.accumulates == &"" or day_night.space_amount >= 0.3:
+		_accum_debt = 0.0
+		return
+	var fluid_idx := BlockRegistry.get_idx_of(_precip_type.accumulates)
+	if fluid_idx < 0 or not BlockRegistry.get_by_idx(fluid_idx) is FluidBlock: return
+	_accum_debt += _precip_type.accumulation_per_second * intensity * delta
+	var budget := 16 # never more than this many columns in one frame
+	while _accum_debt >= 1.0 and budget > 0:
+		_accum_debt -= 1.0
+		budget -= 1
+		_try_accumulate(fluid_idx)
+	_accum_debt = minf(_accum_debt, 1.0)
+
+
+## Adds one unit on the highest surface in a random nearby column, if the sky is open above it.
+## Lands on solid blocks and on itself; anything else (water, plants) gets nothing.
+func _try_accumulate(fluid_idx: int) -> void:
+	var off := Vector2.from_angle(randf() * TAU) * accumulation_radius * sqrt(randf())
+	var x := player.global_position.x + off.x
+	var z := player.global_position.z + off.y
+	var y := floorf(player.global_position.y + precipitation_height)
+	var bottom := player.global_position.y - splash_depth
+	var first := true
+	while y > bottom:
+		var b := world.get_block_at(Vector3(x, y, z))
+		if b == null: return # chunk busy or not loaded
+		if b.id != &"air":
+			if first: return # starts inside something, nothing falls here
+			var cell := Vector3i(floori(x), int(y), floori(z))
+			if b == BlockRegistry.get_by_idx(fluid_idx):
+				if world.add_fluid(cell, fluid_idx, 1) == 0: world.add_fluid(cell + Vector3i.UP, fluid_idx, 1) # full: start the next layer
+			elif b.solid and b.render_cube:
+				world.add_fluid(cell + Vector3i.UP, fluid_idx, 1)
 			return
 		first = false
 		y -= 1.0

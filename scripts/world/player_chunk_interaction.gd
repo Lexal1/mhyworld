@@ -87,7 +87,8 @@ func on_place_block(pos: Vector3, block_idx: int) -> void:
 	if old_block != null:
 		old_block.on_block_destroyed(local, chunk.chunk_position, chunk)
 	chunk.blocks[i] = block_idx
-	_fluids.apply_edit(chunk, i, old_idx, block_idx) # before the unlock
+	# Before the unlock. Breaking a fluid means it was dug out (snow + shovel): it's gone, not pushed aside.
+	_fluids.apply_edit(chunk, i, old_idx, block_idx, not is_breaking)
 	chunk.blocksMutex.unlock()
 
 	_fire.block_changed(chunk, i)

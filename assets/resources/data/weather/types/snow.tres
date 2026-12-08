@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeatherType" format=3]
+
+[ext_resource type="Script" uid="uid://0cug2p26bdo1" path="res://scripts/systems/weather/weather_type.gd" id="1_type"]
+[ext_resource type="PackedScene" path="res://scenes/effects/weather/snow.tscn" id="2_snow"]
+
+[resource]
+script = ExtResource("1_type")
+id = &"snow"
+cover = Vector2(0.8, 1)
+max_duration = 999.9
+can_follow = Array[StringName]([&"cloudy"])
+dry_weight = 0.3
+cold_weight = 3.0
+hot_weight = 0.0
+max_temperature = -0.05
+precipitation = ExtResource("2_snow")
+wind_influence = 0.15
+wind_tilt = 0.3
+fog_end = 45.0
+intensity = Vector2(0.3, 1)
+accumulates = &"snow"
+accumulation_per_second = 6.0

@@ -13,7 +13,7 @@ func setup() -> void:
 
 
 func tick(delta: float) -> void:
-	var now: bool = player.world.is_in_fluid(player.camera.global_position)
+	var now: bool = player.world.is_in_fluid(player.camera.global_position, true)
 	if now != underwater:
 		underwater = now
 		player.hud.set_underwater(now)

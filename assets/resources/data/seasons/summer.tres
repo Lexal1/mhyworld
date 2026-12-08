@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="Season" format=3 uid="uid://cb6na7t1b6ty6"]
+
+[ext_resource type="Script" uid="uid://b3to5oaw5i80y" path="res://scripts/systems/seasons/season.gd" id="1_season"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_atlas"]
+
+[sub_resource type="Resource" id="Resource_s0quc"]
+script = ExtResource("2_atlas")
+TOP = Vector2(2, 5)
+BOTTOM = Vector2(2, 5)
+NORTH = Vector2(2, 5)
+SOUTH = Vector2(2, 5)
+WEST = Vector2(2, 5)
+EAST = Vector2(2, 5)
+metadata/_custom_type_script = "uid://c2j5n5wf30urt"
+
+[sub_resource type="Resource" id="Resource_6q6fl"]
+script = ExtResource("2_atlas")
+TOP = Vector2(1, 3)
+BOTTOM = Vector2(1, 3)
+NORTH = Vector2(1, 3)
+SOUTH = Vector2(1, 3)
+WEST = Vector2(1, 3)
+EAST = Vector2(1, 3)
+metadata/_custom_type_script = "uid://c2j5n5wf30urt"
+
+[resource]
+script = ExtResource("1_season")
+id = &"summer"
+temperature = 0.35
+humidity = -0.15
+weather_weights = Dictionary[StringName, float]({
+&"clear": 1.5,
+&"rain": 0.6
+})
+early_textures = Dictionary[StringName, ExtResource("2_atlas")]({
+&"leaf_soft": SubResource("Resource_s0quc")
+})
+late_textures = Dictionary[StringName, ExtResource("2_atlas")]({
+&"leaf_soft": SubResource("Resource_6q6fl")
+})

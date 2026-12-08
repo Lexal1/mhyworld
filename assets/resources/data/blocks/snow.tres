@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="Block" format=3 uid="uid://d3olrwipgdoxt"]
+[gd_resource type="Resource" script_class="FluidBlock" format=3 uid="uid://d3olrwipgdoxt"]
 
 [ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_2jpuf"]
 [ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_0cu0c"]
-[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="3_lcgoy"]
+[ext_resource type="Script" uid="uid://ul80sy2nngfr" path="res://scripts/blocks/fluid_block.gd" id="3_lcgoy"]
 [ext_resource type="AudioStream" uid="uid://irgygfsu4bru" path="res://assets/audio/sfx/block_heavy.wav" id="4_aog38"]
 
 [sub_resource type="Resource" id="Resource_6v0ot"]
@@ -17,10 +17,19 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
 [resource]
 script = ExtResource("3_lcgoy")
+flow_rate = 2
+ticks_per_flow = 20
+walkable = true
+dig_tool = &"shovel"
+max_slowdown = 0.5
+melt_above = -0.2
+melt_speed = 0.1
 id = &"snow"
+solid = false
 atlas_position = SubResource("Resource_6v0ot")
+hardness = 0.3
 recycle = Dictionary[StringName, int]({
 &"gelum": 3
 })
 step_sound = ExtResource("4_aog38")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"
+metadata/_custom_type_script = "uid://ul80sy2nngfr"

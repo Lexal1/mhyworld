@@ -19,7 +19,7 @@ var world: Node # world.gd
 
 var _active := {}  # Chunk -> {cell index: true}
 var _gen := {}     # Chunk -> generation the active cells belong to
-var _dirty := {}   # Chunks to remesh after this tick
+var _dirty := {}   # Chunk -> true if it needs a full remesh (walkable fluid moved), false = fluid mesh only
 var _pending: Array[Dictionary] = [] # displaced fluid still looking for room
 var _acc := 0.0
 var _tick_count := 0
@@ -60,8 +60,8 @@ func _process(delta: float) -> void:
 #region Public
 
 ## World calls this inside the chunk lock after changing block `i`.
-## Fluid that the edit pushes out is queued, never deleted.
-func apply_edit(chunk: Chunk, i: int, old_idx: int, new_idx: int) -> void:
+## Fluid that the edit pushes out is queued, never deleted, unless `displace` is false (e.g. dug out).
+func apply_edit(chunk: Chunk, i: int, old_idx: int, new_idx: int, displace := true) -> void:
 	var old_fluid := BlockRegistry.get_by_idx(old_idx) as FluidBlock
 	var new_fluid := BlockRegistry.get_by_idx(new_idx) as FluidBlock
 	var carry := 0
@@ -76,12 +76,40 @@ func apply_edit(chunk: Chunk, i: int, old_idx: int, new_idx: int) -> void:
 				carry = level - new_fluid.capacity
 				level = new_fluid.capacity
 	chunk.fluid_levels[i] = level
-	if carry > 0:
+	if carry > 0 and displace:
 		var local := _local_of(i)
 		_pending.push_back({
 			"pos": chunk.chunk_position * Global.CHUNK_SIZE + local,
 			"fluid": old_idx, "amount": carry})
 	_touch(chunk, i, false)
+
+
+## Puts up to `amount` units of a fluid into the cell at world block `pos` (air or the same fluid).
+## Returns how many went in. 0 if the chunk isn't loaded, is busy, or the cell holds something else.
+func add_at(pos: Vector3i, fluid_idx: int, amount: int) -> int:
+	if fluid_idx < 0 or fluid_idx >= _fluid_defs.size() or _fluid_defs[fluid_idx] == null: return 0
+	var chunk: Chunk = world.lookup_chunk(world._chunk_of_block(pos))
+	if chunk == null or not chunk.hasChunkGenerated: return 0
+	var local: Vector3i = world._local_in_chunk(pos)
+	return _add(chunk, Chunk.block_index(local.x, local.y, local.z), fluid_idx, amount)
+
+
+## Takes up to `amount` units of a fluid out of the cell at world block `pos` (e.g. melting).
+## Returns how many were taken. 0 if the chunk isn't loaded, is busy, or the cell holds something else.
+func remove_at(pos: Vector3i, fluid_idx: int, amount: int) -> int:
+	if fluid_idx < 0 or fluid_idx >= _fluid_defs.size() or _fluid_defs[fluid_idx] == null: return 0
+	var chunk: Chunk = world.lookup_chunk(world._chunk_of_block(pos))
+	if chunk == null or not chunk.hasChunkGenerated or not chunk.blocksMutex.try_lock(): return 0
+	var local: Vector3i = world._local_in_chunk(pos)
+	var i := Chunk.block_index(local.x, local.y, local.z)
+	var taken := 0
+	if chunk.blocks[i] == fluid_idx:
+		taken = mini(amount, chunk.fluid_levels[i])
+		chunk.fluid_levels[i] -= taken
+		if chunk.fluid_levels[i] == 0: chunk.blocks[i] = air_idx
+	chunk.blocksMutex.unlock()
+	if taken > 0: _touch(chunk, i, true, _fluid_defs[fluid_idx].walkable)
+	return taken
 
 #endregion
 
@@ -134,7 +162,7 @@ func _continue_tick() -> void:
 	_work_chunks.clear()
 	_work_cells.clear()
 	for c: Chunk in _dirty.keys():
-		if is_instance_valid(c) and c.hasChunkGenerated: c.request_remesh(true)
+		if is_instance_valid(c) and c.hasChunkGenerated: c.request_remesh(not _dirty[c])
 	_dirty.clear()
 
 
@@ -282,8 +310,8 @@ func _transfer(a: Chunk, ai: int, b: Chunk, bi: int, fluid_idx: int, amount: int
 	b.blocksMutex.unlock()
 	a.blocksMutex.unlock()
 	if ok:
-		_touch(a, ai, true)
-		_touch(b, bi, true)
+		_touch(a, ai, true, fluid.walkable)
+		_touch(b, bi, true, fluid.walkable)
 	return ok
 
 
@@ -300,7 +328,7 @@ func _add(chunk: Chunk, i: int, fluid_idx: int, n: int) -> int:
 			chunk.blocks[i] = fluid_idx
 			chunk.fluid_levels[i] = have + added
 	chunk.blocksMutex.unlock()
-	if added > 0: _touch(chunk, i, true)
+	if added > 0: _touch(chunk, i, true, _fluid_defs[fluid_idx].walkable)
 	return added
 
 
@@ -310,7 +338,7 @@ func _clear_empty(chunk: Chunk, i: int, fluid_idx: int) -> void:
 	var cleared := chunk.blocks[i] == fluid_idx and chunk.fluid_levels[i] == 0
 	if cleared: chunk.blocks[i] = air_idx
 	chunk.blocksMutex.unlock()
-	if cleared: _touch(chunk, i, true)
+	if cleared: _touch(chunk, i, true, _fluid_defs[fluid_idx].walkable)
 
 #endregion
 
@@ -318,17 +346,18 @@ func _clear_empty(chunk: Chunk, i: int, fluid_idx: int) -> void:
 #region Helpers
 
 ## Wakes the cell and its fluid neighbours (air and solids have nothing to move, so they sleep).
-## `remesh` also marks the chunks for a new mesh.
-func _touch(chunk: Chunk, i: int, remesh: bool) -> void:
+## `remesh` also marks the chunks for a new mesh; `full` for a terrain one too (walkable fluids
+## are part of the terrain mesh and its collision).
+func _touch(chunk: Chunk, i: int, remesh: bool, full := false) -> void:
 	var local := _local_of(i)
 	_wake(chunk, i)
-	if remesh: _dirty[chunk] = true
+	if remesh: _mark_dirty(chunk, full)
 	for dir in NEIGHBORS:
 		var nc := _chunk_next(chunk, local, dir)
 		if nc == null: continue
 		var ni := _index_next(local, dir)
 		if _may_hold_fluid(nc, ni): _wake(nc, ni)
-		if remesh and nc != chunk: _dirty[nc] = true # faces on the border depend on it
+		if remesh and nc != chunk: _mark_dirty(nc, full) # faces on the border depend on it
 
 
 ## False only if the cell surely holds no fluid. Busy or unready chunks count as maybe.
@@ -337,6 +366,10 @@ func _may_hold_fluid(chunk: Chunk, i: int) -> bool:
 	var b := chunk.blocks[i]
 	chunk.blocksMutex.unlock()
 	return b >= _fluid_defs.size() or _fluid_defs[b] != null
+
+
+func _mark_dirty(chunk: Chunk, full: bool) -> void:
+	_dirty[chunk] = full or _dirty.get(chunk, false)
 
 
 func _wake(chunk: Chunk, i: int) -> void:

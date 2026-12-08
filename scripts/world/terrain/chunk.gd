@@ -45,9 +45,13 @@ var block_components := {} ## local block pos (Vector3i) -> {component id -> uni
 var generation := 0 ## Bumped each time new terrain is generated into this chunk.
 
 var fluid_levels := PackedByteArray() ## Parallel to `blocks`. Guarded by blocksMutex.
-var fluid_instance: MeshInstance3D = null ## Fluid surface. No collision on purpose.
+var fluid_instance: MeshInstance3D = null ## Fluid surface. No collision on purpose (walkable fluids are in mesh_instance).
 var _fluid_buf := BlockMesh.Buffers.new()
 var _neighbor_fluid_snaps: Array[PackedByteArray] = [] # parallel to _neighbor_snaps
+## Walkable fluids (snow) are drawn as part of the terrain mesh, in their own surface,
+## and their collision is their surface lowered by FluidBlock.sink_depth.
+var _solid_fluid_buf := BlockMesh.Buffers.new()
+var _solid_fluid_collision := PackedVector3Array()
 
 var _chunk_position := Vector3i.ZERO
 var chunk_position := Vector3i.ZERO:
@@ -126,10 +130,19 @@ func _generate() -> void:
 			for y in SY:
 				new_blocks[block_index(x, y, z)] = terrain.block_at(
 					origin.x + x, origin.y + y, origin.z + z, col)
-	if terrain.water_idx >= 0:
-		var cap := (BlockRegistry.get_by_idx(terrain.water_idx) as FluidBlock).capacity
+	# Fluids the terrain places (the sea, snow on top of the ground) start full.
+	var caps := PackedByteArray()
+	caps.resize(BlockRegistry.count())
+	var any_fluid := false
+	for k in caps.size():
+		var f := BlockRegistry.get_by_idx(k) as FluidBlock
+		if f != null:
+			caps[k] = f.capacity
+			any_fluid = true
+	if any_fluid:
 		for k in new_blocks.size():
-			if new_blocks[k] == terrain.water_idx: new_fluid[k] = cap
+			var b := new_blocks[k]
+			if b < caps.size() and caps[b] > 0: new_fluid[k] = caps[b]
 	# After the sea fill, so structures can set their own fluid levels.
 	terrain.features.apply(new_blocks, origin, new_fluid)
 
@@ -164,6 +177,8 @@ func _update_mesh() -> void:
 	var old_fluid := fluid_instance
 	_terrain_buf.clear()
 	_fluid_buf.clear()
+	_solid_fluid_buf.clear()
+	_solid_fluid_collision = PackedVector3Array()
 
 	for y in SY:
 		var y_inner := y > 0 and y < SY - 1
@@ -188,12 +203,17 @@ func _update_mesh() -> void:
 	# All-air or fully buried chunks have no faces, so no mesh (and no collision) is built.
 	var new_instance: MeshInstance3D = null
 	var terrain_mesh := _terrain_buf.to_mesh(shaderMaterial)
+	terrain_mesh = _solid_fluid_buf.to_mesh(shaderMaterial, terrain_mesh)
 	if terrain_mesh:
 		new_instance = MeshInstance3D.new()
 		new_instance.mesh = terrain_mesh
-		new_instance.set_meta(&"collision_faces", _terrain_buf.collision_faces())
+		var faces := _terrain_buf.collision_faces()
+		faces.append_array(_solid_fluid_collision)
+		new_instance.set_meta(&"collision_faces", faces)
 	mesh_instance = new_instance
 	_terrain_buf.clear() # don't keep a second copy of the geometry around
+	_solid_fluid_buf.clear()
+	_solid_fluid_collision = PackedVector3Array()
 
 	var new_fluid := _build_fluid_instance()
 
@@ -278,20 +298,21 @@ func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vec
 		var e := block_data.emission
 		var p := Vector3(pos)
 		var buf := _terrain_buf
+		var r := BlockMesh.block_random(_chunk_position * Global.CHUNK_SIZE + pos) # when its seasonal tiles switch
 		if inner:
-			if solid_table[snap[idx + LAYER]] == 0: buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e)
-			if solid_table[snap[idx - LAYER]] == 0: buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e)
-			if solid_table[snap[idx + SX]] == 0:    buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e)
-			if solid_table[snap[idx - SX]] == 0:    buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e)
-			if solid_table[snap[idx + 1]] == 0:     buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e)
-			if solid_table[snap[idx - 1]] == 0:     buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e)
+			if solid_table[snap[idx + LAYER]] == 0: buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e, block, 0, r)
+			if solid_table[snap[idx - LAYER]] == 0: buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e, block, 1, r)
+			if solid_table[snap[idx + SX]] == 0:    buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e, block, 2, r)
+			if solid_table[snap[idx - SX]] == 0:    buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e, block, 3, r)
+			if solid_table[snap[idx + 1]] == 0:     buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e, block, 4, r)
+			if solid_table[snap[idx - 1]] == 0:     buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e, block, 5, r)
 		else:
-			if _is_transparent(snap, pos.x, pos.y + 1, pos.z): buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e)
-			if _is_transparent(snap, pos.x, pos.y - 1, pos.z): buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e)
-			if _is_transparent(snap, pos.x, pos.y, pos.z + 1): buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e)
-			if _is_transparent(snap, pos.x, pos.y, pos.z - 1): buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e)
-			if _is_transparent(snap, pos.x + 1, pos.y, pos.z): buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e)
-			if _is_transparent(snap, pos.x - 1, pos.y, pos.z): buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e)
+			if _is_transparent(snap, pos.x, pos.y + 1, pos.z): buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e, block, 0, r)
+			if _is_transparent(snap, pos.x, pos.y - 1, pos.z): buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e, block, 1, r)
+			if _is_transparent(snap, pos.x, pos.y, pos.z + 1): buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e, block, 2, r)
+			if _is_transparent(snap, pos.x, pos.y, pos.z - 1): buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e, block, 3, r)
+			if _is_transparent(snap, pos.x + 1, pos.y, pos.z): buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e, block, 4, r)
+			if _is_transparent(snap, pos.x - 1, pos.y, pos.z): buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e, block, 5, r)
 
 	if hook_table[block] == 1 and not Engine.is_editor_hint():
 		block_data.on_block_created(pos, chunk_position, self)
@@ -309,25 +330,36 @@ func _create_fluid(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vec
 
 	var above := _block_at(snap, pos.x, pos.y + 1, pos.z)
 	var a := fluid.atlas_position
+	var buf := _solid_fluid_buf if fluid.walkable else _fluid_buf
 	if above != block and (above < 0 or solid_table[above] == 0 or not full):
-		_add_fluid_face(BlockMesh.TOP, pos, a.TOP, c)
+		buf.add_face_corners(BlockMesh.TOP, Vector3(pos), c, a.TOP)
+		if fluid.walkable: _add_sunk_top(pos, c, fluid.sink_depth)
 	# Walls only face air. Same-fluid neighbours share corner heights, so they need none.
-	_fluid_side(snap, BlockMesh.BOTTOM, pos, Vector3i(0, -1, 0), a.BOTTOM, block, c)
-	_fluid_side(snap, BlockMesh.NORTH, pos, Vector3i(0, 0, 1), a.NORTH, block, c)
-	_fluid_side(snap, BlockMesh.SOUTH, pos, Vector3i(0, 0, -1), a.SOUTH, block, c)
-	_fluid_side(snap, BlockMesh.EAST, pos, Vector3i(1, 0, 0), a.EAST, block, c)
-	_fluid_side(snap, BlockMesh.WEST, pos, Vector3i(-1, 0, 0), a.WEST, block, c)
+	_fluid_side(buf, snap, BlockMesh.BOTTOM, pos, Vector3i(0, -1, 0), a.BOTTOM, block, c)
+	_fluid_side(buf, snap, BlockMesh.NORTH, pos, Vector3i(0, 0, 1), a.NORTH, block, c)
+	_fluid_side(buf, snap, BlockMesh.SOUTH, pos, Vector3i(0, 0, -1), a.SOUTH, block, c)
+	_fluid_side(buf, snap, BlockMesh.EAST, pos, Vector3i(1, 0, 0), a.EAST, block, c)
+	_fluid_side(buf, snap, BlockMesh.WEST, pos, Vector3i(-1, 0, 0), a.WEST, block, c)
 
 
 ## Shown only against non-solid, non-identical neighbours. Solids draw their own face.
-func _fluid_side(snap: PackedInt32Array, face: Array, pos: Vector3i, dir: Vector3i, atlas: Vector2, block: int, corners: PackedFloat32Array) -> void:
+func _fluid_side(buf: BlockMesh.Buffers, snap: PackedInt32Array, face: Array, pos: Vector3i, dir: Vector3i, atlas: Vector2, block: int, corners: PackedFloat32Array) -> void:
 	var n := _block_at(snap, pos.x + dir.x, pos.y + dir.y, pos.z + dir.z)
 	if n >= 0 and n != block and solid_table[n] == 0:
-		_add_fluid_face(face, pos, atlas, corners)
+		buf.add_face_corners(face, Vector3(pos), corners, atlas)
 
 
-func _add_fluid_face(face: Array, pos: Vector3i, atlas: Vector2, corners: PackedFloat32Array) -> void:
-	_fluid_buf.add_face_corners(face, Vector3(pos), corners, atlas)
+## Collision for a walkable fluid's surface: the drawn top, `sink` lower. Under that you stand on what's below.
+func _add_sunk_top(pos: Vector3i, corners: PackedFloat32Array, sink: float) -> void:
+	var v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+	var any := false
+	for k in 4:
+		var p: Vector3 = BlockMesh.VERTICES[BlockMesh.TOP[k]]
+		var h := maxf(corners[int(p.x) + 2 * int(p.z)] - sink, 0.0)
+		if h > 0.001: any = true
+		v[k] = Vector3(p.x, h, p.z) + Vector3(pos)
+	if not any: return
+	_solid_fluid_collision.append_array(PackedVector3Array([v[0], v[1], v[2], v[0], v[2], v[3]]))
 
 
 ## Fluid level at a spot that may be just outside this chunk. -1 if unknown.
@@ -367,7 +399,7 @@ func _update_fluid_mesh() -> void:
 	for idx in snap.size():
 		var block := snap[idx]
 		var def := block_defs[block]
-		if def is FluidBlock:
+		if def is FluidBlock and not def.walkable: # walkable ones are in the terrain mesh
 			var pos := Vector3i(idx % SX, idx / LAYER, (idx / SX) % SZ)
 			_create_fluid(snap, fluid_snap, pos, block, def)
 

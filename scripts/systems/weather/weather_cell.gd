@@ -11,6 +11,7 @@ var precip_type: WeatherType ## The weather whose precipitation is falling here;
 var context_timer := 0.0 ## Counts down to the next biome / hour check.
 var biome: Biome ## Under the cell's centre, refreshed on each context check.
 var table: WeatherTable ## The biome's, or the Weather node's default.
+var temperature_scale := 1.0 ## The weather's WeatherType.temperature_scale here, scales its precipitation.
 
 var _cover_target := 0.0
 var _cover_speed := 0.0 ## Cover units per second, so every change takes about fade_seconds.
@@ -58,7 +59,7 @@ func update(delta: float, intensity_ease: float) -> void:
 		precip_type = type
 		_intensity_timer -= delta
 		if _intensity_timer <= 0.0: _pick_intensity()
-		target = _intensity_target
+		target = _intensity_target * temperature_scale
 	intensity = move_toward(intensity, target, intensity_ease * delta)
 	if intensity <= 0.0 and not is_precipitating(): precip_type = null
 

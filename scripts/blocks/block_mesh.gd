@@ -53,6 +53,13 @@ static func add_face_corners(st: SurfaceTool, face: Array, offset: Vector3, atla
 	st.add_triangle_fan([v[0], v[2], v[3]], [uv_a, uv_c, uv_d], [col, col, col])
 
 
+## Stable 0..1 random for a world block position (same every remesh).
+static func block_random(p: Vector3i) -> float:
+	var h := (p.x * 73856093) ^ (p.y * 19349663) ^ (p.z * 83492791)
+	h = (h ^ (h >> 13)) * 1274126177
+	return float((h >> 8) & 0xFFFF) / 65536.0
+
+
 ## Packed arrays for one mesh surface. Chunks use this instead of SurfaceTool:
 ## no per-vertex Array allocations, no generate_normals pass, and indexed quads.
 class Buffers extends RefCounted:
@@ -60,6 +67,7 @@ class Buffers extends RefCounted:
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
+	var uv2s := PackedVector2Array() ## x = the block's random 0..1 (when its seasonal tiles switch, see Seasons).
 	var indices := PackedInt32Array()
 	var face_count := 0
 
@@ -68,11 +76,15 @@ class Buffers extends RefCounted:
 		normals = PackedVector3Array()
 		uvs = PackedVector2Array()
 		colors = PackedColorArray()
+		uv2s = PackedVector2Array()
 		indices = PackedInt32Array()
 		face_count = 0
 
 	## Flat cube face. Both triangles share one plane, so 4 vertices + 6 indices.
-	func add_face(face: Array, offset: Vector3, atlas_offset: Vector2, emission := 0.0) -> void:
+	## `block` (registry index) and `face_id` (0-5: TOP, BOTTOM, NORTH, SOUTH, EAST, WEST) go into the
+	## vertex colour's g/b/a, so the shader can swap the tile per season (see Seasons). block < 0 = never swapped.
+	## `random` (0..1, per block position) decides when this block switches to the next season's tiles.
+	func add_face(face: Array, offset: Vector3, atlas_offset: Vector2, emission := 0.0, block := -1, face_id := 0, random := 0.5) -> void:
 		var a: Vector3 = VERTICES[face[0]] + offset
 		var b: Vector3 = VERTICES[face[1]] + offset
 		var c: Vector3 = VERTICES[face[2]] + offset
@@ -83,7 +95,11 @@ class Buffers extends RefCounted:
 		normals.append(n); normals.append(n); normals.append(n); normals.append(n)
 		_add_uvs(atlas_offset)
 		var col := Color(1.0 - emission, 1.0, 1.0, 1.0)
+		if block >= 0:
+			col = Color(1.0 - emission, (block & 255) / 255.0, ((block >> 8) & 255) / 255.0, face_id / 255.0)
 		colors.append(col); colors.append(col); colors.append(col); colors.append(col)
+		var r := Vector2(random, 0.0)
+		uv2s.append(r); uv2s.append(r); uv2s.append(r); uv2s.append(r)
 		indices.append(base); indices.append(base + 1); indices.append(base + 2)
 		indices.append(base); indices.append(base + 2); indices.append(base + 3)
 		face_count += 1
@@ -112,6 +128,7 @@ class Buffers extends RefCounted:
 		normals.append(n); normals.append(n); normals.append(n)
 		uvs.append(ua); uvs.append(ub); uvs.append(uc)
 		colors.append(Color.WHITE); colors.append(Color.WHITE); colors.append(Color.WHITE)
+		uv2s.append(Vector2.ZERO); uv2s.append(Vector2.ZERO); uv2s.append(Vector2.ZERO)
 		indices.append(base); indices.append(base + 1); indices.append(base + 2)
 
 	func _add_uvs(atlas_offset: Vector2) -> void:
@@ -122,19 +139,21 @@ class Buffers extends RefCounted:
 		uvs.append(uv + tile)
 		uvs.append(uv + Vector2(tile.x, 0))
 
-	## Null when there are no faces.
-	func to_mesh(material: Material) -> ArrayMesh:
-		if face_count == 0: return null
+	## Null when there are no faces. Pass `mesh` to add the faces to it as another surface instead
+	## (it is returned as is if there are none).
+	func to_mesh(material: Material, mesh: ArrayMesh = null) -> ArrayMesh:
+		if face_count == 0: return mesh
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 		arrays[Mesh.ARRAY_INDEX] = indices
-		var mesh := ArrayMesh.new()
+		if mesh == null: mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(0, material)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 		return mesh
 
 	## Triangle soup for ConcavePolygonShape3D.set_faces(). Building it here means the main

@@ -15,6 +15,14 @@ uniform float emission_energy : hint_range(0.0, 8.0) = 1.0;
 
 uniform vec4 albedo_color : source_color = vec4(1.0);
 
+// Seasonal tile swaps (Seasons sets g_season_tiles). Only for meshes whose vertex colours carry the
+// block index in g/b and the face in a (chunk terrain); everything else must leave this off.
+uniform bool seasonal = false;
+uniform vec2 atlas_tiles = vec2(16.0, 16.0); // Global.TEXTURE_ATLAS_SIZE
+global uniform sampler2D g_season_tiles : filter_nearest; // 6 columns (faces) per half-season, one row per block
+global uniform float g_season_time; // half-seasons since the year began (wraps), with the fraction
+global uniform vec2 g_season_shape; // x = spread (in half-seasons), y = bias (higher = more blocks switch right at the turn)
+
 varying vec2 uv_affine;
 varying vec2 uv_persp;
 varying float clip_w;
@@ -32,9 +40,24 @@ void vertex() {
 		ndc = round(ndc * snap_resolution) / snap_resolution;
 		clip_space_pos.xy = ndc * clip_space_pos.w;
 	}
+	vec2 uv = UV;
+	if (seasonal) {
+		ivec2 size = textureSize(g_season_tiles, 0);
+		int block = int(round(COLOR.g * 255.0)) + int(round(COLOR.b * 255.0)) * 256;
+		int face = int(round(COLOR.a * 255.0));
+		int halves = size.x / 6;
+		if (face < 6 && block < size.y && halves > 0) {
+			// Each block (UV2.x = its random) switches a bit before or after the turn, most of them close to it.
+			float k = UV2.x * 2.0 - 1.0;
+			float when = g_season_time + sign(k) * pow(abs(k), g_season_shape.y) * 0.5 * g_season_shape.x;
+			int half_season = int(mod(floor(when), float(halves)));
+			vec4 t = round(texelFetch(g_season_tiles, ivec2(half_season * 6 + face, block), 0) * 255.0);
+			uv += (t.rg - t.ba) / atlas_tiles; // shown tile - own tile
+		}
+	}
 	clip_w    = clip_space_pos.w;
-	uv_affine = UV * clip_w;
-	uv_persp  = UV;
+	uv_affine = uv * clip_w;
+	uv_persp  = uv;
 	emit = 1.0 - COLOR.r; // no vertex color = white = no emission
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	

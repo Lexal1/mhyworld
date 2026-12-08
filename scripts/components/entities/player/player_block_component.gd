@@ -88,7 +88,7 @@ func looked_at_block() -> Variant:
 
 
 ## Walks the block grid from `from` along `dir`. Returns {} on a miss,
-## otherwise {"cell": Vector3i, "normal": Vector3} for the first non-air block.
+## otherwise {"cell": Vector3i, "normal": Vector3} for the first minable block.
 func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 	var cell := Vector3i(from.floor())
 	var step := Vector3i.ZERO
@@ -114,7 +114,7 @@ func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 		t_max[axis] += t_delta[axis]
 
 		var block: Block = player.world.get_block_at(Vector3(cell))
-		if block != null and block.id != &"air" and not block is FluidBlock:
+		if _minable(block):
 			var normal := Vector3.ZERO
 			normal[axis] = -step[axis] # the face we came in through
 			return {"cell": cell, "normal": normal}
@@ -168,6 +168,15 @@ func _reset_breaking() -> void:
 	_outline_material.albedo_color = OUTLINE_IDLE
 
 
+## True if the crosshair stops at `block` and it can be broken: anything but air and fluids,
+## plus fluids the held tool can dig (snow with a shovel).
+func _minable(block: Block) -> bool:
+	if block == null or block.id == &"air": return false
+	var fluid := block as FluidBlock
+	if fluid == null: return true
+	return fluid.dig_tool != &"" and player.hotbar.selected_kind() == InvFile.Kind.TOOL 		and player.hotbar.selected_item() == fluid.dig_tool
+
+
 ## Extra blocks mined on each side of the target: the held tool's mine_radius, or 0.
 func _mine_radius() -> int:
 	if player.hotbar.selected_kind() != InvFile.Kind.TOOL: return 0
@@ -192,7 +201,7 @@ func _break_area(hit_pos: Vector3, normal: Vector3, radius: int) -> void:
 			for z in size.z:
 				var pos := hit_pos + Vector3(x, y, z) - Vector3(size / 2)
 				var block: Block = player.world.get_block_at(pos)
-				if block != null and block.id != &"air" and not block is FluidBlock:
+				if _minable(block):
 					player.break_block.emit(pos)
 
 #endregion

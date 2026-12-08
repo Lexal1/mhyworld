@@ -55,7 +55,7 @@ func _walk(direction: Vector3, delta: float) -> void:
 		player.velocity.y = JUMP_VELOCITY
 		_coyote = 0.0 # no second jump while rising
 
-	var target := direction * player.move_speed
+	var target := direction * player.move_speed * (1.0 - _snow_slowdown())
 	if on_floor and direction != Vector3.ZERO:
 		player.velocity.x = target.x # snappy on the ground
 		player.velocity.z = target.z
@@ -63,3 +63,9 @@ func _walk(direction: Vector3, delta: float) -> void:
 		var friction := Entity.GROUND_FRICTION if on_floor else Entity.AIR_FRICTION
 		player.velocity.x = lerpf(player.velocity.x, target.x, delta * friction)
 		player.velocity.z = lerpf(player.velocity.z, target.z, delta * friction)
+
+
+## How much the fluid around the feet (deep snow) slows walking, 0..1.
+func _snow_slowdown() -> float:
+	var feet := player.global_position - Vector3(0, PlayerFootstepComponent.FEET_OFFSET - 0.05, 0)
+	return player.world.walk_slowdown_at(feet)

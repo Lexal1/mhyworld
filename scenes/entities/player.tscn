@@ -1,6 +1,5 @@
 [gd_scene format=3 uid="uid://dl24p08af224r"]
 
-[ext_resource type="Texture2D" uid="uid://pe3ttkphaibb" path="res://assets/textures/player.png" id="1_7cd0c"]
 [ext_resource type="Script" uid="uid://3mjoqo43yobe" path="res://scripts/components/entities/player/player.gd" id="1_wh74w"]
 [ext_resource type="Script" uid="uid://d0ce4lxn6vepx" path="res://scripts/components/entities/health_component.gd" id="3_dnykm"]
 [ext_resource type="Script" uid="uid://cqfv3ub88eeem" path="res://scripts/components/entities/player/player_movement_component.gd" id="3_ss7kx"]
@@ -8,13 +7,13 @@
 [ext_resource type="Script" uid="uid://qf6h7np714b5" path="res://scripts/components/entities/player/player_block_component.gd" id="5_block"]
 [ext_resource type="Script" uid="uid://5ebof4uvmvj1" path="res://scripts/components/entities/player/player_target_component.gd" id="6_target"]
 [ext_resource type="Script" uid="uid://dx0ybcll1d4th" path="res://scripts/components/entities/player/player_debug_component.gd" id="7_debug"]
-[ext_resource type="PackedScene" path="res://scenes/effects/addition_effect.tscn" id="7_saib0"]
+[ext_resource type="PackedScene" uid="uid://bnpmxp78lvk41" path="res://scenes/effects/addition_effect.tscn" id="7_saib0"]
 [ext_resource type="Script" uid="uid://tvk8cbwqbpmb" path="res://scripts/components/entities/player/player_footstep_component.gd" id="9_c5rqy"]
 [ext_resource type="Script" uid="uid://dofe1vj1cmm7k" path="res://scripts/components/entities/player/player_talk_component.gd" id="10_b6tgf"]
 [ext_resource type="Script" uid="uid://5wc4p2361a5y" path="res://scripts/components/entities/player/player_underwater_component.gd" id="11_73kkf"]
 [ext_resource type="Script" uid="uid://dvuld60rm7wwi" path="res://scripts/components/entities/player/player_ambience_component.gd" id="12_n5sgd"]
 [ext_resource type="Script" uid="uid://bsjybptlcoyph" path="res://scripts/components/entities/player/player_swim_component.gd" id="13_5ki56"]
-[ext_resource type="Script" path="res://scripts/components/entities/player/player_held_tool_component.gd" id="14_held"]
+[ext_resource type="Script" uid="uid://dptfwa8bsgel6" path="res://scripts/components/entities/player/player_held_tool_component.gd" id="14_held"]
 [ext_resource type="AudioStream" uid="uid://cjix1fey5nmg1" path="res://assets/audio/sfx/pickup.wav" id="15_pickup"]
 [ext_resource type="PackedScene" path="res://scenes/debug/structure_selection.tscn" id="16_sel"]
 
@@ -70,13 +69,6 @@ script = ExtResource("1_wh74w")
 id = &"player"
 move_speed = 6.0
 
-[node name="Sprite" type="Sprite3D" parent="." unique_id=1132956881]
-visible = false
-pixel_size = 0.05
-billboard = 2
-texture_filter = 0
-texture = ExtResource("1_7cd0c")
-
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=339749166]
 shape = SubResource("CapsuleShape3D_f56tk")
 
@@ -97,19 +89,17 @@ debug_shape_custom_color = Color(1, 0, 1, 0.21568628)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.78793)
 bus = &"SFX"
 
-[node name="mine" type="AudioStreamPlayer3D" parent="Head/Camera/RayCast"]
+[node name="mine" type="AudioStreamPlayer3D" parent="Head/Camera/RayCast" unique_id=554706710]
 top_level = true
 bus = &"SFX"
 
-[node name="Hand" type="Node3D" parent="Head/Camera"]
+[node name="Hand" type="Node3D" parent="Head/Camera" unique_id=13012419]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.32, -0.32, -0.38)
 
-[node name="Pivot" type="Node3D" parent="Head/Camera/Hand"]
+[node name="Pivot" type="Node3D" parent="Head/Camera/Hand" unique_id=909138956]
 
-[node name="AnimationPlayer" type="AnimationPlayer" parent="Head/Camera/Hand"]
-libraries = {
-&"": SubResource("AnimationLibrary_hand")
-}
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Head/Camera/Hand" unique_id=1778195711]
+libraries/ = SubResource("AnimationLibrary_hand")
 
 [node name="HealthComponent" type="Node" parent="." unique_id=788843434]
 script = ExtResource("3_dnykm")
@@ -133,7 +123,7 @@ pickup_audio = NodePath("PickupAudio")
 
 [node name="AdditionEffect" parent="BlockInteraction" unique_id=1381701997 instance=ExtResource("7_saib0")]
 
-[node name="PickupAudio" type="AudioStreamPlayer" parent="BlockInteraction"]
+[node name="PickupAudio" type="AudioStreamPlayer" parent="BlockInteraction" unique_id=1711877256]
 stream = ExtResource("15_pickup")
 volume_db = -12.0
 max_polyphony = 4
@@ -145,13 +135,13 @@ script = ExtResource("6_target")
 script = ExtResource("7_debug")
 selection = NodePath("StructureSelection")
 
-[node name="StructureSelection" parent="Debug" instance=ExtResource("16_sel")]
+[node name="StructureSelection" parent="Debug" unique_id=2022653230 instance=ExtResource("16_sel")]
 
 [node name="Footsteps" type="Node" parent="." unique_id=912703499 node_paths=PackedStringArray("audio")]
 script = ExtResource("9_c5rqy")
 audio = NodePath("Audio")
 
-[node name="Audio" type="AudioStreamPlayer" parent="Footsteps"]
+[node name="Audio" type="AudioStreamPlayer" parent="Footsteps" unique_id=1117949434]
 volume_db = -12.0
 max_polyphony = 2
 
@@ -182,7 +172,7 @@ burst_glide_time = 0.9
 burst_glide_drag = 1.5
 metadata/_custom_type_script = "uid://bsjybptlcoyph"
 
-[node name="HeldTool" type="Node" parent="." node_paths=PackedStringArray("pivot", "anim")]
+[node name="HeldTool" type="Node" parent="." unique_id=1993798556 node_paths=PackedStringArray("pivot", "anim")]
 script = ExtResource("14_held")
 pivot = NodePath("../Head/Camera/Hand/Pivot")
 anim = NodePath("../Head/Camera/Hand/AnimationPlayer")

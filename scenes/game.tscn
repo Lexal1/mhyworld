@@ -16,7 +16,14 @@
 [ext_resource type="Script" uid="uid://dv1go1852n7n" path="res://scripts/systems/fire/fire_system.gd" id="fire_sys"]
 [ext_resource type="Script" uid="uid://bvq0tswkvb0em" path="res://scripts/world/fluid_chunk_manager.gd" id="fluid_mgr"]
 [ext_resource type="Script" uid="uid://bxdsd4qieh1in" path="res://scripts/systems/fluid/fluid_system.gd" id="fluid_sys"]
+[ext_resource type="Script" uid="uid://b4jwdqssw0jci" path="res://scripts/systems/fluid/melt_system.gd" id="melt_sys"]
 [ext_resource type="Script" uid="uid://c7k1ipefgl42y" path="res://scripts/world/player_chunk_interaction.gd" id="player_chunks"]
+[ext_resource type="Script" uid="uid://cua2bv7blwdpp" path="res://scripts/systems/seasons/seasons.gd" id="seasons_sys"]
+[ext_resource type="Resource" uid="uid://bxunda2tptasw" path="res://assets/resources/data/seasons/autumn.tres" id="season_autumn"]
+[ext_resource type="Script" uid="uid://b3to5oaw5i80y" path="res://scripts/systems/seasons/season.gd" id="season_res"]
+[ext_resource type="Resource" uid="uid://h4ku0ehmu468" path="res://assets/resources/data/seasons/spring.tres" id="season_spring"]
+[ext_resource type="Resource" uid="uid://cb6na7t1b6ty6" path="res://assets/resources/data/seasons/summer.tres" id="season_summer"]
+[ext_resource type="Resource" uid="uid://ce4oyda74bcj0" path="res://assets/resources/data/seasons/winter.tres" id="season_winter"]
 [ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="weather_clear"]
 [ext_resource type="Resource" uid="uid://b78hbirsjeewl" path="res://assets/resources/data/weather/tables/default.tres" id="weather_default"]
 
@@ -64,13 +71,19 @@ start_hour = 6.5
 sun_tilt_degrees = 0.0
 day_ambient = 0.8
 
-[node name="Weather" type="Node" parent="World/Environment" unique_id=980706462 node_paths=PackedStringArray("day_night", "world", "player", "precipitation_audio", "clouds")]
+[node name="Seasons" type="Node" parent="World/Environment" unique_id=1588402713 node_paths=PackedStringArray("day_night")]
+script = ExtResource("seasons_sys")
+day_night = NodePath("../DayNight")
+seasons = Array[ExtResource("season_res")]([ExtResource("season_spring"), ExtResource("season_summer"), ExtResource("season_autumn"), ExtResource("season_winter")])
+
+[node name="Weather" type="Node" parent="World/Environment" unique_id=980706462 node_paths=PackedStringArray("day_night", "world", "player", "precipitation_audio", "clouds", "seasons")]
 script = ExtResource("5_0tnpc")
 day_night = NodePath("../DayNight")
 world = NodePath("../..")
 player = NodePath("../../../Player")
 precipitation_audio = NodePath("PrecipitationAudio")
 clouds = NodePath("../Clouds")
+seasons = NodePath("../Seasons")
 default_table = ExtResource("weather_default")
 start_weather = ExtResource("weather_clear")
 fade_seconds = 33.3
@@ -108,6 +121,12 @@ system = NodePath("FluidSystem")
 
 [node name="FluidSystem" type="Node" parent="World/FluidChunks" unique_id=1250273807]
 script = ExtResource("fluid_sys")
+
+[node name="MeltSystem" type="Node" parent="World/FluidChunks" unique_id=1895893783 node_paths=PackedStringArray("world", "player", "seasons")]
+script = ExtResource("melt_sys")
+world = NodePath("../..")
+player = NodePath("../../../Player")
+seasons = NodePath("../../Environment/Seasons")
 
 [node name="PlayerChunks" type="Node" parent="World" unique_id=701688110 node_paths=PackedStringArray("player")]
 script = ExtResource("player_chunks")

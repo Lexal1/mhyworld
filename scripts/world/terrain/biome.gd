@@ -6,6 +6,9 @@ class_name Biome extends Resource
 @export_group("Climate") # Where it appears. Both range -1..1.
 @export_range(-1, 1) var temperature := 0.0
 @export_range(-1, 1) var humidity := 0.0
+## How strongly seasons (and their day-to-day wobble) shift this climate at runtime. 0 = never changes.
+## Only affects things that react to the climate (weather), never terrain generation.
+@export_range(0.0, 2.0) var seasonal_swing := 1.0
 
 @export_group("Shape") # Fractions of Global.world_height, so biomes scale with it.
 @export_range(0.0, 1.0) var base_height := 0.35 ## Average ground level.
