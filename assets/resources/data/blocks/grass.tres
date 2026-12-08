@@ -41,3 +41,4 @@ recycle = Dictionary[StringName, int]({
 step_sound = ExtResource("6_21ds8")
 flammable = SubResource("Resource_rgt2t")
 additions = Array[ExtResource("1_4lick")]([SubResource("Resource_264po")])
+tinted = true

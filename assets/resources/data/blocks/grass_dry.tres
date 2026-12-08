@@ -34,4 +34,4 @@ recycle = Dictionary[StringName, int]({
 })
 step_sound = ExtResource("5_glvlk")
 flammable = SubResource("Resource_6ts04")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"
+tinted = true

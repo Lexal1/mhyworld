@@ -23,6 +23,12 @@ global uniform sampler2D g_season_tiles : filter_nearest; // 6 columns (faces) p
 global uniform float g_season_time; // half-seasons since the year began (wraps), with the fraction
 global uniform vec2 g_season_shape; // x = spread (in half-seasons), y = bias (higher = more blocks switch right at the turn)
 
+// Grass tint (blocks with Block.tinted): UV2.y = 1 + noise (0..1) blends from a to b; 0 = untinted.
+uniform vec4 grass_tint_a : source_color = vec4(1.0, 0.93, 0.62, 1.0); // noise 0: dry, warm
+uniform vec4 grass_tint_b : source_color = vec4(0.72, 0.95, 0.78, 1.0); // noise 1: lush, cool
+uniform float grass_tint_strength : hint_range(0.0, 1.0) = 1.0;
+
+varying float tint;
 varying vec2 uv_affine;
 varying vec2 uv_persp;
 varying float clip_w;
@@ -58,6 +64,7 @@ void vertex() {
 	clip_w    = clip_space_pos.w;
 	uv_affine = uv * clip_w;
 	uv_persp  = uv;
+	tint = UV2.y;
 	emit = 1.0 - COLOR.r; // no vertex color = white = no emission
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	
@@ -70,6 +77,10 @@ void fragment() {
 	
 	vec4 albedo = texture(albedo_texture, uv_final * texture_tile);
 	ALBEDO = albedo.rgb * albedo_color.rgb;
+	if (tint > 0.5) {
+		vec3 t = mix(grass_tint_a.rgb, grass_tint_b.rgb, clamp(tint - 1.0, 0.0, 1.0));
+		ALBEDO *= mix(vec3(1.0), t, grass_tint_strength);
+	}
 	ALBEDO *= 1.0 - cloud_shadow(world_pos, TIME) * 0.25; // 0.45 = how dark shadows get
 	ALPHA = albedo.a * albedo_color.a;
 	

@@ -67,7 +67,7 @@ class Buffers extends RefCounted:
 	var normals := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
-	var uv2s := PackedVector2Array() ## x = the block's random 0..1 (when its seasonal tiles switch, see Seasons).
+	var uv2s := PackedVector2Array() ## x = the block's random 0..1 (when its seasonal tiles switch, see Seasons). y = grass tint: 0 = none, 1..2 = tinted by y - 1.
 	var indices := PackedInt32Array()
 	var face_count := 0
 
@@ -84,7 +84,8 @@ class Buffers extends RefCounted:
 	## `block` (registry index) and `face_id` (0-5: TOP, BOTTOM, NORTH, SOUTH, EAST, WEST) go into the
 	## vertex colour's g/b/a, so the shader can swap the tile per season (see Seasons). block < 0 = never swapped.
 	## `random` (0..1, per block position) decides when this block switches to the next season's tiles.
-	func add_face(face: Array, offset: Vector3, atlas_offset: Vector2, emission := 0.0, block := -1, face_id := 0, random := 0.5) -> void:
+	## `tints` (empty = untinted) holds one 0..1 grass tint per corner, in the face's vertex order.
+	func add_face(face: Array, offset: Vector3, atlas_offset: Vector2, emission := 0.0, block := -1, face_id := 0, random := 0.5, tints := PackedFloat32Array()) -> void:
 		var a: Vector3 = VERTICES[face[0]] + offset
 		var b: Vector3 = VERTICES[face[1]] + offset
 		var c: Vector3 = VERTICES[face[2]] + offset
@@ -98,8 +99,11 @@ class Buffers extends RefCounted:
 		if block >= 0:
 			col = Color(1.0 - emission, (block & 255) / 255.0, ((block >> 8) & 255) / 255.0, face_id / 255.0)
 		colors.append(col); colors.append(col); colors.append(col); colors.append(col)
-		var r := Vector2(random, 0.0)
-		uv2s.append(r); uv2s.append(r); uv2s.append(r); uv2s.append(r)
+		if tints.size() == 4:
+			for k in 4: uv2s.append(Vector2(random, 1.0 + tints[k]))
+		else:
+			var r := Vector2(random, 0.0)
+			uv2s.append(r); uv2s.append(r); uv2s.append(r); uv2s.append(r)
 		indices.append(base); indices.append(base + 1); indices.append(base + 2)
 		indices.append(base); indices.append(base + 2); indices.append(base + 3)
 		face_count += 1

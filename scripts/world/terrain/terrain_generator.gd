@@ -19,6 +19,7 @@ const SHORE_WIDTH := 0.3          ## Wider = gentler coasts.
 const DEEP_AT := -0.6             ## Noise value where the ocean reaches full depth.
 const SHELF_DEPTH_FRACTION := 0.05 ## How far under sea level the floor is at the coast.
 const BEACH_HEIGHT := 3           ## Blocks above sea level that still count as beach.
+const GRASS_TINT_FREQUENCY := 0.1 ## How fast grass colour drifts. Lower = bigger patches.
 
 static var _cache := {} # seed -> TerrainGenerator
 
@@ -35,6 +36,7 @@ var low := FastNoiseLite.new()
 var high := FastNoiseLite.new()
 var selector := FastNoiseLite.new()
 var continent := FastNoiseLite.new()
+var grass_tint := FastNoiseLite.new()
 var ocean_idx := -1
 var beach_idx := -1
 var water_idx := -1
@@ -71,6 +73,9 @@ func _init(world_seed: int) -> void:
 	continent.seed = world_seed + 7
 	continent.frequency = 0.0015
 	continent.fractal_octaves = 3 # HELPPPP!!!! HELP MEEEE!!!! HELP!!!!!!
+	grass_tint.seed = world_seed + 8
+	grass_tint.frequency = GRASS_TINT_FREQUENCY
+	grass_tint.fractal_octaves = 2
 
 	air_idx = BlockRegistry.get_idx_of(&"air")
 	water_idx = BlockRegistry.get_idx_of(&"water")
@@ -105,6 +110,11 @@ func _resolve(block_id: StringName, biome_id: StringName) -> int:
 		printerr("Biome '%s' uses unknown block '%s'" % [biome_id, block_id])
 		return stone_idx
 	return idx
+
+
+## 0..1 grass tint at a world column. Wraps like the terrain, so tints match across the seam.
+func grass_tint_at(gx: int, gz: int) -> float:
+	return clampf(_wrap2(grass_tint, gx, gz) * CLIMATE_GAIN * 0.5 + 0.5, 0.0, 1.0)
 
 
 #region Wrapping

@@ -299,15 +299,16 @@ func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vec
 		var p := Vector3(pos)
 		var buf := _terrain_buf
 		var r := BlockMesh.block_random(_chunk_position * Global.CHUNK_SIZE + pos) # when its seasonal tiles switch
+		var tints := _top_tints(pos) if block_data.tinted else PackedFloat32Array()
 		if inner:
-			if solid_table[snap[idx + LAYER]] == 0: buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e, block, 0, r)
+			if solid_table[snap[idx + LAYER]] == 0: buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e, block, 0, r, tints)
 			if solid_table[snap[idx - LAYER]] == 0: buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e, block, 1, r)
 			if solid_table[snap[idx + SX]] == 0:    buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e, block, 2, r)
 			if solid_table[snap[idx - SX]] == 0:    buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e, block, 3, r)
 			if solid_table[snap[idx + 1]] == 0:     buf.add_face(BlockMesh.EAST,   p, atlas.EAST, e, block, 4, r)
 			if solid_table[snap[idx - 1]] == 0:     buf.add_face(BlockMesh.WEST,   p, atlas.WEST, e, block, 5, r)
 		else:
-			if _is_transparent(snap, pos.x, pos.y + 1, pos.z): buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e, block, 0, r)
+			if _is_transparent(snap, pos.x, pos.y + 1, pos.z): buf.add_face(BlockMesh.TOP,    p, atlas.TOP, e, block, 0, r, tints)
 			if _is_transparent(snap, pos.x, pos.y - 1, pos.z): buf.add_face(BlockMesh.BOTTOM, p, atlas.BOTTOM, e, block, 1, r)
 			if _is_transparent(snap, pos.x, pos.y, pos.z + 1): buf.add_face(BlockMesh.NORTH,  p, atlas.NORTH, e, block, 2, r)
 			if _is_transparent(snap, pos.x, pos.y, pos.z - 1): buf.add_face(BlockMesh.SOUTH,  p, atlas.SOUTH, e, block, 3, r)
@@ -316,6 +317,16 @@ func _create_block(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vec
 
 	if hook_table[block] == 1 and not Engine.is_editor_hint():
 		block_data.on_block_created(pos, chunk_position, self)
+
+## Grass tint at each corner of a top face, sampled per corner so neighbouring blocks blend smoothly.
+func _top_tints(pos: Vector3i) -> PackedFloat32Array:
+	var g := _chunk_position * Global.CHUNK_SIZE + pos
+	var out := PackedFloat32Array()
+	out.resize(4)
+	for k in 4:
+		var v: Vector3 = BlockMesh.VERTICES[BlockMesh.TOP[k]]
+		out[k] = terrain.grass_tint_at(g.x + int(v.x), g.z + int(v.z))
+	return out
 
 func _create_fluid(snap: PackedInt32Array, fluid_snap: PackedByteArray, pos: Vector3i, block: int, fluid: FluidBlock) -> void:
 	if fluid_snap.is_empty() or fluid_snap[block_index(pos.x, pos.y, pos.z)] <= 0: return
