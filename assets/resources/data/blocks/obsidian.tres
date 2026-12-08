@@ -19,7 +19,7 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 script = ExtResource("3_hrenc")
 id = &"obsidian"
 atlas_position = SubResource("Resource_6sj4x")
-hardness = 2.0
+hardness = 4.0
 recycle = Dictionary[StringName, int]({
 &"ignis": 2,
 &"tenebrae": 1,

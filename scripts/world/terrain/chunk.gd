@@ -126,11 +126,12 @@ func _generate() -> void:
 			for y in SY:
 				new_blocks[block_index(x, y, z)] = terrain.block_at(
 					origin.x + x, origin.y + y, origin.z + z, col)
-	terrain.features.apply(new_blocks, origin)
 	if terrain.water_idx >= 0:
 		var cap := (BlockRegistry.get_by_idx(terrain.water_idx) as FluidBlock).capacity
 		for k in new_blocks.size():
 			if new_blocks[k] == terrain.water_idx: new_fluid[k] = cap
+	# After the sea fill, so structures can set their own fluid levels.
+	terrain.features.apply(new_blocks, origin, new_fluid)
 
 	generated_at = _chunk_position
 	blocks = new_blocks

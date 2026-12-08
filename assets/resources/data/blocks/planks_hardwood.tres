@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="Block" format=3 uid="uid://cauyn5ic6174h"]
+
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_xpwey"]
+[ext_resource type="Script" uid="uid://c2j5n5wf30urt" path="res://scripts/blocks/block_atlas_position.gd" id="2_730w7"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="2_opl7f"]
+
+[sub_resource type="Resource" id="Resource_730w7"]
+script = ExtResource("2_730w7")
+TOP = Vector2(3, 4)
+BOTTOM = Vector2(3, 4)
+NORTH = Vector2(3, 4)
+SOUTH = Vector2(3, 4)
+WEST = Vector2(3, 4)
+EAST = Vector2(3, 4)
+metadata/_custom_type_script = "uid://c2j5n5wf30urt"
+
+[resource]
+script = ExtResource("2_opl7f")
+id = &"planks_hardwood"
+atlas_position = SubResource("Resource_730w7")
+hardness = 2.0
+metadata/_custom_type_script = "uid://dpu3cqoygdjs1"

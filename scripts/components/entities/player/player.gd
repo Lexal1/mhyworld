@@ -59,6 +59,8 @@ func toggle_noclip() -> void: _movement.toggle_noclip()
 
 func toggle_fastbreak() -> void: _blocks.fast_break = not _blocks.fast_break
 
+func looked_at_block() -> Variant: return _blocks.looked_at_block()
+
 func play_break_sfx() -> void: _blocks.play_break_sfx()
 
 func play_place_sfx() -> void: _blocks.play_place_sfx()

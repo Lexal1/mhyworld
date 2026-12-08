@@ -32,6 +32,7 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 script = ExtResource("4_oit24")
 id = &"stone"
 atlas_position = SubResource("Resource_ypyq1")
+hardness = 2.0
 recycle = Dictionary[StringName, int]({
 &"terra": 1
 })

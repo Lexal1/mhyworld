@@ -28,6 +28,7 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 script = ExtResource("5_b7k5r")
 id = &"log_hardwood"
 atlas_position = SubResource("Resource_pr07f")
+hardness = 2.0
 recycle = Dictionary[StringName, int]({
 &"herba": 4,
 &"tenebrae": 1

@@ -19,9 +19,9 @@ metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 script = ExtResource("3_6mnt2")
 id = &"brick"
 atlas_position = SubResource("Resource_mje64")
+hardness = 2.0
 recycle = Dictionary[StringName, int]({
 &"ordo": 2,
 &"terra": 5
 })
 step_sound = ExtResource("4_5p6yf")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"

@@ -7,12 +7,16 @@ var biome: Biome
 var terrain: TerrainGenerator
 
 var _blocks: PackedInt32Array # shared with the chunk (packed arrays are passed by reference)
+var _fluids: PackedByteArray # same, parallel to _blocks. Empty = not tracked.
 var _chunk_origin: Vector3i
+var chunk_origin: Vector3i: ## World position of the chunk being built.
+	get: return _chunk_origin
 
 
-func _init(p_terrain: TerrainGenerator, p_blocks: PackedInt32Array, p_chunk_origin: Vector3i) -> void:
+func _init(p_terrain: TerrainGenerator, p_blocks: PackedInt32Array, p_chunk_origin: Vector3i, p_fluids := PackedByteArray()) -> void:
 	terrain = p_terrain
 	_blocks = p_blocks
+	_fluids = p_fluids
 	_chunk_origin = p_chunk_origin
 
 
@@ -28,6 +32,21 @@ func place(offset: Vector3i, block_idx: int) -> void:
 	var i := _index_of(offset)
 	if block_idx >= 0 and i >= 0 and _blocks[i] == terrain.air_idx:
 		_blocks[i] = block_idx
+
+
+## Block index at `offset`, or -1 outside the chunk being built.
+func get_block(offset: Vector3i) -> int:
+	var i := _index_of(offset)
+	return _blocks[i] if i >= 0 else -1
+
+
+## Overwrites whatever is at `offset`. `fluid_level` only sticks for fluid blocks.
+func set_block(offset: Vector3i, block_idx: int, fluid_level := 0) -> void:
+	var i := _index_of(offset)
+	if block_idx < 0 or i < 0: return
+	_blocks[i] = block_idx
+	if not _fluids.is_empty():
+		_fluids[i] = fluid_level if BlockRegistry.get_by_idx(block_idx) is FluidBlock else 0
 
 
 ## Swaps `target_idx` for `block_idx` (e.g. stone -> ore).

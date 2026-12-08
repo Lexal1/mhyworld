@@ -22,7 +22,7 @@ func toggle_noclip() -> void:
 func tick(delta: float) -> void:
 	var direction := _input_direction()
 	if noclip:
-		_fly(direction)
+		_fly()
 	elif _swim != null and _swim.apply(direction, delta):
 		return # in water: the swim component already set the velocity
 	else:
@@ -34,9 +34,13 @@ func _input_direction() -> Vector3:
 	return (player.head.transform.basis * Vector3(input.x, 0, input.y)).normalized()
 
 
-func _fly(direction: Vector3) -> void:
-	player.velocity = direction * NOCLIP_SPEED
-	player.velocity.y = Input.get_axis("crouch", "jump") * NOCLIP_SPEED
+## Moves along the camera's full view direction (pitch included), like Source's noclip.
+## Jump/crouch still add straight up/down movement on top.
+func _fly() -> void:
+	var input := Input.get_vector("left", "right", "forward", "backward")
+	var wish := player.camera.global_basis * Vector3(input.x, 0, input.y)
+	wish.y += Input.get_axis("crouch", "jump")
+	player.velocity = wish.limit_length(1.0) * NOCLIP_SPEED
 
 
 func _walk(direction: Vector3, delta: float) -> void:

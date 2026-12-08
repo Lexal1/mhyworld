@@ -80,6 +80,13 @@ func _clear_target() -> void:
 	_reset_breaking()
 
 
+## The block the crosshair is on right now, or null. Works while paused (e.g. from the console).
+func looked_at_block() -> Variant:
+	var ray := player.raycast
+	var hit := _voxel_raycast(ray.global_position, -ray.global_transform.basis.z, ray.target_position.length())
+	return null if hit.is_empty() else hit.cell
+
+
 ## Walks the block grid from `from` along `dir`. Returns {} on a miss,
 ## otherwise {"cell": Vector3i, "normal": Vector3} for the first non-air block.
 func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:

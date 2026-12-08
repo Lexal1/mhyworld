@@ -3,6 +3,7 @@ class_name FeaturePlacer extends RefCounted
 ## Stamps every TerrainFeature into a chunk. Read-only after _init, so worker threads can share it.
 
 const FEATURE_DIR := "res://assets/resources/data/biomes/features/"
+const STRUCTURE_DIR := "res://assets/resources/data/structures/" ## StructureData, also placed by this.
 
 var _terrain: TerrainGenerator
 var _seed: int
@@ -13,9 +14,11 @@ var _allowed_biomes: Array[PackedByteArray] = [] # per feature, [biome idx] = 1.
 func _init(terrain: TerrainGenerator, world_seed: int) -> void:
 	_terrain = terrain
 	_seed = world_seed
-	for filename in DirAccess.get_files_at(FEATURE_DIR):
-		var res := load(FEATURE_DIR + filename.replace(".remap", ""))
-		if res is TerrainFeature: _features.push_back(res)
+	for dir in [FEATURE_DIR, STRUCTURE_DIR]:
+		if not DirAccess.dir_exists_absolute(dir): continue
+		for filename in DirAccess.get_files_at(dir):
+			var res := load(dir + filename.replace(".remap", ""))
+			if res is TerrainFeature: _features.push_back(res)
 	# Same reason as biomes: directory order isn't guaranteed.
 	_features.sort_custom(func(a: TerrainFeature, b: TerrainFeature): return a.id < b.id)
 
@@ -34,9 +37,9 @@ func _resolve_biomes(f: TerrainFeature) -> PackedByteArray:
 	return allowed
 
 
-## Called by Chunk after the base terrain is filled in.
-func apply(blocks: PackedInt32Array, chunk_origin: Vector3i) -> void:
-	var ctx := FeatureContext.new(_terrain, blocks, chunk_origin)
+## Called by Chunk after the base terrain (and its fluid levels) are filled in.
+func apply(blocks: PackedInt32Array, chunk_origin: Vector3i, fluids := PackedByteArray()) -> void:
+	var ctx := FeatureContext.new(_terrain, blocks, chunk_origin, fluids)
 	var rng := RandomNumberGenerator.new()
 	var cs := Global.CHUNK_SIZE
 	var n := Global.world_size
