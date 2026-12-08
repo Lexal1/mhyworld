@@ -5,6 +5,12 @@ class_name FluidBlock extends Block
 @export_range(1, 255) var capacity := 8 ## Units a full cell holds.
 @export_range(1, 255) var flow_rate := 4 ## Most units one cell can push out per tick.
 @export_range(1, 20) var ticks_per_flow := 1 ## Higher = thicker, slower fluid.
+## How far (in blocks) a cell looks along flat ground for a spot to fall into, and flows toward it. 0 = off.
+@export_range(0, 16) var drop_search_range := 5
+## A settled pool shares its units evenly across its surface instead of piling up where it landed.
+@export var levels_out := true
+## Average seconds a cell holding a single unit lasts before it evaporates. 0 = never.
+@export var evaporate_seconds := 20.0
 
 @export_group("Solid fluid")
 ## Stood on instead of swum in (e.g. snow): its surface gets collision `sink_depth` below what is drawn,

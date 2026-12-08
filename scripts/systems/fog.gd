@@ -3,6 +3,9 @@ class_name Fog extends Node
 ## DayNight calls setup() once and update() every frame.
 
 @export var overcast_fog_end := 55.0 ## Fog closes in when overcast. Keep it below the clear value.
+## Clouds use the same fog, stretched this many times farther: they're far above, so the plain fog
+## distance would hide them even in clear weather. Thick fog (e.g. the fog weather) still swallows them.
+@export var cloud_fog_scale := 4.0
 
 @export_group("Underwater")
 @export var water_fog_color := Color("2a6f9a") ## Darkened at night.
@@ -15,6 +18,7 @@ var precipitation_amount := 0.0 ## 0..1, how heavy the rain (etc.) is over the p
 var precipitation_fog_end := 80.0 ## Fog distance at full precipitation. Weather sets this from the WeatherType.
 
 var _env: Environment
+var _sky_mat: ShaderMaterial # the sky shader fades its clouds with the same fog
 var _clear_fog_end: float
 var _clear_fog_curve: float
 var _clear_fog_sky: float
@@ -22,6 +26,7 @@ var _clear_fog_sky: float
 
 func setup(sky: WorldEnvironment) -> void:
 	_env = sky.environment
+	if _env.sky != null: _sky_mat = _env.sky.sky_material as ShaderMaterial
 	_clear_fog_end = _env.fog_depth_end
 	_clear_fog_curve = _env.fog_depth_curve
 	_clear_fog_sky = _env.fog_sky_affect
@@ -36,3 +41,6 @@ func update(horizon: Color, daylight: float, overcast: float) -> void:
 	_env.fog_depth_end = lerpf(land_end, water_fog_end, underwater_amount)
 	_env.fog_depth_curve = lerpf(_clear_fog_curve, water_fog_curve, underwater_amount)
 	_env.fog_sky_affect = lerpf(_clear_fog_sky, 1.0, underwater_amount)
+	if _sky_mat != null:
+		_sky_mat.set_shader_parameter("fog_end", _env.fog_depth_end * cloud_fog_scale)
+		_sky_mat.set_shader_parameter("fog_curve", _env.fog_depth_curve)

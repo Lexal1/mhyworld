@@ -2,6 +2,19 @@
 
 [ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/world/terrain/biome.gd" id="1_biome"]
 [ext_resource type="AudioStream" uid="uid://daxyq78qcuabf" path="res://assets/audio/sfx/ambience/ambience_ocean.ogg" id="1_ocean"]
+[ext_resource type="Script" uid="uid://dfbas4j1xwel6" path="res://scripts/systems/weather/weather_chance.gd" id="3_0bhwm"]
+[ext_resource type="Resource" uid="uid://cdn58nm64bcon" path="res://assets/resources/data/weather/types/fog.tres" id="4_30aj1"]
+[ext_resource type="Script" uid="uid://bkcgarqbl6juo" path="res://scripts/systems/weather/weather_table.gd" id="5_rfblw"]
+
+[sub_resource type="Resource" id="Resource_uixfs"]
+script = ExtResource("3_0bhwm")
+weather = ExtResource("4_30aj1")
+metadata/_custom_type_script = "uid://dfbas4j1xwel6"
+
+[sub_resource type="Resource" id="Resource_irqyg"]
+script = ExtResource("5_rfblw")
+entries = Array[ExtResource("3_0bhwm")]([SubResource("Resource_uixfs")])
+metadata/_custom_type_script = "uid://bkcgarqbl6juo"
 
 [resource]
 script = ExtResource("1_biome")
@@ -13,5 +26,6 @@ surface_block = &"sand"
 filler_block = &"sand"
 filler_depth = 3
 map_color = Color(0.93, 0.84, 0.6, 1)
+weather = SubResource("Resource_irqyg")
 ambience = ExtResource("1_ocean")
 metadata/_custom_type_script = "uid://cd1lv5412sviq"

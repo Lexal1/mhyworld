@@ -35,6 +35,8 @@ uniform float space_amount : hint_range(0.0, 1.0) = 0.0; // day_night.gd
 uniform vec3 camera_pos = vec3(0.0);                      // space_system.gd
 uniform float cloud_height = 90.0;                        // world Y of the cloud layer
 uniform float cloud_size = 64.0;                          // blocks per noise unit
+uniform float fog_end = 320.0;  // fog.gd: the environment's fog_depth_end (times cloud_fog_scale), so clouds fade out in fog
+uniform float fog_curve = 3.0;  // fog.gd: the environment's fog_depth_curve
 uniform sampler2D planet_texture : source_color, filter_nearest, repeat_enable;
 uniform vec2 planet_center = vec2(0.5); // player's position as 0..1 across the world (space_system.gd)
 uniform float planet_size_near = 1.3;                     // radians, planet shrinks as you rise
@@ -77,10 +79,11 @@ float perlin(vec3 p) {
 }
 
 // Centred on 0, so a threshold of 0 covers about half the sky.
-float fbm(vec3 p) {
+// `octaves` < 4 only for the blurry ambient cubemap, where the fine detail can't be seen.
+float fbm(vec3 p, int octaves) {
 	float sum = 0.0;
 	float amp = 0.5;
-	for (int i = 0; i < 4; i++) {
+	for (int i = 0; i < octaves; i++) {
 		sum += amp * perlin(p);
 		p = p * 2.03 + vec3(17.1, 9.3, 3.7); // higher octaves also evolve faster in time
 		amp *= 0.5;
@@ -140,23 +143,36 @@ void sky() {
 	float horizon_cut = mix(step(0.0, dir.y), 1.0, space_amount);
 	float sun_up = smoothstep(-0.15, 0.05, sun_dir.y);
 	vec3 halo_col = mix(vec3(1.0, 0.9, 0.7), glow_color, dusk);
-	float halo = pow(max(sun_cos, 0.0), 24.0) * 0.35 + pow(max(sun_cos, 0.0), 6.0) * 0.12;
+	// Powers by multiplying rather than pow() (same result, no log/exp)
+	float sc = max(sun_cos, 0.0);
+	float sc2 = sc * sc;
+	float sc6 = sc2 * sc2 * sc2;
+	float sc12 = sc6 * sc6;
+	float halo = sc12 * sc12 * 0.35 + sc6 * 0.12;
 	halo = floor(halo * 24.0) / 32.0; // PSX: stepped halo
 	col += halo_col * halo * sun_up * above;
 
 	// Sun, moon and stars are left out of the ambient-light cubemap so they don't light the world twice.
 	if (!AT_CUBEMAP_PASS) {
-		col += stars(dir) * star_amount * above; // first, so the moon draws over them
-
 		// The sun's path rotates around this axis, so using it as "up" keeps the sprites upright.
 		vec3 up_axis = transpose(celestial_basis) * vec3(0.0, 0.0, 1.0);
 
-		vec3 m = body_uv(dir, -sun_dir, moon_size, up_axis);
-		float moon_halo = floor(pow(max(dot(dir, -sun_dir), 0.0), 48.0) * 4.0) / 4.0 * 0.15;
-		col += vec3(0.5, 0.6, 1.0) * moon_halo * star_amount * above;
-		if (m.z > 0.5) {
-			vec4 t = textureLod(moon_texture, atlas_uv(m.xy, moon_atlas, moon_frame), 0.0);
-			col = mix(col, t.rgb * 1.5, t.a * star_amount * horizon_cut);
+		// Stars and moon are scaled by star_amount, so skip them in the day (a uniform, so no divergence).
+		if (star_amount > 0.0) {
+			col += stars(dir) * star_amount * above; // first, so the moon draws over them
+
+			vec3 m = body_uv(dir, -sun_dir, moon_size, up_axis);
+			float mc = max(-sun_cos, 0.0);
+			float mc2 = mc * mc;
+			float mc6 = mc2 * mc2 * mc2;
+			float mc12 = mc6 * mc6;
+			float mc24 = mc12 * mc12;
+			float moon_halo = floor(mc24 * mc24 * 4.0) / 4.0 * 0.15; // pow(mc, 48)
+			col += vec3(0.5, 0.6, 1.0) * moon_halo * star_amount * above;
+			if (m.z > 0.5) {
+				vec4 t = textureLod(moon_texture, atlas_uv(m.xy, moon_atlas, moon_frame), 0.0);
+				col = mix(col, t.rgb * 1.5, t.a * star_amount * horizon_cut);
+			}
 		}
 
 		vec3 s = body_uv(dir, sun_dir, sun_size, up_axis);
@@ -193,7 +209,7 @@ void sky() {
 				}
 				vec2 cp = pcell / planet_cloud_pixels - cloud_offset;
 				float cthr = mix(0.35, -0.55, pow(pcover, 1.5));
-				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, cloud_phase)));
+				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, cloud_phase), 4));
 				pcov *= smoothstep(0.0, 0.05, pcover); // exactly clear at 0
 				pcov = floor(pcov * 3.0 + 0.5) / 3.0;       // PSX opacity steps
 				albedo = mix(albedo, vec3(0.95), pcov * 0.9);
@@ -208,52 +224,72 @@ void sky() {
 
 	// Clouds: the sky is treated as a flat layer overhead
 	float t = (cloud_height - camera_pos.y) / (dir.y + 1e-5);
-	if (abs(dir.y) > 0.001 && t > 0.0) {
+	if (abs(dir.y) > 0.001 && t > 0.0 && space_amount < 1.0) {
 		vec2 hit = camera_pos.xz + dir.xz * t;
 		vec2 cell = floor(hit / cloud_size * cloud_pixels); // PSX: the cloud pixel this ray lands in
-		// Cover of the weather cell this bit of sky is over, so distant storms and clear patches show.
-		// Sampled once per cloud pixel: per screen pixel, the edges would cut the big pixels into slivers.
-		float cover = weather_cover((cell + 0.5) / cloud_pixels * cloud_size);
-		if (cover < 0.0) cover = cloud_cover;
-		vec2 plane = cell / cloud_pixels - cloud_offset;
-		vec3 p = vec3(plane, cloud_phase);
 
-		// Coverage: a lower threshold lets more of the noise count as cloud.
-		// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).
-		float thr = mix(0.35, -0.55, pow(cover, 1.5));
-		float density = fbm(p);
-		float cov = smoothstep(thr, thr + cloud_softness, density);
-		cov *= smoothstep(0.0, 0.05, cover);                           // exactly clear at 0
-		cov *= smoothstep(0.0, 0.15, abs(dir.y));                      // was dir.y
-		cov *= smoothstep(0.0, 6.0, abs(cloud_height - camera_pos.y)); // thin out while inside the layer
-		cov *= 1.0 - space_amount;                                     // gone in space
-		cov = floor(cov * 3.0 + 0.5) / 3.0;                            // PSX: a few opacity steps instead of soft edges
+		// Everything that fades the clouds without the noise, worked out first so the costly noise can be
+		// skipped wherever it couldn't show (fogged out, edge-on, inside the layer, clear weather).
+		// Same depth fog as the terrain. Once per cloud pixel (from its centre), so the fade doesn't cut the
+		// big pixels into curved slivers, and after the opacity steps, so it fades smoothly instead of in bands.
+		vec2 mid = (cell + 0.5) / cloud_pixels * cloud_size;
+		float cell_dist = length(vec3(mid.x - camera_pos.x, cloud_height - camera_pos.y, mid.y - camera_pos.z));
+		float fog_fade = 1.0 - pow(clamp(cell_dist / max(fog_end, 0.001), 0.0, 1.0), fog_curve);
+		float fade = smoothstep(0.0, 0.15, abs(dir.y))                      // was dir.y
+				* smoothstep(0.0, 6.0, abs(cloud_height - camera_pos.y)) // thin out while inside the layer
+				* (1.0 - space_amount);                                  // gone in space
 
+		// Rounded to thirds below, so anything under 1/6 is no cloud at all.
+		if (fog_fade > 0.0 && fade >= 1.0 / 6.0) {
+			// Cover of the weather cell this bit of sky is over, so distant storms and clear patches show.
+			// Sampled once per cloud pixel: per screen pixel, the edges would cut the big pixels into slivers.
+			float cover = weather_cover(mid);
+			if (cover < 0.0) cover = cloud_cover;
+			fade *= smoothstep(0.0, 0.05, cover); // exactly clear at 0
 
-		// Cheap lighting: if it's thinner toward the sun, we're near a sunlit edge.
-		float density_sun = fbm(p + vec3(flat_sun * 0.12, 0.0));
-		float lit = step(density_sun, density); // PSX: two tones, lit or shaded
+			if (fade >= 1.0 / 6.0) {
+				vec2 plane = cell / cloud_pixels - cloud_offset;
+				vec3 p = vec3(plane, cloud_phase);
+				// The ambient cubemap is blurred to mush, so the two finest octaves wouldn't show there.
+				int octaves = AT_CUBEMAP_PASS ? 2 : 4;
 
-		// Heavy cover = darker, greyer clouds.
-		float overcast = smoothstep(0.6, 1.0, cover);
+				// Coverage: a lower threshold lets more of the noise count as cloud.
+				// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).
+				float thr = mix(0.35, -0.55, pow(cover, 1.5));
+				float density = fbm(p, octaves);
+				float cov = smoothstep(thr, thr + cloud_softness, density) * fade;
+				cov = floor(cov * 3.0 + 0.5) / 3.0; // PSX: a few opacity steps instead of soft edges
+				cov *= fog_fade;
 
-		// Clouds on the sun's side of the sky glow more at dusk.
-		float sun_side = pow(max(dot(flat_dir, flat_sun), 0.0), 2.0);
-		float tint = dusk * mix(0.5, 1.0, sun_side);
-		vec3 lit_col = mix(vec3(1.0), glow_color, tint) * mix(1.0, 0.6, overcast);
+				// The second noise lookup (for lighting) only where there's cloud to light.
+				if (cov > 0.0) {
+					// Cheap lighting: if it's thinner toward the sun, we're near a sunlit edge.
+					float density_sun = fbm(p + vec3(flat_sun * 0.12, 0.0), octaves);
+					float lit = step(density_sun, density); // PSX: two tones, lit or shaded
 
-		// Shaded undersides go from blue-grey (day) to purple (dusk).
-		vec3 shade_tone = mix(vec3(0.55, 0.6, 0.75), vec3(0.45, 0.4, 0.6), dusk);
-		vec3 shade_col = lit_col * mix(shade_tone, vec3(0.5, 0.52, 0.58), overcast);
+					// Heavy cover = darker, greyer clouds.
+					float overcast = smoothstep(0.6, 1.0, cover);
 
-		// Keep clouds lit while the sun is near the horizon, but not once it's well below it.
-		float dusk_light = dusk * smoothstep(-0.2, 0.0, sun_dir.y) * 0.8;
-		float brightness = max(mix(0.05, 1.0, daylight), dusk_light);
-		vec3 cloud = mix(shade_col, lit_col, lit) * brightness;
-		// The ambient light is sampled from this sky. Bright white clouds would flood the world with light
-		// (more cloud = brighter), so the ambient copy of the clouds is much dimmer than what you see.
-		if (AT_CUBEMAP_PASS) cloud *= 0.35;
-		col = mix(col, cloud, cov * mix(0.95, 1.0, overcast));
+					// Clouds on the sun's side of the sky glow more at dusk.
+					float sun_side = max(dot(flat_dir, flat_sun), 0.0);
+					float tint = dusk * mix(0.5, 1.0, sun_side * sun_side);
+					vec3 lit_col = mix(vec3(1.0), glow_color, tint) * mix(1.0, 0.6, overcast);
+
+					// Shaded undersides go from blue-grey (day) to purple (dusk).
+					vec3 shade_tone = mix(vec3(0.55, 0.6, 0.75), vec3(0.45, 0.4, 0.6), dusk);
+					vec3 shade_col = lit_col * mix(shade_tone, vec3(0.5, 0.52, 0.58), overcast);
+
+					// Keep clouds lit while the sun is near the horizon, but not once it's well below it.
+					float dusk_light = dusk * smoothstep(-0.2, 0.0, sun_dir.y) * 0.8;
+					float brightness = max(mix(0.05, 1.0, daylight), dusk_light);
+					vec3 cloud = mix(shade_col, lit_col, lit) * brightness;
+					// The ambient light is sampled from this sky. Bright white clouds would flood the world with light
+					// (more cloud = brighter), so the ambient copy of the clouds is much dimmer than what you see.
+					if (AT_CUBEMAP_PASS) cloud *= 0.35;
+					col = mix(col, cloud, cov * mix(0.95, 1.0, overcast));
+				}
+			}
+		}
 	}
 
 	// Darker "ground" in the ambient cubemap, so downward faces aren't lit like the sky.

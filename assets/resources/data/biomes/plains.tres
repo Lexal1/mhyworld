@@ -1,9 +1,30 @@
 [gd_resource type="Resource" script_class="Biome" format=3 uid="uid://pl6573lv4oa7"]
 
 [ext_resource type="Script" uid="uid://cd1lv5412sviq" path="res://scripts/world/terrain/biome.gd" id="1_qpb58"]
+[ext_resource type="Script" uid="uid://dfbas4j1xwel6" path="res://scripts/systems/weather/weather_chance.gd" id="2_vdqne"]
+[ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="3_dbxy6"]
+[ext_resource type="Resource" uid="uid://cdn58nm64bcon" path="res://assets/resources/data/weather/types/fog.tres" id="4_qvhpu"]
+[ext_resource type="Script" uid="uid://bkcgarqbl6juo" path="res://scripts/systems/weather/weather_table.gd" id="5_52ish"]
+
+[sub_resource type="Resource" id="Resource_0c63s"]
+script = ExtResource("2_vdqne")
+weather = ExtResource("3_dbxy6")
+weight = 2.5
+metadata/_custom_type_script = "uid://dfbas4j1xwel6"
+
+[sub_resource type="Resource" id="Resource_1jaop"]
+script = ExtResource("2_vdqne")
+weather = ExtResource("4_qvhpu")
+metadata/_custom_type_script = "uid://dfbas4j1xwel6"
+
+[sub_resource type="Resource" id="Resource_dr4ce"]
+script = ExtResource("5_52ish")
+entries = Array[ExtResource("2_vdqne")]([SubResource("Resource_0c63s"), SubResource("Resource_1jaop")])
+metadata/_custom_type_script = "uid://bkcgarqbl6juo"
 
 [resource]
 script = ExtResource("1_qpb58")
 id = &"plains"
 amplitude = 0.06
+weather = SubResource("Resource_dr4ce")
 metadata/_custom_type_script = "uid://cd1lv5412sviq"

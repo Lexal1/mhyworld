@@ -16,8 +16,8 @@ shader_parameter/emission_energy = 1.0
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
 shader_parameter/seasonal = true
 shader_parameter/atlas_tiles = Vector2(16, 16)
-shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
-shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_a = Color(0.9834574, 0.9782272, 0, 1)
+shader_parameter/grass_tint_b = Color(0.5413971, 0.8573019, 0.5480879, 1)
 shader_parameter/grass_tint_strength = 1.0
 
 [node name="Chunk" type="StaticBody3D" unique_id=939724336]

@@ -26,6 +26,7 @@ var _tick_count := 0
 var air_idx := 0
 var _fluid_defs: Array[FluidBlock] = [] # block index -> FluidBlock, or null
 var _nb_cache := {} # chunk position -> Chunk (or null), rebuilt every tick
+var _leveled := {} # world block positions already in a pool levelled this tick
 
 # The tick in progress: cells taken from _active at its start, worked through over several frames.
 var _ticking := false
@@ -120,6 +121,7 @@ func remove_at(pos: Vector3i, fluid_idx: int, amount: int) -> int:
 func _start_tick() -> void:
 	_tick_count += 1
 	_nb_cache.clear()
+	_leveled.clear()
 	_resolve_pending()
 	_work_chunks.clear()
 	_work_gens.clear()
@@ -202,8 +204,8 @@ func _flow(chunk: Chunk, i: int) -> bool:
 	if level <= 0: return false
 	if budget <= 0: return true
 
-	# 2. Sideways, into neighbours at least 2 levels lower.
-	var targets: Array = [] # [chunk, index, their level]
+	# 2. Sideways. Neighbours with room: [chunk, index, their level, direction].
+	var open: Array = []
 	for k in 4:
 		var dir := HORIZONTAL[(k + _tick_count) % 4] # rotate, so no direction is favoured
 		var nc := _chunk_next(chunk, local, dir)
@@ -213,9 +215,21 @@ func _flow(chunk: Chunk, i: int) -> bool:
 		if room < 0:
 			retry = true
 			continue
-		var nl := fluid.capacity - room
-		if room > 0 and level - nl >= 2: targets.push_back([nc, ni, nl])
+		if room > 0: open.push_back([nc, ni, fluid.capacity - room, dir])
 
+	# 2a. Toward the nearest spot it can fall into, so it runs off flat ground instead of lingering.
+	if not open.is_empty() and fluid.drop_search_range > 0:
+		var dir := _toward_drop(chunk, local, cur.x, fluid)
+		for t: Array in open:
+			if t[3] != dir: continue # the way down starts through a full cell: spread normally
+			var n := mini(mini(budget, level), fluid.capacity - t[2])
+			if _transfer(chunk, i, t[0], t[1], cur.x, n): level -= n
+			return level > 0
+
+	# 2b. Spread evenly into neighbours at least 2 levels lower.
+	var targets: Array = []
+	for t in open:
+		if level - t[2] >= 2: targets.push_back(t)
 	var start := level
 	for t in targets:
 		if budget <= 0 or level <= 0: break
@@ -227,7 +241,143 @@ func _flow(chunk: Chunk, i: int) -> bool:
 			moved = true
 		else:
 			retry = true
-	return moved or retry
+	if moved or retry: return true
+
+	# 3. Settled.
+	if fluid.levels_out:
+		var r := _level_pool(chunk, i, cur.x, fluid)
+		if r != 0: return true # changed or busy: look again next tick
+	if level == 1 and fluid.evaporate_seconds > 0.0:
+		# Stays awake so it keeps rolling for evaporation.
+		if randf() >= TICK * fluid.ticks_per_flow / fluid.evaporate_seconds: return true
+		if _evaporate(chunk, i, cur.x): return false
+		return true
+	return false
+
+
+## The first step on the shortest way, across flat ground, to the nearest cell with room below it.
+## Vector3i.ZERO if none is within the fluid's drop_search_range.
+func _toward_drop(chunk: Chunk, local: Vector3i, fluid_idx: int, fluid: FluidBlock) -> Vector3i:
+	var seen := {Vector3i.ZERO: true} # offsets from the start cell
+	var queue: Array = [] # [chunk, local, offset, first step, distance]
+	for k in 4:
+		var dir := HORIZONTAL[(k + _tick_count) % 4] # rotate, so ties don't favour a direction
+		seen[dir] = true
+		var nc := _chunk_next(chunk, local, dir)
+		if nc != null and _passable(nc, _index_next(local, dir), fluid_idx):
+			queue.push_back([nc, _wrap_local(local + dir), dir, dir, 1])
+	var head := 0
+	while head < queue.size():
+		var e: Array = queue[head]
+		head += 1
+		var c: Chunk = e[0]
+		var l: Vector3i = e[1]
+		var bc := _chunk_next(c, l, Vector3i.DOWN)
+		if bc != null and _room(bc, _index_next(l, Vector3i.DOWN), fluid_idx, fluid.capacity) > 0:
+			return e[3]
+		if e[4] >= fluid.drop_search_range: continue
+		for dir in HORIZONTAL:
+			var off: Vector3i = e[2] + dir
+			if seen.has(off): continue
+			seen[off] = true
+			var nc := _chunk_next(c, l, dir)
+			if nc != null and _passable(nc, _index_next(l, dir), fluid_idx):
+				queue.push_back([nc, _wrap_local(l + dir), off, e[3], e[4] + 1])
+	return Vector3i.ZERO
+
+
+## Air, or this fluid at any level: fluid runs over the one and through the other.
+func _passable(c: Chunk, i: int, fluid_idx: int) -> bool:
+	var cell := _peek(c, i)
+	return cell.x == air_idx or cell.x == fluid_idx
+
+
+## Evens out a settled pool: the cells of this fluid joined to `i` on its layer share their units,
+## so a pool fills its container flat instead of keeping the slope it spread with.
+## 1 = levels changed, -1 = a chunk was busy (try again), 0 = nothing to do.
+func _level_pool(chunk: Chunk, i: int, fluid_idx: int, fluid: FluidBlock) -> int:
+	var start := chunk.chunk_position * Global.CHUNK_SIZE + _local_of(i)
+	if _leveled.has(start): return 0
+	var cells: Array = [[chunk, _local_of(i)]] # [chunk, local]
+	var seen := {Vector3i.ZERO: true}
+	var offs: Array[Vector3i] = [Vector3i.ZERO]
+	var lo := 1 << 30
+	var hi := 0
+	var draining := false
+	var head := 0
+	while head < cells.size():
+		var c: Chunk = cells[head][0]
+		var l: Vector3i = cells[head][1]
+		var off := offs[head]
+		head += 1
+		_leveled[start + off] = true # the rest of the pool needn't redo this tick
+		var cell := _peek(c, Chunk.block_index(l.x, l.y, l.z))
+		if cell.x < 0: return -1
+		lo = mini(lo, cell.y)
+		hi = maxi(hi, cell.y)
+		var bc := _chunk_next(c, l, Vector3i.DOWN)
+		if bc != null and _room(bc, _index_next(l, Vector3i.DOWN), fluid_idx, fluid.capacity) != 0:
+			draining = true # still falling somewhere: leave it to the flow
+		for dir in HORIZONTAL:
+			if seen.has(off + dir) or cells.size() >= SEARCH_LIMIT: continue
+			seen[off + dir] = true
+			var nc := _chunk_next(c, l, dir)
+			if nc == null: continue
+			var ncell := _peek(nc, _index_next(l, dir))
+			if ncell.x < 0: return -1
+			if ncell.x == fluid_idx:
+				cells.push_back([nc, _wrap_local(l + dir)])
+				offs.push_back(off + dir)
+	if draining or hi - lo < 2: return 0
+
+	# Lock every chunk involved so nothing changes between reading and writing.
+	var locked: Array[Chunk] = []
+	for e in cells:
+		var c: Chunk = e[0]
+		if c in locked: continue
+		if not c.blocksMutex.try_lock():
+			for lc in locked: lc.blocksMutex.unlock()
+			return -1
+		locked.push_back(c)
+	var total := 0
+	var ok := true
+	for e in cells:
+		var c: Chunk = e[0]
+		var l: Vector3i = e[1]
+		var ci := Chunk.block_index(l.x, l.y, l.z)
+		if c.blocks[ci] != fluid_idx:
+			ok = false
+			break
+		total += c.fluid_levels[ci]
+	var changed: Array = []
+	if ok:
+		@warning_ignore("integer_division")
+		var base := total / cells.size()
+		var extra := total % cells.size() # the cells nearest the start get one more
+		for k in cells.size():
+			var c: Chunk = cells[k][0]
+			var l: Vector3i = cells[k][1]
+			var ci := Chunk.block_index(l.x, l.y, l.z)
+			var want := base + (1 if k < extra else 0)
+			if c.fluid_levels[ci] != want:
+				c.fluid_levels[ci] = want
+				changed.push_back([c, ci])
+	for lc in locked: lc.blocksMutex.unlock()
+	if not ok: return -1
+	for e in changed: _touch(e[0], e[1], true, fluid.walkable)
+	return 1 if not changed.is_empty() else 0
+
+
+## Removes the last unit from a cell holding just one.
+func _evaporate(chunk: Chunk, i: int, fluid_idx: int) -> bool:
+	if not chunk.blocksMutex.try_lock(): return false
+	var gone := chunk.blocks[i] == fluid_idx and chunk.fluid_levels[i] == 1
+	if gone:
+		chunk.fluid_levels[i] = 0
+		chunk.blocks[i] = air_idx
+	chunk.blocksMutex.unlock()
+	if gone: _touch(chunk, i, true, _fluid_defs[fluid_idx].walkable)
+	return gone
 
 
 ## Tries to place displaced fluid. Keeps what it can't place, so nothing is lost.
@@ -400,6 +550,11 @@ static func _index_next(local: Vector3i, dir: Vector3i) -> int:
 	var p := local + dir
 	return Chunk.block_index(posmod(p.x, Chunk.SX), posmod(p.y, Chunk.SY), posmod(p.z, Chunk.SZ))
 
+
+
+## `local` stepped one cell out of the chunk, as a position inside the neighbouring chunk.
+static func _wrap_local(p: Vector3i) -> Vector3i:
+	return Vector3i(posmod(p.x, Chunk.SX), posmod(p.y, Chunk.SY), posmod(p.z, Chunk.SZ))
 
 
 static func _local_of(i: int) -> Vector3i:

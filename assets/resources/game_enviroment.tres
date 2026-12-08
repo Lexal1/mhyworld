@@ -42,6 +42,7 @@ shader_parameter/planet_far_cover = 0.5
 shader_parameter/planet_far_fade = 300.0
 
 [sub_resource type="Sky" id="Sky_l1xyv"]
+process_mode = 3
 sky_material = SubResource("ShaderMaterial_e20dn")
 
 [resource]

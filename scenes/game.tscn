@@ -101,6 +101,7 @@ day_night = NodePath("../DayNight")
 
 [node name="Fog" type="Node" parent="World/Environment" unique_id=751365733]
 script = ExtResource("7_dinhu")
+cloud_fog_scale = 8.0
 metadata/_custom_type_script = "uid://uhqijh61fc5d"
 
 [node name="Clouds" type="Node" parent="World/Environment" unique_id=1757219053]

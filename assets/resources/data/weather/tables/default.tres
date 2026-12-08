@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="3_clear"]
 [ext_resource type="Resource" uid="uid://cycksa38l3ibn" path="res://assets/resources/data/weather/types/cloudy.tres" id="4_cloudy"]
 [ext_resource type="Resource" uid="uid://dt6c52xug80db" path="res://assets/resources/data/weather/types/rain.tres" id="5_rain"]
+[ext_resource type="Resource" uid="uid://cdn58nm64bcon" path="res://assets/resources/data/weather/types/fog.tres" id="6_gseec"]
 [ext_resource type="Resource" path="res://assets/resources/data/weather/types/snow.tres" id="6_snow"]
 
 [sub_resource type="Resource" id="Resource_clear"]
@@ -23,6 +24,11 @@ weather = ExtResource("5_rain")
 script = ExtResource("2_chance")
 weather = ExtResource("6_snow")
 
+[sub_resource type="Resource" id="Resource_2ekj4"]
+script = ExtResource("2_chance")
+weather = ExtResource("6_gseec")
+metadata/_custom_type_script = "uid://dfbas4j1xwel6"
+
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_chance")]([SubResource("Resource_clear"), SubResource("Resource_cloudy"), SubResource("Resource_rain"), SubResource("Resource_snow")])
+entries = Array[ExtResource("2_chance")]([SubResource("Resource_clear"), SubResource("Resource_cloudy"), SubResource("Resource_rain"), SubResource("Resource_snow"), SubResource("Resource_2ekj4")])

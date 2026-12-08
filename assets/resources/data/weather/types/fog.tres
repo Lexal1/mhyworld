@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeatherType" format=3 uid="uid://cdn58nm64bcon"]
+
+[ext_resource type="Script" uid="uid://0cug2p26bdo1" path="res://scripts/systems/weather/weather_type.gd" id="1_irqyg"]
+
+[resource]
+script = ExtResource("1_irqyg")
+id = &"fog"
+cover = Vector2(0.1, 0.2)
+min_duration = 150.0
+max_duration = 500.0
+dry_weight = 0.0
+wet_weight = 2.5
+cold_weight = 2.0
+hot_weight = 0.75
+fog_end = 5.0
+metadata/_custom_type_script = "uid://0cug2p26bdo1"
