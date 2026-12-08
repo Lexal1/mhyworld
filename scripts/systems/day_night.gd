@@ -171,7 +171,11 @@ func update_environment() -> void:
 	var daylight := smoothstep(-0.1, 0.25, h)
 
 	if _sky_mat != null:
-		var atlas: Vector2 = _sky_mat.get_shader_parameter("moon_atlas")
+		# Null when the material leaves it at the shader's default, so fall back to that.
+		var atlas_value: Variant = _sky_mat.get_shader_parameter("moon_atlas")
+		if atlas_value == null and _sky_mat.shader != null:
+			atlas_value = RenderingServer.shader_get_parameter_default(_sky_mat.shader.get_rid(), &"moon_atlas")
+		var atlas: Vector2 = atlas_value if atlas_value is Vector2 else Vector2.ONE
 		_sky_mat.set_shader_parameter("sky_top", top)
 		_sky_mat.set_shader_parameter("sky_horizon", horizon)
 		_sky_mat.set_shader_parameter("glow_color", horizon_sun_color)

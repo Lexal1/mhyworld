@@ -11,6 +11,8 @@ class_name Fog extends Node
 
 var underwater_amount := 0.0 ## 0 = air, 1 = camera under water. PlayerUnderwaterComponent sets this.
 var fog_scale := 1.0 ## Set from the graphics preset. Multiplies the land fog distance.
+var precipitation_amount := 0.0 ## 0..1, how heavy the rain (etc.) is over the player. Weather sets this.
+var precipitation_fog_end := 80.0 ## Fog distance at full precipitation. Weather sets this from the WeatherType.
 
 var _env: Environment
 var _clear_fog_end: float
@@ -30,6 +32,7 @@ func update(horizon: Color, daylight: float, overcast: float) -> void:
 	var water := water_fog_color.darkened(lerpf(0.85, 0.0, daylight))
 	_env.fog_light_color = horizon.lerp(water, underwater_amount)
 	var land_end := lerpf(_clear_fog_end, overcast_fog_end, overcast) * fog_scale
+	land_end = lerpf(land_end, minf(land_end, precipitation_fog_end * fog_scale), precipitation_amount)
 	_env.fog_depth_end = lerpf(land_end, water_fog_end, underwater_amount)
 	_env.fog_depth_curve = lerpf(_clear_fog_curve, water_fog_curve, underwater_amount)
 	_env.fog_sky_affect = lerpf(_clear_fog_sky, 1.0, underwater_amount)

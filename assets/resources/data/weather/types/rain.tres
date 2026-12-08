@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://0cug2p26bdo1" path="res://scripts/systems/weather/weather_type.gd" id="1_type"]
 [ext_resource type="PackedScene" path="res://scenes/effects/weather/rain.tscn" id="2_rain"]
-[ext_resource type="AudioStream" uid="uid://cgf6h6uuouxr" path="res://assets/audio/sfx/ambience/idea47.ogg" id="3_dle3k"]
+[ext_resource type="AudioStream" uid="uid://c38jo6fqfahco" path="res://assets/audio/sfx/ambience/ambience_rain.ogg" id="3_dle3k"]
 [ext_resource type="PackedScene" path="res://scenes/effects/weather/rain_splash.tscn" id="3_splash"]
 
 [resource]
@@ -16,6 +16,8 @@ wet_weight = 2.5
 cold_weight = 0.5
 hot_weight = 1.2
 precipitation = ExtResource("2_rain")
+fog_end = 30.0
 intensity = Vector2(0.3, 1)
 splash = ExtResource("3_splash")
 sound = ExtResource("3_dle3k")
+sound_volume_db = -2.0

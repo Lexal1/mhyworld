@@ -63,7 +63,9 @@ func _update_shadows(sun_dir: Vector3, h: float, space_amount: float) -> void:
 	var strength := smoothstep(0.05, 0.3, h) * (1.0 - space_amount) * (1.0 if shadows_enabled else 0.0)
 
 	RenderingServer.global_shader_parameter_set("g_sun_dir", sun_dir)
-	RenderingServer.global_shader_parameter_set("g_cloud_offset", _sky_param("cloud_offset", Vector2.ZERO))
+	var offset: Vector2 = _sky_param("cloud_offset", Vector2.ZERO)
+	RenderingServer.global_shader_parameter_set("g_cloud_motion",
+		Vector4(offset.x, offset.y, _sky_param("cloud_phase", 0.0), 0.0))
 	RenderingServer.global_shader_parameter_set("g_cloud_params", Color(
 		_sky_param("cloud_height", 90.0), _sky_param("cloud_size", 64.0),
 		_sky_param("cloud_pixels", 32.0), _sky_param("cloud_evolve", 0.03)))

@@ -7,10 +7,12 @@ global uniform float g_world_light;
 
 uniform vec4 albedo : source_color = vec4(0.7, 0.8, 1.0, 0.5);
 uniform float min_light = 0.12; // Floor so precipitation never goes fully black at night.
-uniform bool fixed_y = true; // true = stays upright (streaks), false = always faces the camera (droplets).
+// true = keeps the particle's own up axis (streaks; with align Y on the process material it follows
+// the velocity, so it tilts with the wind), false = always faces the camera (droplets).
+uniform bool fixed_y = true;
 
 void vertex() {
-	vec3 y_axis = fixed_y ? vec3(0.0, 1.0, 0.0) : INV_VIEW_MATRIX[1].xyz;
+	vec3 y_axis = fixed_y ? normalize(MODEL_MATRIX[1].xyz) : INV_VIEW_MATRIX[1].xyz;
 	vec3 x_axis = normalize(cross(y_axis, INV_VIEW_MATRIX[2].xyz));
 	vec3 z_axis = normalize(cross(x_axis, y_axis));
 	// Keep the particle's own scale.

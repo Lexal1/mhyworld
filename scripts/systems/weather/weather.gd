@@ -39,6 +39,9 @@ const SILENT := 0.001
 ## Chance multiplier for a weather that can't follow any neighbour's (its can_follow list is also used
 ## across space), e.g. rain right beside clear sky instead of having cloudy cells around it.
 @export_range(0.0, 1.0) var mismatch_weight := 0.1
+## How far (in cells) cell edges are bent, so weather areas are blobs rather than squares.
+@export_range(0.0, 1.5) var warp_amount := 0.6
+@export var warp_wavelength := 1.3 ## Size (in cells) of the bends. Lower = wigglier edges.
 
 @export_group("Wind")
 @export var max_wind := 6.0 ## higher = slower (verify?)
@@ -51,6 +54,10 @@ const SILENT := 0.001
 @export var splash_radius := 10.0 ## Splashes appear within this many blocks of the player.
 @export var splash_depth := 24.0 ## How far below the player a splash can land.
 @export var splash_pool_size := 24 ## One-shot splash instances reused round-robin.
+## Rain only falls under clouds that are thick enough to rain (the precipitation's min cover).
+## The cloud noise is checked at the player and at 4 points this far (blocks) around them.
+@export var overhead_radius := 5.0
+@export var overhead_ease := 0.8 ## How fast rain follows the clouds passing overhead, per second.
 
 @export_group("Shelter")
 ## Blocks above the head checked for a roof, at the player and in a ring around them.
@@ -87,6 +94,11 @@ var _cells := {} ## Vector2i -> WeatherCell
 var _center := Vector2i.ZERO ## The player's cell.
 var _cloud_offset := Vector2.ZERO ## How far the clouds have blown, in sky noise units. Added up, so a wind change never jumps them.
 var _drift := Vector2.ZERO ## Same, in blocks: how far the cell grid has blown.
+var _cloud_phase := 0.0 ## How far the cloud shapes have morphed. Ours rather than TIME, which wraps every hour.
+var _overhead := 0.0 ## Smoothed fraction (0..1) of the sky right above the player that has rain clouds.
+var _overhead_target := 0.0
+var _overhead_timer := 0.0
+var _rain_potential := 0.0 ## Precipitation strength of the cells around the player, before the overhead check.
 var _map_image: Image
 var _map_texture: ImageTexture
 var _map_timer := 0.0
@@ -112,9 +124,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_update_wind(delta)
 	_update_cells(delta)
+	_update_overhead(delta)
 	_update_local()
 	_update_shelter(delta)
 	_update_precipitation()
+	_update_fog()
 	_update_splashes(delta)
 	_update_sound()
 
@@ -196,6 +210,8 @@ func _update_cells(delta: float) -> void:
 	var n := grid_radius * 2 + 1
 	var origin := (Vector2(_center - Vector2i(grid_radius, grid_radius))) * cell_size + _drift
 	RenderingServer.global_shader_parameter_set(&"g_weather_rect", Vector4(origin.x, origin.y, cell_size, n))
+	RenderingServer.global_shader_parameter_set(&"g_weather_warp",
+		Vector4(_drift.x, _drift.y, warp_amount * cell_size, warp_wavelength * cell_size))
 
 
 func _change(c: WeatherCell, w: WeatherType) -> void:
@@ -211,15 +227,43 @@ func _upload_map() -> void:
 	_map_texture.update(_map_image)
 
 
-## Blends the cells around the player into what they see and feel (same blend as the shaders).
-func _update_local() -> void:
-	var g := (_player_xz() - _drift) / cell_size - Vector2(0.5, 0.5) # in cell-centre space
+## Same as weather_warp() in weather_map.gdshaderinc.
+func warp(xz: Vector2) -> Vector2:
+	var wl := warp_wavelength * cell_size
+	if wl <= 0.0: return xz
+	var q := (xz - _drift) / wl
+	var w := Vector2(
+		sin(q.y + 1.7 * sin(q.x * 0.63)) + 0.5 * sin(q.y * 2.31 + q.x * 1.37),
+		sin(q.x + 1.7 * sin(q.y * 0.71)) + 0.5 * sin(q.x * 2.17 - q.y * 1.29))
+	return xz + w * (warp_amount * cell_size / 1.5)
+
+
+## The 4 cells around a world point and how much each counts, as the shaders blend them.
+## Returns [Array of WeatherCell (some may be null), PackedFloat32Array of weights].
+func _blend(xz: Vector2) -> Array:
+	var g := (warp(xz) - _drift) / cell_size - Vector2(0.5, 0.5) # in cell-centre space
 	var base := Vector2i(g.floor())
 	var f := g - Vector2(base)
 	f = f * f * (Vector2(3.0, 3.0) - 2.0 * f) # smoothstep, matches weather_map.gdshaderinc
 	var corners: Array[WeatherCell] = [_cells.get(base), _cells.get(base + Vector2i(1, 0)),
 		_cells.get(base + Vector2i(0, 1)), _cells.get(base + Vector2i(1, 1))]
 	var weights := PackedFloat32Array([(1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y])
+	return [corners, weights]
+
+
+func cover_at(xz: Vector2) -> float:
+	var b := _blend(xz)
+	var cover := 0.0
+	for i in 4:
+		if b[0][i] != null: cover += b[0][i].cover * b[1][i]
+	return cover
+
+
+## Blends the cells around the player into what they see and feel (same blend as the shaders).
+func _update_local() -> void:
+	var b := _blend(_player_xz())
+	var corners: Array[WeatherCell] = b[0]
+	var weights: PackedFloat32Array = b[1]
 
 	var cover := 0.0
 	var strongest := 0.0
@@ -231,14 +275,57 @@ func _update_local() -> void:
 		if c.precip_type != null and c.intensity * weights[i] > strongest:
 			strongest = c.intensity * weights[i]
 			_precip_type = c.precip_type
-	intensity = 0.0
+	# Average over the cells that have this precipitation only: how much falls at the edge
+	# is decided by the clouds overhead, not by how far into the cell the player is.
+	var sum := 0.0
+	var total := 0.0
 	for i in 4:
 		var c := corners[i]
-		if c != null and c.precip_type == _precip_type and _precip_type != null:
-			intensity += c.intensity * weights[i]
+		if c != null and _precip_type != null and c.precip_type == _precip_type:
+			sum += c.intensity * weights[i]
+			total += weights[i]
+	_rain_potential = sum / total if total > 0.0 else 0.0
+	intensity = _rain_potential * _overhead
 	clouds.set_cloud_cover(cover)
 	var here: WeatherCell = _cells.get(_center)
 	current = here.type if here != null else null
+
+
+## How much of the sky right above the player has clouds thick enough to rain, 0..1.
+## Looks at the same cloud pixels the sky draws, straight up (the wind's slant is ignored).
+func _measure_overhead() -> float:
+	if _precip_type == null: return 0.0
+	var size := _cloud_size()
+	var pixels := _sky_float("cloud_pixels", 32.0)
+	var softness := _sky_float("cloud_softness", 0.2)
+	var min_cover := _precip_type.precipitation_min_cover
+	var raining := 0.0
+	var spots := [Vector2.ZERO, Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]
+	for o: Vector2 in spots:
+		var xz := _player_xz() + o * overhead_radius
+		var cell := (xz / size * pixels).floor() # the sky's cloud pixel
+		var cover := cover_at((cell + Vector2(0.5, 0.5)) / pixels * size)
+		var thick := smoothstep(min_cover - 0.1, min_cover, cover)
+		if thick <= 0.0: continue
+		var plane := cell / pixels - _cloud_offset
+		var density := CloudNoise.fbm(Vector3(plane.x, plane.y, _cloud_phase))
+		var thr := CloudNoise.threshold(cover)
+		var cloud := smoothstep(thr, thr + softness, density) if softness > 0.0 else (1.0 if density >= thr else 0.0)
+		raining += cloud * thick
+	return raining / spots.size()
+
+
+func _update_overhead(delta: float) -> void:
+	_overhead_timer -= delta
+	if _overhead_timer <= 0.0:
+		_overhead_timer = SHELTER_CHECK * 0.5
+		_overhead_target = _measure_overhead()
+	_overhead = move_toward(_overhead, _overhead_target, overhead_ease * delta)
+
+
+func _sky_float(param: StringName, fallback: float) -> float:
+	var v: Variant = _sky_mat.get_shader_parameter(param) if _sky_mat != null else null
+	return fallback if v == null else float(v)
 
 
 func _cloud_size() -> float:
@@ -342,8 +429,10 @@ func _update_wind(delta: float) -> void:
 	_wind_t = minf(_wind_t + delta / wind_transition_seconds, 1.0)
 	wind = _wind_from.lerp(_wind_target, smoothstep(0.0, 1.0, _wind_t))
 	_cloud_offset += wind * CLOUD_WIND_SCALE * delta
+	_cloud_phase += _sky_float("cloud_evolve", 0.03) * delta
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("cloud_offset", _cloud_offset)
+		_sky_mat.set_shader_parameter("cloud_phase", _cloud_phase)
 
 #endregion
 
@@ -361,13 +450,22 @@ func _update_precipitation() -> void:
 	for scene: PackedScene in _precip:
 		var p: Node3D = _precip[scene]
 		var mine := scene == active
-		p.global_position = pos
 		p.set("emitting", falling and mine)
 		if mine and "amount_ratio" in p: p.set("amount_ratio", intensity)
+		var push := wind * _precip_type.wind_influence if mine else Vector2.ZERO
+		var tilt := wind * _precip_type.wind_tilt if mine else Vector2.ZERO
+		var upwind := Vector3.ZERO
 		if p.has_meta(&"base_gravity"):
 			var g: Vector3 = p.get_meta(&"base_gravity")
-			var push := wind * _precip_type.wind_influence if mine else Vector2.ZERO
 			_set_gravity(p, Vector3(g.x + push.x, g.y, g.z + push.y))
+		if p.has_meta(&"base_velocity"):
+			# Slant the starting velocity with the wind; spawn upwind by the drift so drops still land around the player.
+			var v: Vector3 = p.get_meta(&"base_velocity") + Vector3(tilt.x, 0.0, tilt.y)
+			_set_direction(p, v.normalized())
+			if v.y < -0.01:
+				var fall_time := precipitation_height / -v.y
+				upwind = -Vector3(v.x, 0.0, v.z) * fall_time
+		p.global_position = pos + upwind
 
 
 func _spawn_precipitation(scene: PackedScene) -> void:
@@ -379,9 +477,13 @@ func _spawn_precipitation(scene: PackedScene) -> void:
 	var gpu := p as GPUParticles3D
 	if gpu != null and gpu.process_material is ParticleProcessMaterial:
 		gpu.process_material = gpu.process_material.duplicate() # gravity is changed per instance
-		p.set_meta(&"base_gravity", (gpu.process_material as ParticleProcessMaterial).gravity)
+		var mat := gpu.process_material as ParticleProcessMaterial
+		p.set_meta(&"base_gravity", mat.gravity)
+		p.set_meta(&"base_velocity", mat.direction.normalized() * mat.initial_velocity_min)
 	elif p is CPUParticles3D:
-		p.set_meta(&"base_gravity", (p as CPUParticles3D).gravity)
+		var cpu := p as CPUParticles3D
+		p.set_meta(&"base_gravity", cpu.gravity)
+		p.set_meta(&"base_velocity", cpu.direction.normalized() * cpu.initial_velocity_min)
 	add_child(p)
 	_precip[scene] = p
 
@@ -390,6 +492,23 @@ func _set_gravity(p: Node3D, g: Vector3) -> void:
 	var gpu := p as GPUParticles3D
 	if gpu != null: (gpu.process_material as ParticleProcessMaterial).gravity = g
 	else: p.set("gravity", g)
+
+
+func _set_direction(p: Node3D, d: Vector3) -> void:
+	var gpu := p as GPUParticles3D
+	if gpu != null: (gpu.process_material as ParticleProcessMaterial).direction = d
+	else: p.set("direction", d)
+
+
+## The fog closes in as the precipitation over the player gets heavier.
+func _update_fog() -> void:
+	var fog := day_night.fog
+	if fog == null: return
+	if _precip_type != null and _precip_type.fog_end > 0.0:
+		fog.precipitation_fog_end = _precip_type.fog_end
+		fog.precipitation_amount = intensity
+	else:
+		fog.precipitation_amount = 0.0
 
 #endregion
 

@@ -2,19 +2,20 @@
 
 [ext_resource type="Script" uid="uid://g10bjemtmg6s" path="res://scripts/world/terrain/chunk.gd" id="1_16sgi"]
 [ext_resource type="Shader" uid="uid://bnobd3qinwotm" path="res://scripts/shaders/models.gdshader" id="2_c3gog"]
-[ext_resource type="Texture2D" uid="uid://2htkletl4hgi" path="res://assets/resources/atlas.tres" id="3_y5xp6"]
+[ext_resource type="Texture2D" uid="uid://dooex1b22t0kv" path="res://assets/textures/mhycraftblocks.png" id="3_c3gog"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_c3gog"]
 render_priority = 0
 shader = ExtResource("2_c3gog")
-shader_parameter/albedo_texture = ExtResource("3_y5xp6")
+shader_parameter/albedo_texture = ExtResource("3_c3gog")
 shader_parameter/texture_tile = Vector2(1, 1)
 shader_parameter/snap_enabled = true
-shader_parameter/snap_resolution = 100.0
-shader_parameter/affine_weight = 1.0
+shader_parameter/snap_resolution = 148.0
+shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
 shader_parameter/albedo_color = Color(1, 1, 1, 1)
 
 [node name="Chunk" type="StaticBody3D" unique_id=939724336]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16, 0)
 script = ExtResource("1_16sgi")
 shaderMaterial = SubResource("ShaderMaterial_c3gog")

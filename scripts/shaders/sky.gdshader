@@ -25,7 +25,8 @@ uniform float moon_frame = 0.0;
 
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5; // over the player, set by clouds.gd. The cloud layer uses the weather map instead when there is one.
 uniform vec2 cloud_offset = vec2(0.0); // how far the clouds have blown, in noise units. weather.gd adds up the wind into this.
-uniform float cloud_evolve = 0.03;         // how fast the shapes morph in place
+uniform float cloud_phase = 0.0;        // how far the shapes have morphed (time * cloud_evolve), set by weather.gd
+uniform float cloud_evolve = 0.03;         // how fast the shapes morph in place (read by weather.gd, which sets cloud_phase)
 uniform float cloud_softness = 0.2;        // higher = fluffier edges
 uniform float sky_bands = 10.0;            // PSX: gradient colour steps from horizon to zenith
 uniform float cloud_pixels = 32.0;         // PSX: cloud cells per noise unit (lower = chunkier)
@@ -46,11 +47,11 @@ float hash31(vec3 p) {
 	return fract((p.x + p.y) * p.z);
 }
 
+// No sin(), so weather/cloud_noise.gd can reproduce it on the CPU (keep the two in step).
 vec3 hash33(vec3 p) {
-	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)),
-			dot(p, vec3(269.5, 183.3, 246.1)),
-			dot(p, vec3(113.5, 271.9, 124.6)));
-	return normalize(-1.0 + 2.0 * fract(sin(p) * 43758.5453123) + vec3(1e-4));
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return normalize(-1.0 + 2.0 * fract((p.xxy + p.yxx) * p.zyx) + vec3(1e-4));
 }
 
 // 3D Perlin (gradient) noise, roughly -0.5..0.5. The 3rd axis is time, so clouds morph instead of just sliding.
@@ -174,7 +175,7 @@ void sky() {
 				// Clouds, same noise and weather as the sky layer
 				vec2 cp = floor(planet_uv * planet_cloud_scale * cloud_pixels) / cloud_pixels - cloud_offset;
 				float cthr = mix(0.35, -0.55, pow(cloud_cover, 1.5));
-				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, TIME * cloud_evolve)));
+				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, cloud_phase)));
 				pcov *= smoothstep(0.0, 0.05, cloud_cover); // exactly clear at 0
 				pcov = floor(pcov * 3.0 + 0.5) / 3.0;       // PSX opacity steps
 				albedo = mix(albedo, vec3(0.95), pcov * 0.9);
@@ -197,7 +198,7 @@ void sky() {
 		float cover = weather_cover((cell + 0.5) / cloud_pixels * cloud_size);
 		if (cover < 0.0) cover = cloud_cover;
 		vec2 plane = cell / cloud_pixels - cloud_offset;
-		vec3 p = vec3(plane, TIME * cloud_evolve);
+		vec3 p = vec3(plane, cloud_phase);
 
 		// Coverage: a lower threshold lets more of the noise count as cloud.
 		// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).

@@ -18,6 +18,7 @@ const SHORE := -0.2                ## Continent noise value at the coast. Higher
 const SHORE_WIDTH := 0.3          ## Wider = gentler coasts.
 const DEEP_AT := -0.6             ## Noise value where the ocean reaches full depth.
 const SHELF_DEPTH_FRACTION := 0.05 ## How far under sea level the floor is at the coast.
+const BEACH_HEIGHT := 3           ## Blocks above sea level that still count as beach.
 
 static var _cache := {} # seed -> TerrainGenerator
 
@@ -35,6 +36,7 @@ var high := FastNoiseLite.new()
 var selector := FastNoiseLite.new()
 var continent := FastNoiseLite.new()
 var ocean_idx := -1
+var beach_idx := -1
 var water_idx := -1
 var sea_level := 0
 
@@ -94,6 +96,7 @@ func _load_biomes() -> void:
 		_filler_idx.push_back(_resolve(b.filler_block, b.id))
 	for i in biomes.size():
 		if biomes[i].id == &"ocean": ocean_idx = i
+		elif biomes[i].id == &"beach": beach_idx = i
 
 
 func _resolve(block_id: StringName, biome_id: StringName) -> int:
@@ -160,7 +163,7 @@ func sample_column(gx: int, gz: int) -> Vector2i:
 	var best := 0
 	var best_w := -1.0
 	for i in biomes.size():
-		if i == ocean_idx: continue # oceans come from the continent noise, not climate
+		if i == ocean_idx or i == beach_idx: continue # these come from the height near the sea, not climate
 		var b := biomes[i]
 		var d2 := Vector2(t - b.temperature, hum - b.humidity).length_squared()
 		var w := exp(-d2 * BLEND_SHARPNESS)
@@ -184,7 +187,9 @@ func sample_column(gx: int, gz: int) -> Vector2i:
 
 	var h := float(Global.world_height)
 	var height := clampi(int((base + _wrap2(shape, gx, gz) * amp) * h), 1, Global.world_height - 1)
-	if ocean_idx >= 0 and height <= sea_level + 1: best = ocean_idx # shore and seabed are sand
+	if ocean_idx >= 0 and height <= sea_level: best = ocean_idx
+	elif beach_idx >= 0 and height <= sea_level + BEACH_HEIGHT: best = beach_idx # the strip of land along the water
+	elif ocean_idx >= 0 and height <= sea_level + 1: best = ocean_idx # no beach biome: keep the shore sandy
 	return Vector2i(height, best)
 
 

@@ -25,6 +25,11 @@ class_name WeatherType extends Resource
 @export var precipitation: PackedScene ## A particles scene that falls around the player. Empty = none.
 @export_range(0.0, 1.0) var precipitation_min_cover := 0.7 ## Only falls once clouds have thickened this much.
 @export var wind_influence := 1.0 ## How much the wind pushes the particles sideways.
+## Wind -> starting sideways speed of the particles, so they fall slanted (and the rain scene's
+## streaks tilt with them). 0 = straight down.
+@export var wind_tilt := 4.0
+## Fog distance in blocks at full intensity; the fog closes in as the precipitation gets heavier. 0 = no extra fog.
+@export var fog_end := 0.0
 ## Strength range (0..1) the precipitation wanders between during the weather. Scales particles, splashes and sound.
 @export var intensity := Vector2(1.0, 1.0)
 @export var intensity_change_seconds := Vector2(15.0, 45.0) ## How often a new strength is picked, in this range.

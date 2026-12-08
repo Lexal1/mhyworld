@@ -1,14 +1,14 @@
 global uniform vec3 g_sun_dir;
-global uniform vec2 g_cloud_offset; // how far the clouds have blown, in noise units
+global uniform vec4 g_cloud_motion; // how far the clouds have blown (xy, noise units), how far they've morphed (z)
 global uniform vec4 g_cloud_params; // height, size, pixels, evolve
 global uniform vec2 g_cloud_shadow; // strength, cloud cover over the player (used when there's no weather map)
 #include "res://scripts/shaders/weather_map.gdshaderinc"
 
+// No sin(), so weather/cloud_noise.gd can reproduce it on the CPU (keep the two in step).
 vec3 hash33(vec3 p) {
-	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)),
-			dot(p, vec3(269.5, 183.3, 246.1)),
-			dot(p, vec3(113.5, 271.9, 124.6)));
-	return normalize(-1.0 + 2.0 * fract(sin(p) * 43758.5453123) + vec3(1e-4));
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return normalize(-1.0 + 2.0 * fract((p.xxy + p.yxx) * p.zyx) + vec3(1e-4));
 }
 
 float perlin(vec3 p) {
@@ -52,7 +52,7 @@ float cloud_shadow(vec3 p, float time) {
 	strength *= (1.0 - smoothstep(0.35, 0.85, cover)) * smoothstep(0.0, 0.05, cover);
 	if (strength <= 0.0) return 0.0;
 	float threshold = mix(0.35, -0.55, pow(cover, 1.5)); // same as sky.gdshader
-	vec2 plane = cell / g_cloud_params.z - g_cloud_offset;
-	float density = fbm(vec3(plane, time * g_cloud_params.w));
+	vec2 plane = cell / g_cloud_params.z - g_cloud_motion.xy;
+	float density = fbm(vec3(plane, g_cloud_motion.z));
 	return step(threshold, density) * strength;
 }
