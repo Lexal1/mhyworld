@@ -19,11 +19,24 @@ func _run() -> void:
 	var index := 0
 
 	for fname: String in files:
-		var block := ResourceLoader.load(BLOCKS_DIR + fname, "", ResourceLoader.CACHE_MODE_REPLACE) as Block
-		if block == null:
+		var block_res := ResourceLoader.load(BLOCKS_DIR + fname, "", ResourceLoader.CACHE_MODE_REPLACE)
+		if block_res == null:
 			push_error("[GenerateBlockIds] Failed to load %s, skipping" % fname)
 			continue
+		var block: Block = null
+		if block_res is Block:
+			block = block_res as Block
+		elif block_res is PackedScene:
+			var root := (block_res as PackedScene).instantiate()
+			if root is BlockDef:
+				block = root.build()
+			else:
+				printerr("%s root isn't a BlockDef" % fname)
+				root.free()
 		# mirror BlockRegistry.register(): duplicate ids are skipped and don't take an index
+		if block == null:
+			push_error("[GenerateBlockIds] Failed to load (2) %s, skipping" % fname)
+			continue
 		if seen_ids.has(block.id):
 			push_error("[GenerateBlockIds] Duplicate id '%s' in %s, skipping" % [block.id, fname])
 			continue
