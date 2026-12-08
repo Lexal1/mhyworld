@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://bsjybptlcoyph" path="res://scripts/components/entities/player/player_swim_component.gd" id="13_5ki56"]
 [ext_resource type="Script" path="res://scripts/components/entities/player/player_held_tool_component.gd" id="14_held"]
 [ext_resource type="AudioStream" uid="uid://cjix1fey5nmg1" path="res://assets/audio/sfx/pickup.wav" id="15_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/debug/structure_selection.tscn" id="16_sel"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_f56tk"]
 radius = 0.4
@@ -140,8 +141,11 @@ max_polyphony = 4
 [node name="Targeting" type="Node" parent="." unique_id=1415192222]
 script = ExtResource("6_target")
 
-[node name="Debug" type="Node" parent="." unique_id=1321043249]
+[node name="Debug" type="Node" parent="." unique_id=1321043249 node_paths=PackedStringArray("selection")]
 script = ExtResource("7_debug")
+selection = NodePath("StructureSelection")
+
+[node name="StructureSelection" parent="Debug" instance=ExtResource("16_sel")]
 
 [node name="Footsteps" type="Node" parent="." unique_id=912703499 node_paths=PackedStringArray("audio")]
 script = ExtResource("9_c5rqy")

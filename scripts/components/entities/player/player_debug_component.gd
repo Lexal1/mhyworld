@@ -4,7 +4,10 @@ class_name PlayerDebugComponent extends PlayerComponent
 const CMD_POS1 := "structure pos1"
 const CMD_POS2 := "structure pos2"
 const CMD_SAVE := "structure save"
+const CMD_CLEAR := "structure clear"
 const USER_STRUCTURE_DIR := "user://structures/" ## Exported builds can't write to res://.
+
+@export var selection: StructureSelection ## Box drawn around the picked blocks.
 
 var _corners: Array = [null, null] ## Vector3i or null, set by `structure pos1/pos2`.
 
@@ -16,10 +19,11 @@ func setup() -> void:
 		"Set the second structure corner to the block you're looking at (or your feet).")
 	LimboConsole.register_command(_save_structure, CMD_SAVE,
 		"Save the blocks between pos1 and pos2 as a structure. Re-saving keeps its spawn rules.")
+	LimboConsole.register_command(_clear_selection, CMD_CLEAR, "Forget pos1/pos2 and hide the selection box.")
 
 
 func _exit_tree() -> void:
-	for cmd in [CMD_POS1, CMD_POS2, CMD_SAVE]:
+	for cmd in [CMD_POS1, CMD_POS2, CMD_SAVE, CMD_CLEAR]:
 		if LimboConsole.has_command(cmd): LimboConsole.unregister_command(cmd)
 
 
@@ -46,6 +50,23 @@ func _set_corner(i: int) -> void:
 	if _corners[0] != null and _corners[1] != null:
 		msg += " (size %s)" % (_box_max() - _box_min() + Vector3i.ONE)
 	LimboConsole.info(msg)
+	_update_selection()
+
+
+func _clear_selection() -> void:
+	_corners = [null, null]
+	_update_selection()
+
+
+func _update_selection() -> void:
+	if selection == null: return
+	var set_corners := _corners.filter(func(c): return c != null)
+	if set_corners.is_empty():
+		selection.hide_box()
+		return
+	var a: Vector3i = set_corners[0]
+	var b: Vector3i = set_corners[-1]
+	selection.show_box(a.min(b), (a.max(b) - a.min(b)) + Vector3i.ONE)
 
 
 func _box_min() -> Vector3i: return (_corners[0] as Vector3i).min(_corners[1])

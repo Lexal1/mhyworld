@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/debug_scenes/structure_selection.gd" id="1_sel"]
+[ext_resource type="Shader" path="res://scripts/shaders/selection_box.gdshader" id="2_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sel"]
+render_priority = 1
+shader = ExtResource("2_shader")
+
+[sub_resource type="BoxMesh" id="BoxMesh_sel"]
+material = SubResource("ShaderMaterial_sel")
+
+[node name="StructureSelection" type="MeshInstance3D"]
+top_level = true
+visible = false
+cast_shadow = 0
+mesh = SubResource("BoxMesh_sel")
+script = ExtResource("1_sel")

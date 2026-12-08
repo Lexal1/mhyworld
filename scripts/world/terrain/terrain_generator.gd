@@ -239,9 +239,15 @@ func _air_above(gx: int, gy: int, gz: int, height: int, limit: int) -> int:
 	return 0
 
 
+## Surface / filler block of a biome, by biome index.
+func surface_block_of(biome_idx: int) -> int: return _surface_idx[biome_idx]
+func filler_block_of(biome_idx: int) -> int: return _filler_idx[biome_idx]
+
+
 ## Real ground height (topmost non-air block). -1 if the column is empty.
-func surface_height(gx: int, gz: int) -> int:
-	var col := sample_column(gx, gz)
+## Pass `col` (from sample_column) if you already have it, to skip sampling twice.
+func surface_height(gx: int, gz: int, col := Vector2i(-1, -1)) -> int:
+	if col.x < 0: col = sample_column(gx, gz)
 	var top := mini(col.x + ceili(_variation()), Global.world_height - 1)
 	for y in range(top, -1, -1):
 		var idx := block_at(gx, y, gz, col)
