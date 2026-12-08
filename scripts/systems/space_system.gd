@@ -24,6 +24,7 @@ var _sky: ShaderMaterial
 func _ready() -> void:
 	_sky = day_night.sky_material()
 	_sky.set_shader_parameter("cloud_height", cloud_layer * Global.world_height)
+	_sky.set_shader_parameter("planet_world_size", float(Global.world_size))
 	# Created here on the main thread, so the worker below only reads the shared generator.
 	var terrain := TerrainGenerator.for_seed(Global.world_seed)
 	Global.Tasks.add_task(WorkerThreadPool.add_task(_build_planet.bind(terrain)))

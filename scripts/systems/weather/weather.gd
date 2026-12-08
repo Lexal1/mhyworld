@@ -221,10 +221,15 @@ func _change(c: WeatherCell, w: WeatherType) -> void:
 
 func _upload_map() -> void:
 	_map_timer = MAP_REFRESH
+	var total := 0.0
 	for c: WeatherCell in _cells.values():
 		var p := c.coord - _center + Vector2i(grid_radius, grid_radius)
 		_map_image.set_pixel(p.x, p.y, Color(c.cover, 0.0, 0.0))
+		total += c.cover
 	_map_texture.update(_map_image)
+	# Seen from space, the planet past the map has no simulated weather: it shows the map's average.
+	if _sky_mat != null and not _cells.is_empty():
+		_sky_mat.set_shader_parameter("planet_far_cover", total / _cells.size())
 
 
 ## Same as weather_warp() in weather_map.gdshaderinc.

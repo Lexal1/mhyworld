@@ -14,6 +14,9 @@ class_name DayNight extends Node
 @export var sun_tilt_degrees := 25.0 ## How far the sun's path leans away from straight overhead.
 @export var day_sun_color := Color(1.0, 0.98, 0.92)
 @export var horizon_sun_color := Color(1.0, 0.55, 0.25) ## Also the sunset glow colour in the sky.
+## The sun light (and so its shadows) turns in steps of this many degrees instead of every frame,
+## which stops shadow edges shimmering. 0 = turn every frame.
+@export_range(0.0, 2.0, 0.05) var sun_shadow_step_degrees := 0.25
 
 @export_group("Moon")
 @export var moon_energy := 0.15
@@ -135,8 +138,8 @@ func _exit_tree() -> void:
 
 ## The sun's path is a circle in the XY plane, leaned over by sun_tilt_degrees.
 ## The star field uses the same basis, so stars rotate with the sun.
-func _celestial() -> Basis:
-	var angle := (time - 0.25) * TAU # 0 at sunrise (6:00), PI/2 at noon
+func _celestial(t := time) -> Basis:
+	var angle := (t - 0.25) * TAU # 0 at sunrise (6:00), PI/2 at noon
 	return Basis(Vector3.RIGHT, deg_to_rad(sun_tilt_degrees)) * Basis(Vector3.BACK, angle)
 
 
@@ -152,7 +155,12 @@ func update_environment() -> void:
 
 	# Sun: a light shines along its own -Z, so it travels from the sun toward the ground.
 	var overcast := clouds.overcast()
-	_aim(sun, -sun_dir)
+	# The light itself turns in small steps: rotating it a fraction of a degree every frame
+	# re-rasterizes the shadow map at a new angle each frame, which makes shadow edges shimmer.
+	# The sky's sun disc (sun_dir below) still moves smoothly.
+	var step := sun_shadow_step_degrees / 360.0
+	var stepped_time := roundf(time / step) * step if step > 0.0 else time
+	_aim(sun, -(_celestial(stepped_time) * Vector3.RIGHT))
 	sun.light_energy = sun_energy * smoothstep(0.0, 0.25, h) * lerpf(1.0, 0.35, overcast)
 	sun.light_color = horizon_sun_color.lerp(day_sun_color, smoothstep(0.0, 0.5, h))
 	sun.visible = h > 0.0 # no shadow pass at night
@@ -215,8 +223,9 @@ func _grey_out(c: Color, amount: float) -> Color:
 
 
 func _aim(light: Node3D, travel_dir: Vector3) -> void:
-	# looking_at breaks if the direction is parallel to `up`, so swap `up` when nearly vertical.
-	var up := Vector3.RIGHT if absf(travel_dir.y) > 0.99 else Vector3.UP
+	# `up` is the axis the sun/moon circle around: always perpendicular to their direction, so
+	# looking_at never degenerates and the light never rolls (a roll would shift the shadow map).
+	var up := Basis(Vector3.RIGHT, deg_to_rad(sun_tilt_degrees)) * Vector3.BACK
 	light.global_basis = Basis.looking_at(travel_dir, up)
 
 

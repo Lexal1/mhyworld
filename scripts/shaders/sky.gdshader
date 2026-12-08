@@ -39,7 +39,10 @@ uniform sampler2D planet_texture : source_color, filter_nearest, repeat_enable;
 uniform vec2 planet_center = vec2(0.5); // player's position as 0..1 across the world (space_system.gd)
 uniform float planet_size_near = 1.3;                     // radians, planet shrinks as you rise
 uniform float planet_size_far = 0.7;
-uniform float planet_cloud_scale = 6.0; // noise units across the whole world (lower = bigger clouds)
+uniform float planet_world_size = 2048.0; // blocks across the world (space_system.gd)
+uniform float planet_cloud_pixels = 4.0;  // PSX: planet cloud cells per noise unit (the sky layer's are too small to see from orbit)
+uniform float planet_far_cover = 0.5;     // cover past the weather map, where no weather is simulated (weather.gd: the map's average)
+uniform float planet_far_fade = 300.0;    // blocks past the map's edge over which the weather fades into planet_far_cover
 
 float hash31(vec3 p) {
 	p = fract(p * 0.1031);
@@ -172,11 +175,26 @@ void sky() {
 				vec2 planet_uv = planet_center + off * 0.5;
 				vec3 albedo = textureLod(planet_texture, planet_uv, 0.0).rgb;
 
-				// Clouds, same noise and weather as the sky layer
-				vec2 cp = floor(planet_uv * planet_cloud_scale * cloud_pixels) / cloud_pixels - cloud_offset;
-				float cthr = mix(0.35, -0.55, pow(cloud_cover, 1.5));
+				// Clouds: the same noise, wind and weather cells as the sky layer, so what's overhead is
+				// what you see from orbit (just in bigger pixels). planet_uv is unwrapped, so this is a world XZ.
+				vec2 pxz = planet_uv * planet_world_size;
+				vec2 pcell = floor(pxz / cloud_size * planet_cloud_pixels);
+				vec2 pmid = (pcell + 0.5) / planet_cloud_pixels * cloud_size;
+				float pcover = weather_cover(pmid);
+				if (pcover < 0.0) {
+					pcover = cloud_cover;
+				} else {
+					// The map only covers the cells around the player and repeats its edge past that,
+					// which would smear stripes across the planet, so fade to the average instead.
+					vec2 rmin = g_weather_rect.xy;
+					vec2 rmax = rmin + g_weather_rect.z * g_weather_rect.w;
+					vec2 outside = max(max(rmin - pmid, pmid - rmax), vec2(0.0));
+					pcover = mix(pcover, planet_far_cover, smoothstep(0.0, planet_far_fade, length(outside)));
+				}
+				vec2 cp = pcell / planet_cloud_pixels - cloud_offset;
+				float cthr = mix(0.35, -0.55, pow(pcover, 1.5));
 				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, cloud_phase)));
-				pcov *= smoothstep(0.0, 0.05, cloud_cover); // exactly clear at 0
+				pcov *= smoothstep(0.0, 0.05, pcover); // exactly clear at 0
 				pcov = floor(pcov * 3.0 + 0.5) / 3.0;       // PSX opacity steps
 				albedo = mix(albedo, vec3(0.95), pcov * 0.9);
 				float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 9.0 + 0.5) / 9.0; // PSX: banded
