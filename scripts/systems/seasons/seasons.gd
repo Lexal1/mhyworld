@@ -120,6 +120,21 @@ func climate(biome: Biome) -> Vector2:
 	return c.clamp(Vector2(-1.0, -1.0), Vector2(1.0, 1.0))
 
 
+## Cloud shadow strength right now (Season.cloud_shadows). Seasons turn at midnight; this crossfades
+## over the night around each turn (6pm to 6am), so it's steady all day.
+func cloud_shadows() -> float:
+	if seasons.is_empty(): return 1.0
+	const FADE := 0.25 # days either side of the turn
+	var e := elapsed_days()
+	var i := floori(e)
+	var f := e - i
+	var prev := seasons[posmod(i - 1, seasons.size())].cloud_shadows
+	var cur := seasons[posmod(i, seasons.size())].cloud_shadows
+	var next := seasons[posmod(i + 1, seasons.size())].cloud_shadows
+	var v := lerpf(prev, cur, smoothstep(-FADE, FADE, f))
+	return lerpf(v, next, smoothstep(1.0 - FADE, 1.0 + FADE, f))
+
+
 func weather_weight(weather_id: StringName) -> float:
 	return current.weather_weight(weather_id) if current != null else 1.0
 
@@ -142,6 +157,8 @@ func _build_tiles() -> void:
 		for h in halves:
 			var shown := seasons[h >> 1].texture_for(block.id, h % 2 == 1)
 			if shown == null: shown = own
+			elif shown != own: # chunks must know about every tile a block can show (see BlockSurfaces)
+				BlockSurfaces.add_tiles(i, [shown.TOP, shown.BOTTOM, shown.NORTH, shown.SOUTH, shown.EAST, shown.WEST])
 			for f in FACES:
 				var a := _face(own, f)
 				var b := _face(shown, f)

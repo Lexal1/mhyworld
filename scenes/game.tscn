@@ -55,6 +55,7 @@ transform = Transform3D(4.371139e-08, -1, -8.742278e-08, -1, -4.371139e-08, 0, -
 [node name="Sun" type="DirectionalLight3D" parent="World/Environment/SunPivot" unique_id=840323454]
 transform = Transform3D(-4.3711385e-08, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, -4.3711385e-08, 0, 0, 0)
 shadow_enabled = true
+directional_shadow_mode = 1
 directional_shadow_max_distance = 50.0
 directional_shadow_pancake_size = 1.0
 
@@ -106,8 +107,9 @@ script = ExtResource("7_dinhu")
 cloud_fog_scale = 8.0
 metadata/_custom_type_script = "uid://uhqijh61fc5d"
 
-[node name="Clouds" type="Node" parent="World/Environment" unique_id=1757219053]
+[node name="Clouds" type="Node" parent="World/Environment" unique_id=1757219053 node_paths=PackedStringArray("seasons")]
 script = ExtResource("8_kvuet")
+seasons = NodePath("../Seasons")
 cloud_cover = 0.258
 metadata/_custom_type_script = "uid://cyhr5ih02h0bc"
 

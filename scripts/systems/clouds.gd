@@ -9,6 +9,14 @@ class_name Clouds extends Node
 @export_range(0.0, 2.0) var overcast_brightness := 0.92
 @export_range(0.0, 2.0) var overcast_contrast := 1.0 ## Flatter light, so lower than the clear value.
 
+@export_group("Shadows")
+@export var seasons: Seasons ## Shadow strength per season (Season.cloud_shadows). Unset = always on.
+## Sun height where shadows start fading in (below this they'd be long streaks).
+@export_range(0.0, 1.0) var shadow_min_sun_height := 0.05
+## Sun height where shadows reach full strength. Noon is about 0.9 (cos of DayNight's sun tilt),
+## so this keeps them strongest around midday and weaker towards dawn/dusk.
+@export_range(0.0, 1.0) var shadow_full_sun_height := 0.85
+
 var shadows_enabled := true ## DayNight sets this from the graphics preset.
 
 var _env: Environment
@@ -58,9 +66,12 @@ func update(sun_dir: Vector3, h: float, space_amount: float) -> void:
 
 
 func _update_shadows(sun_dir: Vector3, h: float, space_amount: float) -> void:
-	# Fades out at low sun (long streaks) and in space. Fading with cloud cover (overcast = flat light,
-	# no shadows) is done per pixel in cloud_noise.gdshaderinc, since cover changes across the weather map.
-	var strength := smoothstep(0.05, 0.3, h) * (1.0 - space_amount) * (1.0 if shadows_enabled else 0.0)
+	# Strongest at midday, fading towards dawn/dusk; also scaled by season and gone in space. Fading with
+	# cloud cover (overcast = flat light, no shadows) is done per pixel in cloud_noise.gdshaderinc, since
+	# cover changes across the weather map.
+	var strength := smoothstep(shadow_min_sun_height, shadow_full_sun_height, h) * (1.0 - space_amount)
+	if seasons != null: strength *= seasons.cloud_shadows()
+	if not shadows_enabled: strength = 0.0
 
 	RenderingServer.global_shader_parameter_set("g_sun_dir", sun_dir)
 	var offset: Vector2 = _sky_param("cloud_offset", Vector2.ZERO)

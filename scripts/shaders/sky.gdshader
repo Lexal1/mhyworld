@@ -78,18 +78,20 @@ float perlin(vec3 p) {
 			mix(mix(n001, n101, u.x), mix(n011, n111, u.x), u.y), u.z);
 }
 
-// Centred on 0, so a threshold of 0 covers about half the sky.
-// `octaves` < 4 only for the blurry ambient cubemap, where the fine detail can't be seen.
-float fbm(vec3 p, int octaves) {
-	float sum = 0.0;
-	float amp = 0.5;
-	for (int i = 0; i < octaves; i++) {
-		sum += amp * perlin(p);
-		p = p * 2.03 + vec3(17.1, 9.3, 3.7); // higher octaves also evolve faster in time
-		amp *= 0.5;
-	}
-	return sum;
+// Octaves 0-1 and 2-3 of the cloud fbm, kept apart so the lighting lookup can reuse just the coarse half.
+// lo + hi is exactly the old 4-octave fbm (weather/cloud_noise.gd must stay in step with it).
+float fbm_lo(vec3 p) {
+	return 0.5 * perlin(p) + 0.25 * perlin(p * 2.03 + vec3(17.1, 9.3, 3.7));
 }
+vec3 fbm_hi_point(vec3 p) { // where octave 2 starts, after two of fbm's p = p * 2.03 + offset steps
+	p = p * 2.03 + vec3(17.1, 9.3, 3.7);
+	return p * 2.03 + vec3(17.1, 9.3, 3.7);
+}
+float fbm_hi(vec3 p) {
+	vec3 q = fbm_hi_point(p);
+	return 0.125 * perlin(q) + 0.0625 * perlin(q * 2.03 + vec3(17.1, 9.3, 3.7));
+}
+float fbm4(vec3 p) { return fbm_lo(p) + fbm_hi(p); }
 
 vec3 stars(vec3 dir) {
 	vec3 d = (celestial_basis * dir) * 70.0;
@@ -102,16 +104,16 @@ vec3 stars(vec3 dir) {
 }
 
 // Returns (u, v, inside). Maps a view direction onto a square facing `body_dir`.
-// `size` is the half-width in radians, same meaning as before.
+// `size` is the half-width in radians. Branchless: behind the viewer, inside is 0.
 vec3 body_uv(vec3 dir, vec3 body_dir, float size, vec3 up_axis) {
 	float c = dot(dir, body_dir);
-	if (c <= 0.0) return vec3(0.0);
-	vec3 off = dir / c - body_dir;
+	float front = step(1e-4, c);
+	vec3 off = dir / max(c, 1e-4) - body_dir;
 	vec3 right = normalize(cross(body_dir, up_axis));
 	vec2 p = vec2(dot(off, right), dot(off, up_axis)) / tan(size) * 0.5 + 0.5;
 	p.y = 1.0 - p.y; // texture v runs downward
-	float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
-	return vec3(p, inside);
+	vec2 in2 = step(vec2(0.0), p) * step(p, vec2(1.0));
+	return vec3(clamp(p, 0.0, 1.0), in2.x * in2.y * front);
 }
 
 // Picks one cell of a row-major atlas (frame 0 = top-left).
@@ -121,6 +123,13 @@ vec2 atlas_uv(vec2 uv, vec2 grid, float frame) {
 	return (cell + uv) / grid;
 }
 
+// weather_cover() returns -1 without a weather map; fall back to `fallback` without branching.
+float cover_or(float cover, float fallback) {
+	return mix(cover, fallback, step(cover, -0.5));
+}
+
+// Branching here is only on uniforms or compile-time constants (AT_CUBEMAP_PASS), which every pixel
+// takes the same way, so they cost nothing; per-pixel decisions are masks instead.
 void sky() {
 	vec3 dir = EYEDIR;
 	float y = max(dir.y, 0.0); // below the horizon we just keep the horizon colour (matches the fog)
@@ -132,7 +141,8 @@ void sky() {
 	// Warm glow on the side of the sky facing the sun, strongest at sunrise/sunset
 	vec2 flat_dir = normalize(dir.xz + vec2(1e-5));
 	vec2 flat_sun = normalize(sun_dir.xz + vec2(1e-5));
-	float facing = pow(max(dot(flat_dir, flat_sun), 0.0), 3.0);
+	float sun_side = max(dot(flat_dir, flat_sun), 0.0);
+	float facing = sun_side * sun_side * sun_side;
 	float band = 1.0 - smoothstep(0.0, 0.75, y);
 	float glow_w = floor(dusk * facing * band * 0.85 * 5.0 + 0.5) / 5.0; // PSX: banded sunset
 	col = mix(col, glow_color, glow_w);
@@ -161,7 +171,6 @@ void sky() {
 		if (star_amount > 0.0) {
 			col += stars(dir) * star_amount * above; // first, so the moon draws over them
 
-			vec3 m = body_uv(dir, -sun_dir, moon_size, up_axis);
 			float mc = max(-sun_cos, 0.0);
 			float mc2 = mc * mc;
 			float mc6 = mc2 * mc2 * mc2;
@@ -169,133 +178,121 @@ void sky() {
 			float mc24 = mc12 * mc12;
 			float moon_halo = floor(mc24 * mc24 * 4.0) / 4.0 * 0.15; // pow(mc, 48)
 			col += vec3(0.5, 0.6, 1.0) * moon_halo * star_amount * above;
-			if (m.z > 0.5) {
-				vec4 t = textureLod(moon_texture, atlas_uv(m.xy, moon_atlas, moon_frame), 0.0);
-				col = mix(col, t.rgb * 1.5, t.a * star_amount * horizon_cut);
-			}
+
+			vec3 m = body_uv(dir, -sun_dir, moon_size, up_axis);
+			vec4 mt = textureLod(moon_texture, atlas_uv(m.xy, moon_atlas, moon_frame), 0.0);
+			col = mix(col, mt.rgb * 1.5, mt.a * star_amount * horizon_cut * m.z);
 		}
 
 		vec3 s = body_uv(dir, sun_dir, sun_size, up_axis);
-		if (s.z > 0.5) {
-			vec4 t = textureLod(sun_texture, atlas_uv(s.xy, sun_atlas, sun_frame), 0.0);
-			vec3 tint = mix(vec3(1.0, 0.95, 0.85), glow_color, dusk * 0.7);
-			col = mix(col, t.rgb * tint * 2.0, t.a * horizon_cut);
-		}
+		vec4 st = textureLod(sun_texture, atlas_uv(s.xy, sun_atlas, sun_frame), 0.0);
+		vec3 sun_tint = mix(vec3(1.0, 0.95, 0.85), glow_color, dusk * 0.7);
+		col = mix(col, st.rgb * sun_tint * 2.0, st.a * horizon_cut * s.z);
 
-		if (dir.y < 0.0 && space_amount > 0.0) {
+		// The planet below you, only while in space (a uniform, so no divergence).
+		if (space_amount > 0.0) {
 			float R = mix(planet_size_near, planet_size_far, space_amount);
 			vec2 off = dir.xz / sin(R);          // position on the disc, -1..1
 			float r2 = dot(off, off);
-			if (r2 < 1.0) {
-				vec3 n = vec3(off.x, sqrt(1.0 - r2), off.y); // sphere normal (x, up, z)
-				vec2 planet_uv = planet_center + off * 0.5;
-				vec3 albedo = textureLod(planet_texture, planet_uv, 0.0).rgb;
+			float on_disc = step(dir.y, 0.0) * step(r2, 1.0);
+			vec3 n = vec3(off.x, sqrt(max(1.0 - r2, 0.0)), off.y); // sphere normal (x, up, z)
+			vec2 planet_uv = planet_center + off * 0.5;
+			vec3 albedo = textureLod(planet_texture, planet_uv, 0.0).rgb;
 
-				// Clouds: the same noise, wind and weather cells as the sky layer, so what's overhead is
-				// what you see from orbit (just in bigger pixels). planet_uv is unwrapped, so this is a world XZ.
-				vec2 pxz = planet_uv * planet_world_size;
-				vec2 pcell = floor(pxz / cloud_size * planet_cloud_pixels);
-				vec2 pmid = (pcell + 0.5) / planet_cloud_pixels * cloud_size;
-				float pcover = weather_cover(pmid);
-				if (pcover < 0.0) {
-					pcover = cloud_cover;
-				} else {
-					// The map only covers the cells around the player and repeats its edge past that,
-					// which would smear stripes across the planet, so fade to the average instead.
-					vec2 rmin = g_weather_rect.xy;
-					vec2 rmax = rmin + g_weather_rect.z * g_weather_rect.w;
-					vec2 outside = max(max(rmin - pmid, pmid - rmax), vec2(0.0));
-					pcover = mix(pcover, planet_far_cover, smoothstep(0.0, planet_far_fade, length(outside)));
-				}
-				vec2 cp = pcell / planet_cloud_pixels - cloud_offset;
-				float cthr = mix(0.35, -0.55, pow(pcover, 1.5));
-				float pcov = smoothstep(cthr, cthr + cloud_softness, fbm(vec3(cp, cloud_phase), 4));
-				pcov *= smoothstep(0.0, 0.05, pcover); // exactly clear at 0
-				pcov = floor(pcov * 3.0 + 0.5) / 3.0;       // PSX opacity steps
-				albedo = mix(albedo, vec3(0.95), pcov * 0.9);
-				float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 9.0 + 0.5) / 9.0; // PSX: banded
-				vec3 planet = albedo * (0.06 + 0.94 * light);
-				planet += vec3(0.3, 0.5, 1.0) * pow(1.0 - n.y, 3.0) * (0.15 + 0.85 * light); // edge haze
-				float vis = floor(smoothstep(0.1, 0.6, space_amount) * 4.0 + 0.5) / 4.0;
-				col = mix(col, planet, vis);
-			}
+			// Clouds: the same noise, wind and weather cells as the sky layer, so what's overhead is
+			// what you see from orbit (just in bigger pixels). planet_uv is unwrapped, so this is a world XZ.
+			vec2 pxz = planet_uv * planet_world_size;
+			vec2 pcell = floor(pxz / cloud_size * planet_cloud_pixels);
+			vec2 pmid = (pcell + 0.5) / planet_cloud_pixels * cloud_size;
+			float pmap = weather_cover(pmid);
+			// The map only covers the cells around the player and repeats its edge past that,
+			// which would smear stripes across the planet, so fade to the average instead.
+			vec2 rmin = g_weather_rect.xy;
+			vec2 rmax = rmin + g_weather_rect.z * g_weather_rect.w;
+			vec2 outside = max(max(rmin - pmid, pmid - rmax), vec2(0.0));
+			float pfar = mix(pmap, planet_far_cover, smoothstep(0.0, planet_far_fade, length(outside)));
+			float pcover = mix(pfar, cloud_cover, step(pmap, -0.5)); // no map: the cover over the player
+			vec2 cp = pcell / planet_cloud_pixels - cloud_offset;
+			float cthr = mix(0.35, -0.55, pow(pcover, 1.5));
+			float pcov = smoothstep(cthr, cthr + cloud_softness, fbm4(vec3(cp, cloud_phase)));
+			pcov *= smoothstep(0.0, 0.05, pcover); // exactly clear at 0
+			pcov = floor(pcov * 3.0 + 0.5) / 3.0;       // PSX opacity steps
+			albedo = mix(albedo, vec3(0.95), pcov * 0.9);
+			float light = floor(clamp(dot(n, sun_dir), 0.0, 1.0) * 9.0 + 0.5) / 9.0; // PSX: banded
+			vec3 planet = albedo * (0.06 + 0.94 * light);
+			float rim = 1.0 - n.y;
+			planet += vec3(0.3, 0.5, 1.0) * (rim * rim * rim) * (0.15 + 0.85 * light); // edge haze
+			float vis = floor(smoothstep(0.1, 0.6, space_amount) * 4.0 + 0.5) / 4.0;
+			col = mix(col, planet, vis * on_disc);
 		}
 	}
 
-	// Clouds: the sky is treated as a flat layer overhead
-	float t = (cloud_height - camera_pos.y) / (dir.y + 1e-5);
-	if (abs(dir.y) > 0.001 && t > 0.0 && space_amount < 1.0) {
+	// Clouds: the sky is treated as a flat layer overhead. Gone entirely in space (a uniform).
+	if (space_amount < 1.0) {
+		float dh = cloud_height - camera_pos.y;
+		float t_raw = dh / (dir.y + 1e-5);
+		// Rays that never reach the layer are masked out; t is clamped so they stay finite (0 * inf = NaN).
+		float ray_ok = step(0.001, abs(dir.y)) * step(0.0, t_raw);
+		float t = clamp(t_raw, 0.0, 1e5);
 		vec2 hit = camera_pos.xz + dir.xz * t;
 		vec2 cell = floor(hit / cloud_size * cloud_pixels); // PSX: the cloud pixel this ray lands in
 
-		// Everything that fades the clouds without the noise, worked out first so the costly noise can be
-		// skipped wherever it couldn't show (fogged out, edge-on, inside the layer, clear weather).
 		// Same depth fog as the terrain. Once per cloud pixel (from its centre), so the fade doesn't cut the
 		// big pixels into curved slivers, and after the opacity steps, so it fades smoothly instead of in bands.
 		vec2 mid = (cell + 0.5) / cloud_pixels * cloud_size;
-		float cell_dist = length(vec3(mid.x - camera_pos.x, cloud_height - camera_pos.y, mid.y - camera_pos.z));
+		float cell_dist = length(vec3(mid.x - camera_pos.x, dh, mid.y - camera_pos.z));
 		float fog_fade = 1.0 - pow(clamp(cell_dist / max(fog_end, 0.001), 0.0, 1.0), fog_curve);
-		float fade = smoothstep(0.0, 0.15, abs(dir.y))                      // was dir.y
-				* smoothstep(0.0, 6.0, abs(cloud_height - camera_pos.y)) // thin out while inside the layer
-				* (1.0 - space_amount);                                  // gone in space
 
-		// Rounded to thirds below, so anything under 1/6 is no cloud at all.
-		if (fog_fade > 0.0 && fade >= 1.0 / 6.0) {
-			// Cover of the weather cell this bit of sky is over, so distant storms and clear patches show.
-			// Sampled once per cloud pixel: per screen pixel, the edges would cut the big pixels into slivers.
-			float cover = weather_cover(mid);
-			if (cover < 0.0) cover = cloud_cover;
-			fade *= smoothstep(0.0, 0.05, cover); // exactly clear at 0
+		// Cover of the weather cell this bit of sky is over, so distant storms and clear patches show.
+		// Sampled once per cloud pixel: per screen pixel, the edges would cut the big pixels into slivers.
+		float cover = cover_or(weather_cover(mid), cloud_cover);
 
-			if (fade >= 1.0 / 6.0) {
-				vec2 plane = cell / cloud_pixels - cloud_offset;
-				vec3 p = vec3(plane, cloud_phase);
-				// The ambient cubemap is blurred to mush, so the two finest octaves wouldn't show there.
-				int octaves = AT_CUBEMAP_PASS ? 2 : 4;
+		float fade = smoothstep(0.0, 0.15, abs(dir.y))         // edge-on
+				* smoothstep(0.0, 6.0, abs(dh))                // thin out while inside the layer
+				* (1.0 - space_amount)                         // gone in space
+				* smoothstep(0.0, 0.05, cover)                 // exactly clear at 0
+				* ray_ok;
 
-				// Coverage: a lower threshold lets more of the noise count as cloud.
-				// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).
-				float thr = mix(0.35, -0.55, pow(cover, 1.5));
-				float density = fbm(p, octaves);
-				float cov = smoothstep(thr, thr + cloud_softness, density) * fade;
-				cov = floor(cov * 3.0 + 0.5) / 3.0; // PSX: a few opacity steps instead of soft edges
-				cov *= fog_fade;
+		vec3 p = vec3(cell / cloud_pixels - cloud_offset, cloud_phase);
 
-				// The second noise lookup (for lighting) only where there's cloud to light.
-				if (cov > 0.0) {
-					// Cheap lighting: if it's thinner toward the sun, we're near a sunlit edge.
-					float density_sun = fbm(p + vec3(flat_sun * 0.12, 0.0), octaves);
-					float lit = step(density_sun, density); // PSX: two tones, lit or shaded
+		// Coverage: a lower threshold lets more of the noise count as cloud.
+		// pow() makes the slider feel even (0.5 = partly cloudy, 1.0 = solid overcast).
+		float thr = mix(0.35, -0.55, pow(cover, 1.5));
+		// The ambient cubemap is blurred to mush, so the two finest octaves wouldn't show there.
+		float lo = fbm_lo(p);
+		float density = AT_CUBEMAP_PASS ? lo : lo + fbm_hi(p);
+		float cov = smoothstep(thr, thr + cloud_softness, density) * fade;
+		cov = floor(cov * 3.0 + 0.5) / 3.0; // PSX: a few opacity steps instead of soft edges
+		cov *= fog_fade;
 
-					// Heavy cover = darker, greyer clouds.
-					float overcast = smoothstep(0.6, 1.0, cover);
+		// Cheap lighting: if it's thinner toward the sun, we're near a sunlit edge. Only the coarse
+		// octaves (the fine ones barely move a lit/shaded edge), compared against the same octaves here.
+		float lo_sun = fbm_lo(p + vec3(flat_sun * 0.12, 0.0));
+		float lit = step(lo_sun, lo); // PSX: two tones, lit or shaded
 
-					// Clouds on the sun's side of the sky glow more at dusk.
-					float sun_side = max(dot(flat_dir, flat_sun), 0.0);
-					float tint = dusk * mix(0.5, 1.0, sun_side * sun_side);
-					vec3 lit_col = mix(vec3(1.0), glow_color, tint) * mix(1.0, 0.6, overcast);
+		// Heavy cover = darker, greyer clouds.
+		float overcast = smoothstep(0.6, 1.0, cover);
 
-					// Shaded undersides go from blue-grey (day) to purple (dusk).
-					vec3 shade_tone = mix(vec3(0.55, 0.6, 0.75), vec3(0.45, 0.4, 0.6), dusk);
-					vec3 shade_col = lit_col * mix(shade_tone, vec3(0.5, 0.52, 0.58), overcast);
+		// Clouds on the sun's side of the sky glow more at dusk.
+		float tint = dusk * mix(0.5, 1.0, sun_side * sun_side);
+		vec3 lit_col = mix(vec3(1.0), glow_color, tint) * mix(1.0, 0.6, overcast);
 
-					// Keep clouds lit while the sun is near the horizon, but not once it's well below it.
-					float dusk_light = dusk * smoothstep(-0.2, 0.0, sun_dir.y) * 0.8;
-					float brightness = max(mix(0.05, 1.0, daylight), dusk_light);
-					vec3 cloud = mix(shade_col, lit_col, lit) * brightness;
-					// The ambient light is sampled from this sky. Bright white clouds would flood the world with light
-					// (more cloud = brighter), so the ambient copy of the clouds is much dimmer than what you see.
-					if (AT_CUBEMAP_PASS) cloud *= 0.35;
-					col = mix(col, cloud, cov * mix(0.95, 1.0, overcast));
-				}
-			}
-		}
+		// Shaded undersides go from blue-grey (day) to purple (dusk).
+		vec3 shade_tone = mix(vec3(0.55, 0.6, 0.75), vec3(0.45, 0.4, 0.6), dusk);
+		vec3 shade_col = lit_col * mix(shade_tone, vec3(0.5, 0.52, 0.58), overcast);
+
+		// Keep clouds lit while the sun is near the horizon, but not once it's well below it.
+		float dusk_light = dusk * smoothstep(-0.2, 0.0, sun_dir.y) * 0.8;
+		float brightness = max(mix(0.05, 1.0, daylight), dusk_light);
+		vec3 cloud = mix(shade_col, lit_col, lit) * brightness;
+		// The ambient light is sampled from this sky. Bright white clouds would flood the world with light
+		// (more cloud = brighter), so the ambient copy of the clouds is much dimmer than what you see.
+		cloud *= AT_CUBEMAP_PASS ? 0.35 : 1.0;
+		col = mix(col, cloud, cov * mix(0.95, 1.0, overcast));
 	}
 
 	// Darker "ground" in the ambient cubemap, so downward faces aren't lit like the sky.
-	if (AT_CUBEMAP_PASS) {
-		col *= mix(1.0, 0.45, 1.0 - smoothstep(-0.25, 0.0, dir.y));
-	}
+	col *= AT_CUBEMAP_PASS ? mix(1.0, 0.45, 1.0 - smoothstep(-0.25, 0.0, dir.y)) : 1.0;
 
 	COLOR = col;
 }
