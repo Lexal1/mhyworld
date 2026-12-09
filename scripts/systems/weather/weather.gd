@@ -301,7 +301,9 @@ func _update_local() -> void:
 			sum += c.intensity * weights[i]
 			total += weights[i]
 	_rain_potential = sum / total if total > 0.0 else 0.0
-	intensity = _rain_potential * _overhead
+	# Fog-only weathers don't fall from the clouds, so they skip the overhead check.
+	var from_clouds := _precip_type != null and _precip_type.precipitation != null
+	intensity = _rain_potential * (_overhead if from_clouds else 1.0)
 	clouds.set_cloud_cover(cover)
 	var here: WeatherCell = _cells.get(_center)
 	current = here.type if here != null else null
@@ -310,7 +312,7 @@ func _update_local() -> void:
 ## How much of the sky right above the player has clouds thick enough to rain, 0..1.
 ## Looks at the same cloud pixels the sky draws, straight up (the wind's slant is ignored).
 func _measure_overhead() -> float:
-	if _precip_type == null: return 0.0
+	if _precip_type == null or _precip_type.precipitation == null: return 0.0
 	var size := _cloud_size()
 	var pixels := _sky_float("cloud_pixels", 32.0)
 	var softness := _sky_float("cloud_softness", 0.2)
@@ -721,7 +723,7 @@ func _update_sound() -> void:
 
 ## True while precipitation is falling over the player.
 func is_precipitating() -> bool:
-	return _precip_type != null and intensity > SILENT
+	return _precip_type != null and _precip_type.precipitation != null and intensity > SILENT
 
 
 ## Wind as a vector with length 0..1, on world X/Z.

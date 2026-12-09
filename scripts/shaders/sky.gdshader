@@ -17,6 +17,7 @@ uniform float sun_size = 0.045;   // angular radius in radians (real sun is ~0.0
 uniform sampler2D sun_texture : source_color, filter_nearest, repeat_disable;
 uniform vec2 sun_atlas = vec2(1.0, 1.0);   // columns, rows
 uniform float sun_frame = 0.0;
+uniform float sun_visibility : hint_range(0.0, 1.0) = 1.0; // fog.gd: 0 hides the sun and its halo (thick fog)
 
 uniform float moon_size = 0.05;
 uniform sampler2D moon_texture : source_color, filter_nearest, repeat_disable;
@@ -160,7 +161,7 @@ void sky() {
 	float sc12 = sc6 * sc6;
 	float halo = sc12 * sc12 * 0.35 + sc6 * 0.12;
 	halo = floor(halo * 24.0) / 32.0; // PSX: stepped halo
-	col += halo_col * halo * sun_up * above;
+	col += halo_col * halo * sun_up * above * sun_visibility;
 
 	// Sun, moon and stars are left out of the ambient-light cubemap so they don't light the world twice.
 	if (!AT_CUBEMAP_PASS) {
@@ -187,7 +188,7 @@ void sky() {
 		vec3 s = body_uv(dir, sun_dir, sun_size, up_axis);
 		vec4 st = textureLod(sun_texture, atlas_uv(s.xy, sun_atlas, sun_frame), 0.0);
 		vec3 sun_tint = mix(vec3(1.0, 0.95, 0.85), glow_color, dusk * 0.7);
-		col = mix(col, st.rgb * sun_tint * 2.0, st.a * horizon_cut * s.z);
+		col = mix(col, st.rgb * sun_tint * 2.0, st.a * horizon_cut * s.z * sun_visibility);
 
 		// The planet below you, only while in space (a uniform, so no divergence).
 		if (space_amount > 0.0) {

@@ -65,8 +65,12 @@ func update(delta: float, intensity_ease: float) -> void:
 
 
 ## True while precipitation is actually falling here (not just a wet weather with clouds still building).
+## A fog-only weather (fog_end but no precipitation scene) counts too, so its intensity drives the fog;
+## it doesn't wait for clouds.
 func is_precipitating() -> bool:
-	return type != null and type.precipitation != null and cover >= type.precipitation_min_cover
+	if type == null: return false
+	if type.precipitation == null: return type.fog_end > 0.0
+	return cover >= type.precipitation_min_cover
 
 
 func _pick_intensity() -> void:

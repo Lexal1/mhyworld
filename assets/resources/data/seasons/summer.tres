@@ -28,11 +28,11 @@ script = ExtResource("1_season")
 id = &"summer"
 temperature = 0.35
 humidity = -0.15
-cloud_shadows = 1.0
 weather_weights = Dictionary[StringName, float]({
 &"clear": 1.5,
 &"rain": 0.6
 })
+cloud_shadows = 1.0
 early_textures = Dictionary[StringName, ExtResource("2_atlas")]({
 &"leaf_soft": SubResource("Resource_s0quc")
 })
