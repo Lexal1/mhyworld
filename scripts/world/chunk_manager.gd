@@ -297,6 +297,7 @@ func _remove_chunk(c: Chunk) -> void:
 	if _chunk_map.get(key) == c: _chunk_map.erase(key)
 	_map_mutex.unlock()
 	remove_child(c) # gone from _chunks() right now, not at end of frame
+	c.destroy_blocks()
 	c.queue_free()
 
 #endregion

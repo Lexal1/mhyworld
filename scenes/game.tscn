@@ -18,6 +18,7 @@
 [ext_resource type="Script" uid="uid://bxdsd4qieh1in" path="res://scripts/systems/fluid/fluid_system.gd" id="fluid_sys"]
 [ext_resource type="Script" uid="uid://b4jwdqssw0jci" path="res://scripts/systems/fluid/melt_system.gd" id="melt_sys"]
 [ext_resource type="Script" uid="uid://c7k1ipefgl42y" path="res://scripts/world/player_chunk_interaction.gd" id="player_chunks"]
+[ext_resource type="Script" path="res://scripts/systems/support_system.gd" id="support_sys"]
 [ext_resource type="Script" uid="uid://cua2bv7blwdpp" path="res://scripts/systems/seasons/seasons.gd" id="seasons_sys"]
 [ext_resource type="Resource" uid="uid://bxunda2tptasw" path="res://assets/resources/data/seasons/autumn.tres" id="season_autumn"]
 [ext_resource type="Script" uid="uid://b3to5oaw5i80y" path="res://scripts/systems/seasons/season.gd" id="season_res"]
@@ -32,7 +33,7 @@
 [node name="Game" type="Node3D" unique_id=1003255847]
 script = ExtResource("1_5dhsp")
 
-[node name="World" type="Node3D" parent="." unique_id=1238160995 node_paths=PackedStringArray("player", "chunks", "fluids", "player_chunks", "fire", "entities")]
+[node name="World" type="Node3D" parent="." unique_id=1238160995 node_paths=PackedStringArray("player", "chunks", "fluids", "player_chunks", "fire", "support", "entities")]
 unique_name_in_owner = true
 script = ExtResource("2_0tnpc")
 player = NodePath("../Player")
@@ -40,6 +41,7 @@ chunks = NodePath("ChunkManager")
 fluids = NodePath("FluidChunks")
 player_chunks = NodePath("PlayerChunks")
 fire = NodePath("FireSystem")
+support = NodePath("SupportSystem")
 entities = NodePath("Entities")
 
 [node name="Environment" type="Node" parent="World" unique_id=1344819257]
@@ -111,6 +113,9 @@ metadata/_custom_type_script = "uid://cyhr5ih02h0bc"
 
 [node name="FireSystem" type="Node" parent="World" unique_id=363357584]
 script = ExtResource("fire_sys")
+
+[node name="SupportSystem" type="Node" parent="World" unique_id=1406731552]
+script = ExtResource("support_sys")
 
 [node name="ChunkManager" type="Node" parent="World" unique_id=1631016413 node_paths=PackedStringArray("player")]
 script = ExtResource("chunk_mgr")

@@ -78,6 +78,7 @@ func on_place_block(pos: Vector3, block_idx: int) -> void:
 	var chunk := _chunks.get_chunk(_chunks.chunk_of_block(block_pos))
 	if chunk == null or not chunk.hasChunkGenerated: return
 	if not is_breaking and will_collide_with_player(pos): return
+	if not is_breaking and not _world.support.can_exist(BlockRegistry.get_by_idx(block_idx), block_pos): return
 	if not chunk.blocksMutex.try_lock(): return
 
 	var local := _chunks.local_in_chunk(block_pos)
@@ -92,10 +93,11 @@ func on_place_block(pos: Vector3, block_idx: int) -> void:
 	chunk.blocksMutex.unlock()
 
 	_fire.block_changed(chunk, i)
+	_world.support.block_changed(block_pos, old_idx)
 	chunk.request_remesh()
 	_chunks.remesh_border_neighbors(chunk, local)
 	if is_breaking:
-		_drop_block(old_block, pos)
+		drop_block(old_block, pos)
 		player.play_break_sfx()
 	else:
 		player.inventory.remove(BlockRegistry.get_by_idx(block_idx).id)
@@ -107,7 +109,7 @@ func on_break_block(pos: Vector3) -> void:
 
 
 ## `block_center` is already the middle of the broken block.
-func _drop_block(block: Block, block_center: Vector3) -> void:
+func drop_block(block: Block, block_center: Vector3) -> void:
 	if block == null or block.id == &"air" or block is FluidBlock: return
 	_world.spawn_entity(DROPPED_ITEM_SCENE, block_center, func(e: Entity):
 		var item := e.get_component(ItemComponent) as ItemComponent
@@ -162,6 +164,7 @@ func on_add_component(pos: Vector3, component: StringName) -> void:
 
 	if new_idx != old_idx:
 		_fire.block_changed(chunk, i)
+		_world.support.block_changed(block_pos, old_idx)
 		chunk.request_remesh()
 		_chunks.remesh_border_neighbors(chunk, local)
 

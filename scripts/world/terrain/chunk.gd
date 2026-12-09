@@ -94,14 +94,29 @@ func generate_and_update() -> int:
 
 
 func _generate_and_update() -> void:
-	# A regenerated chunk must drop its old block tags (e.g. lights).
-	for key in block_tags:
-		var obj: Variant = block_tags[key]
-		if obj.has_method("queue_free"):
-			obj.queue_free.call_deferred()
-	block_tags = {}
+	destroy_blocks() # the old terrain goes away, so its blocks get their destroy hooks
 	_generate()
 	update()
+
+
+## Runs on_block_destroyed for every block that could have something to clean up
+## (components, or additions), then drops all per-block data. For regenerating or unloading.
+func destroy_blocks() -> void:
+	blocksMutex.lock()
+	var table := BlockRegistry.hook_table # empty in the editor: only additions run there
+	for i in blocks.size():
+		var b := blocks[i]
+		@warning_ignore("integer_division")
+		var local := Vector3i(i % SX, i / LAYER, (i / SX) % SZ)
+		if (b < table.size() and table[b] == 1) or block_components.has(local):
+			BlockRegistry.get_by_idx(b).on_block_destroyed(local, chunk_position, self)
+	# Anything a hook didn't clean up (e.g. state from a component that was switched off).
+	for key in block_tags:
+		var obj: Variant = block_tags[key]
+		if obj is Node: (obj as Node).queue_free.call_deferred()
+	block_tags = {}
+	block_components = {}
+	blocksMutex.unlock()
 
 
 #region TerrainGen

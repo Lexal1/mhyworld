@@ -12,6 +12,7 @@ class_name BlockDef extends Node
 @export var step_sound: AudioStream
 @export var flammable: FlammableData
 @export var additions: Array[AdditionThreshold] = []
+@export var support: BlockSupport ## null = stands on its own. Otherwise breaks without nearby supporting blocks.
 
 func build() -> SceneBlock:
 	var block := SceneBlock.new(id, solid)
@@ -23,6 +24,7 @@ func build() -> SceneBlock:
 	block.step_sound = step_sound
 	block.flammable = flammable
 	block.additions = additions
+	block.support = support
 	if atlas_position != null:
 		block.atlas_position = atlas_position
 	for child in get_children():

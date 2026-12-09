@@ -8,11 +8,13 @@ class_name World extends Node3D
 @export var fluids: FluidChunkManager
 @export var player_chunks: PlayerChunkInteraction
 @export var fire: FireSystem
+@export var support: SupportSystem
 @export var entities: Node3D ## Parent for every spawned entity.
 
 
 func _ready() -> void:
 	fire.world = self
+	support.world = self
 
 	fluids.setup(self, chunks)
 	player_chunks.setup(self, chunks, fluids, fire)

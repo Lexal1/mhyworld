@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BlockSupport" format=3]
+
+[ext_resource type="Script" path="res://scripts/blocks/block_support.gd" id="1_supp"]
+
+[resource]
+script = ExtResource("1_supp")
+blocks = Array[StringName]([&"grass", &"grass_dry", &"grass_scorched", &"grass_snow", &"turf"])
+reach = 1
+directions = 2

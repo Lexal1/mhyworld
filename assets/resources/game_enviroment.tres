@@ -33,6 +33,8 @@ shader_parameter/space_amount = 0.0
 shader_parameter/camera_pos = Vector3(0, 0, 0)
 shader_parameter/cloud_height = 90.0
 shader_parameter/cloud_size = 64.0
+shader_parameter/fog_end = 320.0
+shader_parameter/fog_curve = 3.0
 shader_parameter/planet_center = Vector2(0.5, 0.5)
 shader_parameter/planet_size_near = 1.3
 shader_parameter/planet_size_far = 0.7
@@ -42,8 +44,8 @@ shader_parameter/planet_far_cover = 0.5
 shader_parameter/planet_far_fade = 300.0
 
 [sub_resource type="Sky" id="Sky_l1xyv"]
-process_mode = 3
 sky_material = SubResource("ShaderMaterial_e20dn")
+process_mode = 3
 
 [resource]
 background_mode = 2

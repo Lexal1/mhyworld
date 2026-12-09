@@ -173,12 +173,14 @@ func _burn_out(chunk: Chunk, cf: ChunkFire, i: int, fl: FlammableData) -> bool:
 		ash = BlockRegistry.get_idx_of(&"air")
 	if not chunk.blocksMutex.try_lock(): return false
 	var local := _local_of(i)
-	var old := BlockRegistry.get_by_idx(chunk.blocks[i])
+	var old_idx := chunk.blocks[i]
+	var old := BlockRegistry.get_by_idx(old_idx)
 	old.on_block_destroyed(local, chunk.chunk_position, chunk)
 	chunk.block_components.erase(local)
 	chunk.blocks[i] = ash
 	chunk.blocksMutex.unlock()
 	_remove(cf, i)
+	world.support.block_changed(chunk.chunk_position * Global.CHUNK_SIZE + local, old_idx)
 	chunk.request_remesh()
 	world._remesh_border_neighbors(chunk, local)
 	return true

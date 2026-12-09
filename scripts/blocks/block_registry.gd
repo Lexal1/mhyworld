@@ -11,6 +11,10 @@ var hook_table := PackedByteArray()  # hook_table[idx] = 1 if the block has comp
 var _scene_roots: Array[Node] = [] # templates stay alive; components live in them
 var _flammable: Array[FlammableData] = [] # idx -> FlammableData, or null
 var blanket: Array[AdditionThreshold] = [] ## Rules that apply to every block.
+var support_table := PackedByteArray() ## support_table[idx] = 1 if the block needs support (Block.support)
+var supporter_table := PackedByteArray() ## supporter_table[idx] = 1 if some block's support lists it
+## Offsets from a changed block to every block whose support could reach it (the mirrored union of all support boxes).
+var support_scan := AABB()
 
 
 func _ready() -> void:
@@ -63,6 +67,25 @@ func _build_solid_table() -> void:
 		b.rules.append_array(blanket)
 		b.rules.append_array(b.additions)
 		b.can_fireproof = b.rules.any(func(t: AdditionThreshold) -> bool: return t.fireproof)
+	_build_support_tables()
+
+
+func _build_support_tables() -> void:
+	support_table.resize(_blocks.size())
+	supporter_table.resize(_blocks.size())
+	support_table.fill(0)
+	supporter_table.fill(0)
+	var first := true
+	for i in _blocks.size():
+		var s := _blocks[i].support
+		if s == null: continue
+		support_table[i] = 1
+		for j in _blocks.size():
+			if s.is_supporter(j): supporter_table[j] = 1
+		var b := s.box()
+		var mirrored := AABB(-b.end, b.size)
+		support_scan = mirrored if first else support_scan.merge(mirrored)
+		first = false
 
 
 func get_by_id(id: StringName) -> Block:

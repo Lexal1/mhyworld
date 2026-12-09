@@ -11,6 +11,7 @@ class_name Block extends Resource
 @export var step_sound: AudioStream ## Played when walking on top of this block. Empty = silent.
 @export var flammable: FlammableData ## null = fire ignores this block.
 @export var additions: Array[AdditionThreshold] = [] ## Empty = accepts no components.
+@export var support: BlockSupport ## null = stands on its own. Otherwise breaks without nearby supporting blocks.
 @export var tinted := false ## Top face takes the world's grass tint, which drifts across the map (see TerrainGenerator.grass_tint_at).
 
 var rules: Array[AdditionThreshold] = [] ## Blanket rules + own additions. Filled by BlockRegistry.

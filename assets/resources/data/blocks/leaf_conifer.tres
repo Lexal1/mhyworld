@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://38omglm58kjh" path="res://scripts/components/blocks/leaf_flammable.tres" id="3_on5yt"]
 [ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="4_k0uxd"]
 [ext_resource type="AudioStream" uid="uid://cccjvxi6m4tjn" path="res://assets/audio/sfx/block_softpowder.wav" id="5_ntthb"]
+[ext_resource type="Script" uid="uid://d523aa7pdaao" path="res://scripts/blocks/block_support.gd" id="6_nuwl8"]
 
 [sub_resource type="Resource" id="Resource_mje64"]
 script = ExtResource("2_nuwl8")
@@ -16,6 +17,13 @@ WEST = Vector2(2, 3)
 EAST = Vector2(2, 3)
 metadata/_custom_type_script = "uid://c2j5n5wf30urt"
 
+[sub_resource type="Resource" id="Resource_orsaj"]
+script = ExtResource("6_nuwl8")
+blocks = Array[StringName]([&"log_hardwood"])
+reach = 3
+directions = 62
+metadata/_custom_type_script = "uid://d523aa7pdaao"
+
 [resource]
 script = ExtResource("4_k0uxd")
 id = &"leaf_conifer"
@@ -25,4 +33,4 @@ recycle = Dictionary[StringName, int]({
 })
 step_sound = ExtResource("5_ntthb")
 flammable = ExtResource("3_on5yt")
-metadata/_custom_type_script = "uid://bvocj4r036lxu"
+support = SubResource("Resource_orsaj")

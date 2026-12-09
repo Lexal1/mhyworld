@@ -52,5 +52,5 @@ func on_block_created(block: Block, pos: Vector3, chunk: StaticBody3D) -> void:
 
 func on_block_destroyed(block: Block, pos: Vector3, chunk: StaticBody3D) -> void:
 	if not block.has_tag(pos, chunk): return
-	(block.get_tag(pos, chunk) as Node).queue_free()
+	(block.get_tag(pos, chunk) as Node).queue_free.call_deferred() # may run on a worker thread (chunk regeneration)
 	block.rm_tag(pos, chunk)
