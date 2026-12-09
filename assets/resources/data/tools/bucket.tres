@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BucketDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/bucket_def.gd" id="1_bucket"]
+[ext_resource type="Texture2D" path="res://assets/resources/models/bucket_icon.png" id="2_icon"]
+[ext_resource type="PackedScene" path="res://scenes/items/bucket_held.tscn" id="3_held"]
+[ext_resource type="PackedScene" path="res://scenes/items/bucket_dropped.tscn" id="4_dropped"]
+
+[resource]
+script = ExtResource("1_bucket")
+id = &"bucket"
+icon = ExtResource("2_icon")
+held_scene = ExtResource("3_held")
+dropped_scene = ExtResource("4_dropped")
+stackable = false

@@ -87,9 +87,16 @@ func looked_at_block() -> Variant:
 	return null if hit.is_empty() else hit.cell
 
 
-## Walks the block grid from `from` along `dir`. Returns {} on a miss,
-## otherwise {"cell": Vector3i, "normal": Vector3} for the first minable block.
-func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
+## Like looked_at_block(), but stops at the first block `stop` (Block -> bool) accepts,
+## e.g. fluids for a bucket. {} on a miss, else {"cell": Vector3i, "normal": Vector3}.
+func raycast_cells(stop: Callable) -> Dictionary:
+	var ray := player.raycast
+	return _voxel_raycast(ray.global_position, -ray.global_transform.basis.z, ray.target_position.length(), stop)
+
+
+## Walks the block grid from `from` along `dir`. Returns {} on a miss, otherwise
+## {"cell": Vector3i, "normal": Vector3} for the first minable block (or the first `stop` accepts).
+func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float, stop := Callable()) -> Dictionary:
 	var cell := Vector3i(from.floor())
 	var step := Vector3i.ZERO
 	var t_max := Vector3.INF   # distance along the ray to the next cell edge, per axis
@@ -114,7 +121,7 @@ func _voxel_raycast(from: Vector3, dir: Vector3, max_dist: float) -> Dictionary:
 		t_max[axis] += t_delta[axis]
 
 		var block: Block = player.world.get_block_at(Vector3(cell))
-		if _minable(block):
+		if (stop.call(block) if stop.is_valid() else _minable(block)):
 			var normal := Vector3.ZERO
 			normal[axis] = -step[axis] # the face we came in through
 			return {"cell": cell, "normal": normal}

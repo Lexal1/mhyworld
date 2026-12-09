@@ -11,12 +11,17 @@ const AIR_FRICTION := 5.0
 @export var model: Node3D ## Visual root. Components (animation, facing, tint, fade) act on it.
 @export var step_height := 1.1 ## Just over one block.
 @export var step_jump_velocity := 7.0 ## Gravity is 20, so this clears ~1.2 blocks.
+## Off = never removed for falling out of the world: it goes back to where it spawned instead.
+@export var despawnable := true
+
+var home := Vector3.ZERO ## Where it entered the world.
 
 var world: Node3D ## Set by World.spawn_entity.
 var wish_dir := Vector3.ZERO ## Where states want to go. Length 0..1, scaled by move_speed.
 
 
 func _ready() -> void:
+	home = position
 	# Two passes, so every component knows its entity before any on_attach() runs.
 	for c in get_children():
 		if c is EntityComponent: c.entity = self
@@ -40,8 +45,11 @@ func has_component(type: Script) -> bool:
 
 func _physics_process(delta: float) -> void:
 	if position.y < death_y():
-		queue_free()
-		return
+		if despawnable:
+			queue_free()
+			return
+		position = home
+		velocity = Vector3.ZERO
 	if world != null and not world.is_position_loaded(global_position): return # no collision yet
 
 	var grounded := is_on_floor()

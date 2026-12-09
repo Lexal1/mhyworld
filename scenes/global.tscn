@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://l42d5kskepyc" path="res://scripts/global.gd" id="1_6kgfw"]
 [ext_resource type="Shader" uid="uid://d3cfhejlrm2dw" path="res://scripts/shaders/post_processing.gdshader" id="6_6rlim"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory/tool_icon_studio.tscn" id="7_icons"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_mmyj5"]
 shader = ExtResource("6_6rlim")
@@ -27,3 +28,5 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+
+[node name="ToolIconStudio" parent="." instance=ExtResource("7_icons")]

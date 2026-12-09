@@ -86,8 +86,7 @@ static func icon_for(id: StringName, kind: int) -> Texture2D:
 
 
 static func _tool_icon(id: StringName) -> Texture2D:
-	var t := ToolRegistry.get_by_id(id)
-	return t.icon if t != null else null
+	return ToolIconStudio.icon_for(id)
 
 
 static func _block_icon(id: StringName) -> AtlasTexture:

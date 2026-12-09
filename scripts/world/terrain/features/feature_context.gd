@@ -6,6 +6,9 @@ var origin := Vector3i.ZERO ## World position of this feature.
 var biome: Biome
 var terrain: TerrainGenerator
 
+## Entities to put into the world once this chunk is ready: {key, scene, pos}. Filled by spawn().
+var spawns: Array[Dictionary] = []
+
 var _blocks: PackedInt32Array # shared with the chunk (packed arrays are passed by reference)
 var _fluids: PackedByteArray # same, parallel to _blocks. Empty = not tracked.
 var _chunk_origin: Vector3i
@@ -47,6 +50,13 @@ func set_block(offset: Vector3i, block_idx: int, fluid_level := 0) -> void:
 	_blocks[i] = block_idx
 	if not _fluids.is_empty():
 		_fluids[i] = fluid_level if BlockRegistry.get_by_idx(block_idx) is FluidBlock else 0
+
+
+## Asks for `scene` at `offset` (+ `within` the cell), only if that cell is in the chunk being built,
+## so exactly one chunk asks. `key` names this spawn: World makes each key only once.
+func spawn(offset: Vector3i, within: Vector3, scene: PackedScene, key: String) -> void:
+	if _index_of(offset) < 0: return
+	spawns.push_back({"key": key, "scene": scene, "pos": Vector3(origin + offset) + within})
 
 
 ## Swaps `target_idx` for `block_idx` (e.g. stone -> ore).

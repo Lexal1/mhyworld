@@ -12,6 +12,7 @@ class_name StructureData extends TerrainFeature
 @export var replace_terrain := true  ## Off = only fills air and water, never eats terrain.
 @export var place_air := true        ## Off = the build's air cells leave the terrain alone.
 @export var random_rotation := true  ## Turns each copy by a random multiple of 90 degrees.
+@export var spawns: Array[StructureSpawn] = [] ## Entities each copy puts into the world, once.
 
 @export_group("Terrain Smoothing") ## SURFACE anchor only. Levels the ground under the build and slopes it into the surroundings.
 @export var smooth_radius := 4       ## Blocks around the build the slope spreads over. 0 = off.
@@ -52,6 +53,15 @@ func _source_xz(u: int, w: int, rot: int) -> Vector2i:
 		2: return Vector2i(size.x - 1 - u, size.z - 1 - w)
 		3: return Vector2i(size.x - 1 - w, u)
 	return Vector2i(u, w)
+
+
+## Source cell (x, z) -> rotated cell (u, w). Inverse of _source_xz.
+func _rotated_xz(x: int, z: int, rot: int) -> Vector2i:
+	match rot:
+		1: return Vector2i(size.z - 1 - z, x)
+		2: return Vector2i(size.x - 1 - x, size.z - 1 - z)
+		3: return Vector2i(z, size.x - 1 - x)
+	return Vector2i(x, z)
 
 
 func get_extent() -> Vector3i:
@@ -99,6 +109,18 @@ func generate(ctx: FeatureContext) -> void:
 					if cur != air and cur != water: continue
 				var level := fluid_levels[i] if i < fluid_levels.size() else 0
 				ctx.set_block(off, b, level)
+
+	# The world origin wraps, so both sides of the seam name this copy the same.
+	var n := Global.world_size
+	var copy_key := "%s@%d,%d,%d" % [id, posmod(ctx.origin.x, n), ctx.origin.y, posmod(ctx.origin.z, n)]
+	for k in spawns.size():
+		var s := spawns[k]
+		if s == null or s.scene == null: continue
+		var uw := _rotated_xz(s.cell.x, s.cell.z, rot)
+		var off := corner + Vector3i(uw.x, s.cell.y, uw.y)
+		var local := s.offset - Vector3(0.5, 0.0, 0.5) # turn the in-cell offset with the build
+		local = Vector3(0.5, 0.0, 0.5) + local.rotated(Vector3.UP, -rot * PI / 2.0)
+		ctx.spawn(off, local, s.scene, "%s#%d" % [copy_key, k])
 
 
 ## Flattens the ground under the footprint to just below the build's floor, then slopes

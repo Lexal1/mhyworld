@@ -11,6 +11,8 @@ class_name World extends Node3D
 @export var support: SupportSystem
 @export var entities: Node3D ## Parent for every spawned entity.
 
+var _spawned := {} ## Structure spawn keys already made, so regenerated chunks don't make them again.
+
 
 func _ready() -> void:
 	fire.world = self
@@ -20,6 +22,7 @@ func _ready() -> void:
 	player_chunks.setup(self, chunks, fluids, fire)
 	chunks.chunk_removed.connect(fire.forget_chunk)
 	chunks.chunk_removed.connect(fluids.forget_chunk)
+	chunks.chunk_ready.connect(_spawn_structure_entities)
 
 	player_chunks.place_player_at_spawn() # before chunks start: it sets the player's Y
 	chunks.start()
@@ -38,6 +41,18 @@ func spawn_entity(scene: PackedScene, pos: Vector3, setup := Callable()) -> Enti
 	if setup.is_valid(): setup.call(e)
 	entities.add_child(e)
 	return e
+
+
+## Makes the entities a freshly generated chunk's structures asked for, each key only once per world.
+func _spawn_structure_entities(chunk: Chunk) -> void:
+	chunk.blocksMutex.lock()
+	var list := chunk.spawns
+	chunk.spawns = []
+	chunk.blocksMutex.unlock()
+	for s in list:
+		if _spawned.has(s.key): continue
+		_spawned[s.key] = true
+		spawn_entity(s.scene, s.pos)
 
 
 #region Forwarders

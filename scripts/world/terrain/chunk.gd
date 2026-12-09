@@ -43,6 +43,7 @@ var mesh_instance: MeshInstance3D = null
 var block_tags: Dictionary[Vector3, Variant] = {} # LightBlock stores its light here
 var block_components := {} ## local block pos (Vector3i) -> {component id -> units}. Guarded by blocksMutex.
 var generation := 0 ## Bumped each time new terrain is generated into this chunk.
+var spawns: Array[Dictionary] = [] ## Entities the last generation's features asked for. Guarded by blocksMutex.
 
 var fluid_levels := PackedByteArray() ## Parallel to `blocks`. Guarded by blocksMutex.
 var fluid_instance: MeshInstance3D = null ## Fluid surface. No collision on purpose (walkable fluids are in mesh_instance).
@@ -159,11 +160,12 @@ func _generate() -> void:
 			var b := new_blocks[k]
 			if b < caps.size() and caps[b] > 0: new_fluid[k] = caps[b]
 	# After the sea fill, so structures can set their own fluid levels.
-	terrain.features.apply(new_blocks, origin, new_fluid)
+	var new_spawns := terrain.features.apply(new_blocks, origin, new_fluid)
 
 	generated_at = _chunk_position
 	blocks = new_blocks
 	fluid_levels = new_fluid
+	spawns = new_spawns
 	generation += 1
 	blocksMutex.unlock()
 	hasChunkGenerated = true

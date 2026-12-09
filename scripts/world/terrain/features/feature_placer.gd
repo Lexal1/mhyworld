@@ -38,7 +38,8 @@ func _resolve_biomes(f: TerrainFeature) -> PackedByteArray:
 
 
 ## Called by Chunk after the base terrain (and its fluid levels) are filled in.
-func apply(blocks: PackedInt32Array, chunk_origin: Vector3i, fluids := PackedByteArray()) -> void:
+## Returns the entities features asked to spawn (see FeatureContext.spawn).
+func apply(blocks: PackedInt32Array, chunk_origin: Vector3i, fluids := PackedByteArray()) -> Array[Dictionary]:
 	var ctx := FeatureContext.new(_terrain, blocks, chunk_origin, fluids)
 	var rng := RandomNumberGenerator.new()
 	var cs := Global.CHUNK_SIZE
@@ -87,6 +88,7 @@ func apply(blocks: PackedInt32Array, chunk_origin: Vector3i, fluids := PackedByt
 				ctx.origin = Vector3i(gx, oy, gz)
 				ctx.biome = _terrain.biomes[col.y]
 				f.generate(ctx)
+	return ctx.spawns
 
 
 ## Integer hash, so results don't depend on engine hashing details.

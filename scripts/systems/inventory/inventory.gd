@@ -40,7 +40,10 @@ func add(id: StringName, count := 1) -> int:
 	var fit := count if each <= 0 else mini(count, free_space() / each)
 	if fit <= 0: return count
 	var existing := _stacks_of(root, kind, id)
-	if existing.is_empty():
+	var t := ToolRegistry.get_by_id(id)
+	if t != null and not t.stackable:
+		for _k in fit: _attach(root, InvFile.stack(kind, id, 1)) # one file each
+	elif existing.is_empty():
 		_put_stack(root, kind, id, fit)
 	else:
 		existing[0].count += fit
@@ -61,6 +64,12 @@ func remove(id: StringName, count := 1, kind := InvFile.Kind.ITEM) -> bool:
 		if count <= 0: break
 	changed.emit()
 	return true
+
+## The first file holding `id` (e.g. the bucket a hotbar slot means), or null.
+func first_stack(id: StringName, kind := InvFile.Kind.ITEM) -> InvFile:
+	var stacks := _stacks_of(root, kind, id)
+	return stacks[0] if not stacks.is_empty() else null
+
 
 func count_of(id: StringName, kind := InvFile.Kind.ITEM) -> int:
 	var n := 0
@@ -120,7 +129,7 @@ func move(f: InvFile, dest: InvFile) -> bool:
 	if not dest.is_folder() or f == dest or f.parent == null or f.parent == dest: return false
 	if f.is_folder() and dest.is_inside(f): return false # can't put a folder inside itself
 	_detach(f)
-	if f.is_stack():
+	if f.is_stack() and f.stackable():
 		_put_stack(dest, f.kind, f.item_id, f.count)
 	else:
 		_attach(dest, f)
@@ -131,6 +140,7 @@ func move(f: InvFile, dest: InvFile) -> bool:
 ## Adds stack `a` into stack `into` (same type only).
 func merge(a: InvFile, into: InvFile) -> bool:
 	if a == into or not a.is_stack() or a.kind != into.kind or a.item_id != into.item_id: return false
+	if not a.stackable(): return false
 	into.count += a.count
 	_detach(a)
 	changed.emit()
@@ -139,7 +149,7 @@ func merge(a: InvFile, into: InvFile) -> bool:
 
 ## Moves `amount` out of the stack into a new stack file next to it.
 func split(f: InvFile, amount: int) -> bool:
-	if not f.is_stack() or f.parent == null or amount <= 0 or amount >= f.count: return false
+	if not f.is_stack() or not f.stackable() or f.parent == null or amount <= 0 or amount >= f.count: return false
 	f.count -= amount
 	_attach(f.parent, InvFile.stack(f.kind, f.item_id, amount))
 	changed.emit()
@@ -184,7 +194,7 @@ func _detach(f: InvFile) -> void:
 ## Adds to a matching stack in `folder`, or creates one.
 func _put_stack(folder: InvFile, kind: InvFile.Kind, id: StringName, n: int) -> void:
 	for c in folder.children:
-		if c.kind == kind and c.item_id == id:
+		if c.kind == kind and c.item_id == id and c.stackable():
 			c.count += n
 			return
 	_attach(folder, InvFile.stack(kind, id, n))

@@ -5,12 +5,14 @@
 [resource]
 script = ExtResource("1_irqyg")
 id = &"fog"
-cover = Vector2(0.1, 0.2)
+cover = Vector2(0, 1)
 min_duration = 150.0
 max_duration = 500.0
 dry_weight = 0.0
 wet_weight = 2.5
 cold_weight = 2.0
 hot_weight = 0.75
-fog_end = 5.0
+fog_end = 30.0
+intensity = Vector2(0.1, 1)
+intensity_change_seconds = Vector2(25, 100)
 metadata/_custom_type_script = "uid://0cug2p26bdo1"

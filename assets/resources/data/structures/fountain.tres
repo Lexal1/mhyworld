@@ -1,11 +1,19 @@
 [gd_resource type="Resource" script_class="StructureData" format=4 uid="uid://dman0bg211qyp"]
 
 [ext_resource type="Script" uid="uid://h7wxf12slnqc" path="res://scripts/world/structures/structure_data.gd" id="1_0i1um"]
+[ext_resource type="Script" path="res://scripts/world/structures/structure_spawn.gd" id="2_spawn"]
+[ext_resource type="PackedScene" path="res://scenes/entities/bucket_item.tscn" id="3_bucket"]
+
+[sub_resource type="Resource" id="Resource_bucket"]
+script = ExtResource("2_spawn")
+scene = ExtResource("3_bucket")
+cell = Vector3i(4, 3, 4)
 
 [resource]
 script = ExtResource("1_0i1um")
 y_offset = -1
 place_air = false
+spawns = Array[ExtResource("2_spawn")]([SubResource("Resource_bucket")])
 smooth_radius = 0
 size = Vector3i(9, 4, 9)
 palette = Array[StringName]([&"brick", &"water", &"air"])

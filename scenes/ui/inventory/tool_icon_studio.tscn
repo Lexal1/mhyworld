@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/inventory/tool_icon_studio.gd" id="1_studio"]
+
+[sub_resource type="Environment" id="Environment_icon"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.55
+
+[node name="ToolIconStudio" type="Node" node_paths=PackedStringArray("stage")]
+script = ExtResource("1_studio")
+stage = NodePath("Stage")
+
+[node name="Stage" type="SubViewport" parent="."]
+own_world_3d = true
+transparent_bg = true
+msaa_3d = 0
+size = Vector2i(32, 32)
+render_target_update_mode = 0
+
+[node name="Camera" type="Camera3D" parent="Stage"]
+transform = Transform3D(1, 0, 0, 0, 0.866025, 0.5, 0, -0.5, 0.866025, 0, 1, 1.732)
+projection = 1
+size = 1.45
+near = 0.05
+far = 10.0
+
+[node name="Sun" type="DirectionalLight3D" parent="Stage"]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 2, 0)
+light_energy = 0.9
+
+[node name="Holder" type="Node3D" parent="Stage"]
+
+[node name="Environment" type="WorldEnvironment" parent="Stage"]
+environment = SubResource("Environment_icon")

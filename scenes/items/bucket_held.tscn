@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" uid="uid://e3t7608l0ksr" path="res://assets/resources/models/bucket.obj" id="1_mesh"]
+[ext_resource type="Texture2D" uid="uid://cavljatlo4sgj" path="res://assets/resources/models/bucket_tex.png" id="2_tex"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_bucket"]
+albedo_texture = ExtResource("2_tex")
+texture_filter = 0
+
+[node name="BucketHeld" type="Node3D"]
+
+[node name="Model" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.13, 0, 0.075, 0, 0.15, 0, -0.075, 0, 0.13, 0, -0.05, 0)
+mesh = ExtResource("1_mesh")
+surface_material_override/0 = SubResource("StandardMaterial3D_bucket")

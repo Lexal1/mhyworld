@@ -10,6 +10,8 @@ var name := ""                 # folders and text files
 var item_id: StringName = &""  # stacks
 var count := 1
 var text := ""
+var fluid_id: StringName = &"" # buckets: the fluid held
+var fluid_amount := 0          # buckets: units held
 var children: Array[InvFile] = []
 
 # Weak, so parent <-> children doesn't make a reference cycle (RefCounted would leak it).
@@ -54,7 +56,16 @@ func is_stack() -> bool: return kind == Kind.ITEM or kind == Kind.COMPONENT or k
 
 
 func display_name() -> String:
-	return String(item_id) if is_stack() else name
+	if not is_stack(): return name
+	if fluid_amount > 0: return "%s (%s %d)" % [item_id, fluid_id, fluid_amount]
+	return String(item_id)
+
+
+## False for tools that keep their own state (buckets): they never share a file.
+func stackable() -> bool:
+	if kind != Kind.TOOL: return true
+	var t := ToolRegistry.get_by_id(item_id)
+	return t == null or t.stackable
 
 
 func size_bytes() -> int:
