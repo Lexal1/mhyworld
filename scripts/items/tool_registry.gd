@@ -15,6 +15,11 @@ static func get_by_id(id: StringName) -> ToolDef:
 static func exists(id: StringName) -> bool: return get_by_id(id) != null
 
 
+static func ids() -> Array:
+	_ensure_loaded()
+	return _tools.keys()
+
+
 static func _ensure_loaded() -> void:
 	if _loaded: return
 	_loaded = true

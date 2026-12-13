@@ -22,7 +22,6 @@ cast_shadow = 0
 amount = 30
 lifetime = 0.7
 lifetime_randomness = 0.4
-fixed_fps = 12
 mesh = SubResource("QuadMesh_flame")
 emission_shape = 3
 emission_box_extents = Vector3(0.55, 0.55, 0.55)

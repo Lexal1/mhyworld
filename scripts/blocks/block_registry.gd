@@ -103,6 +103,8 @@ func get_idx_of_block(block: Block) -> int: return _blocks.find(block)
 
 func id_exists(id: StringName) -> bool: return _idx_by_id.has(id)
 
+func ids() -> Array: return _idx_by_id.keys()
+
 func block_exists(block: Block) -> bool: return _blocks.has(block)
 
 func get_flammable(idx: int) -> FlammableData: return _flammable[idx]

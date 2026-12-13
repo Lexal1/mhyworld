@@ -51,6 +51,21 @@ func add(id: StringName, count := 1) -> int:
 	return count - fit
 
 
+## Adds as many components as fit. Returns how many did NOT fit.
+@warning_ignore("integer_division")
+func add_component(id: StringName, count := 1) -> int:
+	if not FileIcon.COMPONENT_ORDER.has(id):
+		push_error("Inventory: unknown component '%s'" % id)
+		return count
+	var fit := mini(count, free_space() / InvFile.COMPONENT_SIZE)
+	if fit <= 0: return count
+	var existing := _stacks_of(root, InvFile.Kind.COMPONENT, id)
+	if existing.is_empty(): _put_stack(root, InvFile.Kind.COMPONENT, id, fit)
+	else: existing[0].count += fit
+	changed.emit()
+	return count - fit
+
+
 func remove(id: StringName, count := 1, kind := InvFile.Kind.ITEM) -> bool:
 	var stacks := _stacks_of(root, kind, id)
 	var have := 0
