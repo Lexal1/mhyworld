@@ -303,7 +303,9 @@ func _update_local() -> void:
 	_rain_potential = sum / total if total > 0.0 else 0.0
 	# Fog-only weathers don't fall from the clouds, so they skip the overhead check.
 	var from_clouds := _precip_type != null and _precip_type.precipitation != null
-	intensity = _rain_potential * (_overhead if from_clouds else 1.0)
+	# Fog-only weathers have no clouds to soften their edges, so they use the plain blend
+	# (fog cells' strength times how much they count here): walking in, it thickens gradually.
+	intensity = _rain_potential * _overhead if from_clouds else sum
 	clouds.set_cloud_cover(cover)
 	var here: WeatherCell = _cells.get(_center)
 	current = here.type if here != null else null

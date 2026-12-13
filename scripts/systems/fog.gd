@@ -6,9 +6,10 @@ class_name Fog extends Node
 ## Clouds use the same fog, stretched this many times farther: they're far above, so the plain fog
 ## distance would hide them even in clear weather. Thick fog (e.g. the fog weather) still swallows them.
 @export var cloud_fog_scale := 4.0
-## The sun (disc and halo) is hidden once the weather's fog is thicker than this (precipitation_amount, 0..1).
-@export_range(0.0, 1.0) var hide_sun_above := 0.5
-const SUN_FADE := 0.1 ## Fades out over this much fog past hide_sun_above, so it doesn't pop.
+## Heavy fog: once the weather's fog (precipitation_amount, 0..1) is thicker than this, the sun, moon
+## and stars are hidden and the sky goes nearly one colour (see heavy_fog_flatten on the sky material).
+@export_range(0.0, 1.0) var heavy_fog_above := 0.5
+const HEAVY_FOG_FADE := 0.1 ## Fades in over this much fog past heavy_fog_above, so it doesn't pop.
 
 @export_group("Underwater")
 @export var water_fog_color := Color("2a6f9a") ## Darkened at night.
@@ -47,5 +48,5 @@ func update(horizon: Color, daylight: float, overcast: float) -> void:
 	if _sky_mat != null:
 		_sky_mat.set_shader_parameter("fog_end", _env.fog_depth_end * cloud_fog_scale)
 		_sky_mat.set_shader_parameter("fog_curve", _env.fog_depth_curve)
-		_sky_mat.set_shader_parameter("sun_visibility",
-			1.0 - smoothstep(hide_sun_above, hide_sun_above + SUN_FADE, precipitation_amount))
+		_sky_mat.set_shader_parameter("heavy_fog",
+			smoothstep(heavy_fog_above, heavy_fog_above + HEAVY_FOG_FADE, precipitation_amount))

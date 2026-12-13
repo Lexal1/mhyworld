@@ -173,6 +173,46 @@ func recycle(f: InvFile) -> bool:
 	changed.emit()
 	return true
 
+## The rule a component stack dropped on a block stack would use: the first `becomes` threshold
+## it crosses in-world (lowest amount). Null if the block doesn't turn into anything with it.
+static func transmute_rule(component: InvFile, block: InvFile) -> AdditionThreshold:
+	if component.kind != InvFile.Kind.COMPONENT or block.kind != InvFile.Kind.ITEM: return null
+	var b: Block = BlockRegistry.get_by_id(block.item_id)
+	if b == null: return null
+	var best: AdditionThreshold = null
+	for t in b.rules:
+		if t.component != component.item_id or t.becomes == &"": continue
+		if BlockRegistry.get_by_id(t.becomes) == null: continue
+		if best == null or t.amount < best.amount: best = t
+	return best
+
+
+## In-world addition in bulk: every `amount` components turn one block of the stack into `becomes`.
+## The results go in the block stack's folder. Returns how many blocks were turned.
+func transmute(component: InvFile, block: InvFile) -> int:
+	var t := transmute_rule(component, block)
+	if t == null or block.parent == null or component.parent == null: return 0
+	var per := maxi(t.amount, 1)
+	@warning_ignore("integer_division")
+	var n := mini(block.count, component.count / per)
+	# Results can be bigger than what they're made from: only make as many as fit.
+	var from_size: int = (BlockRegistry.get_by_id(block.item_id) as Block).size
+	var to_size: int = (BlockRegistry.get_by_id(t.becomes) as Block).size
+	var grow := to_size - from_size - per * InvFile.COMPONENT_SIZE # bytes gained per block turned
+	if grow > 0:
+		@warning_ignore("integer_division")
+		n = mini(n, free_space() / grow)
+	if n <= 0: return 0
+
+	var folder := block.parent
+	component.count -= n * per
+	if component.count <= 0: _detach(component)
+	block.count -= n
+	if block.count <= 0: _detach(block)
+	_put_stack(folder, InvFile.Kind.ITEM, t.becomes, n)
+	changed.emit()
+	return n
+
 #endregion
 
 

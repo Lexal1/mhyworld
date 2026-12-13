@@ -17,7 +17,6 @@ uniform float sun_size = 0.045;   // angular radius in radians (real sun is ~0.0
 uniform sampler2D sun_texture : source_color, filter_nearest, repeat_disable;
 uniform vec2 sun_atlas = vec2(1.0, 1.0);   // columns, rows
 uniform float sun_frame = 0.0;
-uniform float sun_visibility : hint_range(0.0, 1.0) = 1.0; // fog.gd: 0 hides the sun and its halo (thick fog)
 
 uniform float moon_size = 0.05;
 uniform sampler2D moon_texture : source_color, filter_nearest, repeat_disable;
@@ -38,6 +37,8 @@ uniform float cloud_height = 90.0;                        // world Y of the clou
 uniform float cloud_size = 64.0;                          // blocks per noise unit
 uniform float fog_end = 320.0;  // fog.gd: the environment's fog_depth_end (times cloud_fog_scale), so clouds fade out in fog
 uniform float fog_curve = 3.0;  // fog.gd: the environment's fog_depth_curve
+uniform float heavy_fog : hint_range(0.0, 1.0) = 0.0; // fog.gd: 1 in thick fog. Hides the sun, moon and stars.
+uniform float heavy_fog_flatten : hint_range(0.0, 1.0) = 0.85; // fog.gd: how close to one colour the sky gets at heavy_fog 1
 uniform sampler2D planet_texture : source_color, filter_nearest, repeat_enable;
 uniform vec2 planet_center = vec2(0.5); // player's position as 0..1 across the world (space_system.gd)
 uniform float planet_size_near = 1.3;                     // radians, planet shrinks as you rise
@@ -138,6 +139,8 @@ void sky() {
 	// Base gradient
 	float yq = floor(y * sky_bands + 0.5) / sky_bands; // PSX: hard colour bands, not a smooth gradient
 	vec3 col = mix(sky_horizon, sky_top, pow(yq, 0.45));
+	float fogged = heavy_fog * (1.0 - space_amount); // no weather fog up in space
+	col = mix(col, sky_horizon, fogged * heavy_fog_flatten); // thick fog: the sky goes the fog's colour
 
 	// Warm glow on the side of the sky facing the sun, strongest at sunrise/sunset
 	vec2 flat_dir = normalize(dir.xz + vec2(1e-5));
@@ -145,7 +148,7 @@ void sky() {
 	float sun_side = max(dot(flat_dir, flat_sun), 0.0);
 	float facing = sun_side * sun_side * sun_side;
 	float band = 1.0 - smoothstep(0.0, 0.75, y);
-	float glow_w = floor(dusk * facing * band * 0.85 * 5.0 + 0.5) / 5.0; // PSX: banded sunset
+	float glow_w = floor(dusk * facing * band * 0.85 * (1.0 - fogged * heavy_fog_flatten) * 5.0 + 0.5) / 5.0; // PSX: banded sunset
 	col = mix(col, glow_color, glow_w);
 
 	// Halo around the sun
@@ -161,7 +164,8 @@ void sky() {
 	float sc12 = sc6 * sc6;
 	float halo = sc12 * sc12 * 0.35 + sc6 * 0.12;
 	halo = floor(halo * 24.0) / 32.0; // PSX: stepped halo
-	col += halo_col * halo * sun_up * above * sun_visibility;
+	float celestial = 1.0 - fogged; // sun, moon and stars fade out in thick fog
+	col += halo_col * halo * sun_up * above * celestial;
 
 	// Sun, moon and stars are left out of the ambient-light cubemap so they don't light the world twice.
 	if (!AT_CUBEMAP_PASS) {
@@ -169,8 +173,9 @@ void sky() {
 		vec3 up_axis = transpose(celestial_basis) * vec3(0.0, 0.0, 1.0);
 
 		// Stars and moon are scaled by star_amount, so skip them in the day (a uniform, so no divergence).
-		if (star_amount > 0.0) {
-			col += stars(dir) * star_amount * above; // first, so the moon draws over them
+		float night = star_amount * celestial;
+		if (night > 0.0) {
+			col += stars(dir) * night * above; // first, so the moon draws over them
 
 			float mc = max(-sun_cos, 0.0);
 			float mc2 = mc * mc;
@@ -178,17 +183,17 @@ void sky() {
 			float mc12 = mc6 * mc6;
 			float mc24 = mc12 * mc12;
 			float moon_halo = floor(mc24 * mc24 * 4.0) / 4.0 * 0.15; // pow(mc, 48)
-			col += vec3(0.5, 0.6, 1.0) * moon_halo * star_amount * above;
+			col += vec3(0.5, 0.6, 1.0) * moon_halo * night * above;
 
 			vec3 m = body_uv(dir, -sun_dir, moon_size, up_axis);
 			vec4 mt = textureLod(moon_texture, atlas_uv(m.xy, moon_atlas, moon_frame), 0.0);
-			col = mix(col, mt.rgb * 1.5, mt.a * star_amount * horizon_cut * m.z);
+			col = mix(col, mt.rgb * 1.5, mt.a * night * horizon_cut * m.z);
 		}
 
 		vec3 s = body_uv(dir, sun_dir, sun_size, up_axis);
 		vec4 st = textureLod(sun_texture, atlas_uv(s.xy, sun_atlas, sun_frame), 0.0);
 		vec3 sun_tint = mix(vec3(1.0, 0.95, 0.85), glow_color, dusk * 0.7);
-		col = mix(col, st.rgb * sun_tint * 2.0, st.a * horizon_cut * s.z * sun_visibility);
+		col = mix(col, st.rgb * sun_tint * 2.0, st.a * horizon_cut * s.z * celestial);
 
 		// The planet below you, only while in space (a uniform, so no divergence).
 		if (space_amount > 0.0) {

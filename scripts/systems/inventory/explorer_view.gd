@@ -332,6 +332,10 @@ func _on_dropped(dragged: InvFile, onto: InvFile) -> void:
 		_inv.move(dragged, onto)
 	elif onto.is_stack() and dragged.is_stack() and onto.kind == dragged.kind and onto.item_id == dragged.item_id:
 		_inv.merge(dragged, onto)
+	elif Inventory.transmute_rule(dragged, onto) != null: # same as adding it in-world, in bulk
+		var t := Inventory.transmute_rule(dragged, onto)
+		if _inv.transmute(dragged, onto) == 0:
+			_note("Need %d %s per %s, and room for the result." % [t.amount, dragged.item_id, onto.item_id])
 	else:
 		_inv.move(dragged, onto.parent) # dropped on a plain file: same folder as it
 

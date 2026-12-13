@@ -25,7 +25,7 @@
 [ext_resource type="Resource" uid="uid://cb6na7t1b6ty6" path="res://assets/resources/data/seasons/summer.tres" id="season_summer"]
 [ext_resource type="Resource" uid="uid://ce4oyda74bcj0" path="res://assets/resources/data/seasons/winter.tres" id="season_winter"]
 [ext_resource type="Script" uid="uid://ctk47bkdsq60" path="res://scripts/systems/support_system.gd" id="support_sys"]
-[ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="weather_clear"]
+[ext_resource type="Resource" uid="uid://0v4jiirgxl0y" path="res://assets/resources/data/weather/types/clear.tres" id="weather_clear"]
 [ext_resource type="Resource" uid="uid://b78hbirsjeewl" path="res://assets/resources/data/weather/tables/default.tres" id="weather_default"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_upgun"]
@@ -56,7 +56,7 @@ transform = Transform3D(4.371139e-08, -1, -8.742278e-08, -1, -4.371139e-08, 0, -
 transform = Transform3D(-4.3711385e-08, 0, 0.99999994, 0, 1, 0, -0.99999994, 0, -4.3711385e-08, 0, 0, 0)
 shadow_enabled = true
 directional_shadow_mode = 1
-directional_shadow_max_distance = 50.0
+directional_shadow_max_distance = 256.0
 directional_shadow_pancake_size = 1.0
 
 [node name="Moon" type="DirectionalLight3D" parent="World/Environment" unique_id=262786369]
