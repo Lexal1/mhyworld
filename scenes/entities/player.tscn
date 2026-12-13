@@ -15,7 +15,7 @@
 [ext_resource type="Script" uid="uid://bsjybptlcoyph" path="res://scripts/components/entities/player/player_swim_component.gd" id="13_5ki56"]
 [ext_resource type="Script" uid="uid://dptfwa8bsgel6" path="res://scripts/components/entities/player/player_held_tool_component.gd" id="14_held"]
 [ext_resource type="AudioStream" uid="uid://cjix1fey5nmg1" path="res://assets/audio/sfx/pickup.wav" id="15_pickup"]
-[ext_resource type="PackedScene" path="res://scenes/debug/structure_selection.tscn" id="16_sel"]
+[ext_resource type="PackedScene" uid="uid://c5mailhc07loj" path="res://scenes/debug/structure_selection.tscn" id="16_sel"]
 [ext_resource type="Script" uid="uid://dgrcfnihuq5ys" path="res://scripts/components/entities/player/player_bucket_component.gd" id="19_bucket"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_f56tk"]

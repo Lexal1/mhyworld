@@ -18,6 +18,7 @@ shader_parameter/sun_size = 0.045
 shader_parameter/sun_texture = ExtResource("3_j2c8y")
 shader_parameter/sun_atlas = Vector2(1, 1)
 shader_parameter/sun_frame = 0.0
+shader_parameter/sun_visibility = 1.0
 shader_parameter/moon_size = 0.05
 shader_parameter/moon_texture = ExtResource("2_ogcjx")
 shader_parameter/moon_atlas = Vector2(4, 2)

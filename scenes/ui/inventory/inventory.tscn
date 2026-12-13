@@ -5,12 +5,12 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/os_window.tscn" id="3_2kt44"]
 [ext_resource type="Theme" uid="uid://dyqtgkhoetvmi" path="res://assets/resources/theme_xp.tres" id="3_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/notepad_view.tscn" id="5_2kt44"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory/explorer_view.tscn" id="5_explorer"]
+[ext_resource type="PackedScene" uid="uid://h80gjdejqk4k" path="res://scenes/ui/inventory/explorer_view.tscn" id="5_explorer"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/options_view.tscn" id="6_2kt44"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/prompt_view.tscn" id="7_2kt44"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/task_button.tscn" id="9_taskbtn"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory/hotbar/hotbar_strip.tscn" id="10_0wuwi"]
-[ext_resource type="PackedScene" path="res://scenes/ui/inventory/desktop_icon.tscn" id="10_icon"]
+[ext_resource type="PackedScene" uid="uid://xfliq40ml1ft" path="res://scenes/ui/inventory/hotbar/hotbar_strip.tscn" id="10_0wuwi"]
+[ext_resource type="PackedScene" uid="uid://bk7tituf7r3tn" path="res://scenes/ui/inventory/desktop_icon.tscn" id="10_icon"]
 
 [sub_resource type="Animation" id="Animation_2kt44"]
 length = 0.001

@@ -302,6 +302,7 @@ bones/0/enabled = true
 bones/0/position = Vector3(0, 0, 0)
 bones/0/rotation = Quaternion(0, 0, 0, 1)
 bones/0/scale = Vector3(1, 1, 1)
+bones/0/skin_scale = Vector3(1, 1, 1)
 bones/1/name = "Bone.001"
 bones/1/parent = 0
 bones/1/rest = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99999994, 0)
@@ -309,16 +310,15 @@ bones/1/enabled = true
 bones/1/position = Vector3(0, 0.99999994, 0)
 bones/1/rotation = Quaternion(0, 0, 0, 1)
 bones/1/scale = Vector3(1, 1, 1)
+bones/1/skin_scale = Vector3(1, 1, 1)
 
 [node name="Bone_001" type="BoneAttachment3D" parent="Armature/Skeleton3D" unique_id=1733805674]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99999994, 0)
 bone_name = "Bone.001"
 bone_idx = 1
 
 [node name="head" type="MeshInstance3D" parent="Armature/Skeleton3D/Bone_001" unique_id=945934216]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0046759723, 1.0408833, -0.010617245)
 mesh = SubResource("ArrayMesh_s0l56")
-skeleton = NodePath("")
 surface_material_override/0 = ExtResource("2_ju6ou")
 
 [node name="Bone" type="BoneAttachment3D" parent="Armature/Skeleton3D" unique_id=1382274511]
@@ -328,7 +328,6 @@ bone_idx = 0
 [node name="toga" type="MeshInstance3D" parent="Armature/Skeleton3D/Bone" unique_id=170592869]
 transform = Transform3D(0.9987423, -0.050138637, -1.3818225e-09, 1.8626451e-09, 0, 0.7427946, -0.050138637, -0.9987423, 6.936995e-11, -0.0046759723, 0.44769353, -0.010617245)
 mesh = SubResource("ArrayMesh_k5lue")
-skeleton = NodePath("")
 surface_material_override/0 = SubResource("ShaderMaterial_vb46p")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=43862084]

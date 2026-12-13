@@ -1,24 +1,24 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b8mlbfeqqa6h6"]
 
-[ext_resource type="Script" path="res://scripts/systems/inventory/prompt_view.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cvtmh40uepgy8" path="res://scripts/systems/inventory/prompt_view.gd" id="1_script"]
 
-[node name="PromptView" type="VBoxContainer"]
+[node name="PromptView" type="VBoxContainer" unique_id=1030627512]
 custom_minimum_size = Vector2(240, 0)
 script = ExtResource("1_script")
 
-[node name="Line" type="LineEdit" parent="."]
+[node name="Line" type="LineEdit" parent="." unique_id=1672372382]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="." unique_id=1301873149]
 layout_mode = 2
 alignment = 2
 
-[node name="Ok" type="Button" parent="Row"]
+[node name="Ok" type="Button" parent="Row" unique_id=412922967]
 layout_mode = 2
 text = "OK"
 
-[node name="Cancel" type="Button" parent="Row"]
+[node name="Cancel" type="Button" parent="Row" unique_id=1519409956]
 layout_mode = 2
 text = "Cancel"
 

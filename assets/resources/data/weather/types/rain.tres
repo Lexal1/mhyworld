@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="WeatherType" format=3 uid="uid://dt6c52xug80db"]
 
 [ext_resource type="Script" uid="uid://0cug2p26bdo1" path="res://scripts/systems/weather/weather_type.gd" id="1_type"]
-[ext_resource type="PackedScene" path="res://scenes/effects/weather/rain.tscn" id="2_rain"]
+[ext_resource type="PackedScene" uid="uid://d3i8v5tf58bqk" path="res://scenes/effects/weather/rain.tscn" id="2_rain"]
 [ext_resource type="AudioStream" uid="uid://c38jo6fqfahco" path="res://assets/audio/sfx/ambience/ambience_rain.ogg" id="3_dle3k"]
-[ext_resource type="PackedScene" path="res://scenes/effects/weather/rain_splash.tscn" id="3_splash"]
+[ext_resource type="PackedScene" uid="uid://ybl4wmb16bl3" path="res://scenes/effects/weather/rain_splash.tscn" id="3_splash"]
 
 [resource]
 script = ExtResource("1_type")

@@ -1,26 +1,26 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bpab3lsfkjos8"]
 
-[ext_resource type="Script" path="res://scripts/systems/inventory/notepad_view.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://cr24wvt8lty4i" path="res://scripts/systems/inventory/notepad_view.gd" id="1_script"]
 
-[node name="NotepadView" type="VBoxContainer"]
+[node name="NotepadView" type="VBoxContainer" unique_id=551623342]
 script = ExtResource("1_script")
 
-[node name="Edit" type="TextEdit" parent="."]
+[node name="Edit" type="TextEdit" parent="." unique_id=769099625]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 80)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="." unique_id=6671400]
 layout_mode = 2
 
-[node name="Status" type="Label" parent="Row"]
+[node name="Status" type="Label" parent="Row" unique_id=1591175098]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 clip_text = true
 
-[node name="Save" type="Button" parent="Row"]
+[node name="Save" type="Button" parent="Row" unique_id=327697346]
 layout_mode = 2
 text = "Save"
 

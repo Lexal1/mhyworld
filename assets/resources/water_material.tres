@@ -1,8 +1,25 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://2ocn4kmybmgw"]
 
-[ext_resource type="Shader" path="res://scripts/shaders/water.gdshader" id="1_water"]
+[ext_resource type="Shader" uid="uid://bhk5a22hkyls" path="res://scripts/shaders/water.gdshader" id="1_water"]
 
 [resource]
 render_priority = 1
 shader = ExtResource("1_water")
 shader_parameter/snap_resolution = 100.0
+shader_parameter/pixel_density = 4.0
+shader_parameter/shallow_color = Color(0.25, 0.6, 0.75, 1)
+shader_parameter/deep_color = Color(0.05, 0.12, 0.35, 1)
+shader_parameter/fog_distance = 8.0
+shader_parameter/depth_bands = 6.0
+shader_parameter/min_alpha = 0.4
+shader_parameter/max_alpha = 0.95
+shader_parameter/foam_color = Color(0.9, 0.97, 1, 1)
+shader_parameter/foam_width = 0.6
+shader_parameter/foam_scale = 1.2
+shader_parameter/foam_speed = 0.4
+shader_parameter/ripple_scale = 0.8
+shader_parameter/ripple_speed = 0.25
+shader_parameter/ripple_threshold = 1.3
+shader_parameter/ripple_strength = 0.15
+shader_parameter/fresnel_color = Color(0.7, 0.85, 1, 1)
+shader_parameter/fresnel_strength = 0.6

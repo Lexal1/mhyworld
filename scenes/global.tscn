@@ -29,4 +29,4 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ToolIconStudio" parent="." instance=ExtResource("7_icons")]
+[node name="ToolIconStudio" parent="." unique_id=832806870 instance=ExtResource("7_icons")]

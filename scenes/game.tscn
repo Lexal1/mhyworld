@@ -18,13 +18,13 @@
 [ext_resource type="Script" uid="uid://bxdsd4qieh1in" path="res://scripts/systems/fluid/fluid_system.gd" id="fluid_sys"]
 [ext_resource type="Script" uid="uid://b4jwdqssw0jci" path="res://scripts/systems/fluid/melt_system.gd" id="melt_sys"]
 [ext_resource type="Script" uid="uid://c7k1ipefgl42y" path="res://scripts/world/player_chunk_interaction.gd" id="player_chunks"]
-[ext_resource type="Script" path="res://scripts/systems/support_system.gd" id="support_sys"]
 [ext_resource type="Script" uid="uid://cua2bv7blwdpp" path="res://scripts/systems/seasons/seasons.gd" id="seasons_sys"]
 [ext_resource type="Resource" uid="uid://bxunda2tptasw" path="res://assets/resources/data/seasons/autumn.tres" id="season_autumn"]
 [ext_resource type="Script" uid="uid://b3to5oaw5i80y" path="res://scripts/systems/seasons/season.gd" id="season_res"]
 [ext_resource type="Resource" uid="uid://h4ku0ehmu468" path="res://assets/resources/data/seasons/spring.tres" id="season_spring"]
 [ext_resource type="Resource" uid="uid://cb6na7t1b6ty6" path="res://assets/resources/data/seasons/summer.tres" id="season_summer"]
 [ext_resource type="Resource" uid="uid://ce4oyda74bcj0" path="res://assets/resources/data/seasons/winter.tres" id="season_winter"]
+[ext_resource type="Script" uid="uid://ctk47bkdsq60" path="res://scripts/systems/support_system.gd" id="support_sys"]
 [ext_resource type="Resource" path="res://assets/resources/data/weather/types/clear.tres" id="weather_clear"]
 [ext_resource type="Resource" uid="uid://b78hbirsjeewl" path="res://assets/resources/data/weather/tables/default.tres" id="weather_default"]
 
@@ -109,8 +109,8 @@ metadata/_custom_type_script = "uid://uhqijh61fc5d"
 
 [node name="Clouds" type="Node" parent="World/Environment" unique_id=1757219053 node_paths=PackedStringArray("seasons")]
 script = ExtResource("8_kvuet")
-seasons = NodePath("../Seasons")
 cloud_cover = 0.258
+seasons = NodePath("../Seasons")
 metadata/_custom_type_script = "uid://cyhr5ih02h0bc"
 
 [node name="FireSystem" type="Node" parent="World" unique_id=363357584]

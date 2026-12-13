@@ -1,174 +1,174 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://h80gjdejqk4k"]
 
 [ext_resource type="Script" uid="uid://isrrtso4blhj" path="res://scripts/systems/inventory/explorer_view.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/file_tile.tscn" id="2_tile"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/task_link.tscn" id="3_link"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory/folder_view.tscn" id="4_view"]
 
-[node name="ExplorerView" type="VBoxContainer"]
+[node name="ExplorerView" type="VBoxContainer" unique_id=647417857]
 theme_override_constants/separation = 3
 script = ExtResource("1_script")
 tile_scene = ExtResource("2_tile")
 task_link_scene = ExtResource("3_link")
 
-[node name="MenuBar" type="HBoxContainer" parent="."]
+[node name="MenuBar" type="HBoxContainer" parent="." unique_id=84990235]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="FileMenu" type="MenuButton" parent="MenuBar"]
+[node name="FileMenu" type="MenuButton" parent="MenuBar" unique_id=952665359]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "File"
 
-[node name="EditMenu" type="MenuButton" parent="MenuBar"]
+[node name="EditMenu" type="MenuButton" parent="MenuBar" unique_id=160532790]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Edit"
 
-[node name="Toolbar" type="HBoxContainer" parent="."]
+[node name="Toolbar" type="HBoxContainer" parent="." unique_id=1930343833]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="Back" type="Button" parent="Toolbar"]
+[node name="Back" type="Button" parent="Toolbar" unique_id=145001277]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Back"
 
-[node name="Forward" type="Button" parent="Toolbar"]
+[node name="Forward" type="Button" parent="Toolbar" unique_id=93111826]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Forward"
 
-[node name="Up" type="Button" parent="Toolbar"]
+[node name="Up" type="Button" parent="Toolbar" unique_id=1112336403]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Up one level (drop items here to move them up)"
 focus_mode = 0
 text = "Up"
 
-[node name="Separator" type="VSeparator" parent="Toolbar"]
+[node name="Separator" type="VSeparator" parent="Toolbar" unique_id=598135220]
 layout_mode = 2
 
-[node name="AddressLabel" type="Label" parent="Toolbar"]
+[node name="AddressLabel" type="Label" parent="Toolbar" unique_id=1169593170]
 layout_mode = 2
 text = "Address"
 
-[node name="Address" type="LineEdit" parent="Toolbar"]
+[node name="Address" type="LineEdit" parent="Toolbar" unique_id=651482071]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Go" type="Button" parent="Toolbar"]
+[node name="Go" type="Button" parent="Toolbar" unique_id=98120577]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "Go"
 
-[node name="Main" type="HBoxContainer" parent="."]
+[node name="Main" type="HBoxContainer" parent="." unique_id=1005608435]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 4
 
-[node name="SidePanel" type="PanelContainer" parent="Main"]
+[node name="SidePanel" type="PanelContainer" parent="Main" unique_id=1956047272]
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
 theme_type_variation = &"SidePanel"
 
-[node name="SideScroll" type="ScrollContainer" parent="Main/SidePanel"]
+[node name="SideScroll" type="ScrollContainer" parent="Main/SidePanel" unique_id=742179505]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Side" type="VBoxContainer" parent="Main/SidePanel/SideScroll"]
+[node name="Side" type="VBoxContainer" parent="Main/SidePanel/SideScroll" unique_id=742070324]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="TasksGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side"]
+[node name="TasksGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side" unique_id=1868160417]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/TasksGroup"]
+[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/TasksGroup" unique_id=739319044]
 layout_mode = 2
 theme_type_variation = &"GroupHead"
 
-[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Head"]
+[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Head" unique_id=1310382263]
 layout_mode = 2
 theme_type_variation = &"BlueLabel"
 text = "File and Folder Tasks"
 
-[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/TasksGroup"]
+[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/TasksGroup" unique_id=1357815549]
 layout_mode = 2
 theme_type_variation = &"GroupBody"
 
-[node name="TaskLinks" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Panel"]
+[node name="TaskLinks" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Panel" unique_id=1292852925]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="NewFolderLink" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Panel/TaskLinks" instance=ExtResource("3_link")]
+[node name="NewFolderLink" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Panel/TaskLinks" unique_id=1410810345 instance=ExtResource("3_link")]
 unique_name_in_owner = true
 text = "Make a new folder"
 
-[node name="NewTextLink" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Panel/TaskLinks" instance=ExtResource("3_link")]
+[node name="NewTextLink" parent="Main/SidePanel/SideScroll/Side/TasksGroup/Panel/TaskLinks" unique_id=1807899786 instance=ExtResource("3_link")]
 unique_name_in_owner = true
 text = "Make a new text file"
 
-[node name="PlacesGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side"]
+[node name="PlacesGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side" unique_id=285642485]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/PlacesGroup"]
+[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/PlacesGroup" unique_id=35575525]
 layout_mode = 2
 theme_type_variation = &"GroupHead"
 
-[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Head"]
+[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Head" unique_id=1641535523]
 layout_mode = 2
 theme_type_variation = &"BlueLabel"
 text = "Other Places"
 
-[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/PlacesGroup"]
+[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/PlacesGroup" unique_id=1520966713]
 layout_mode = 2
 theme_type_variation = &"GroupBody"
 
-[node name="PlaceLinks" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Panel"]
+[node name="PlaceLinks" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Panel" unique_id=1094162969]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="DriveLink" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Panel/PlaceLinks" instance=ExtResource("3_link")]
+[node name="DriveLink" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Panel/PlaceLinks" unique_id=425642909 instance=ExtResource("3_link")]
 unique_name_in_owner = true
 text = "Drive (C:)"
 
-[node name="ParentLink" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Panel/PlaceLinks" instance=ExtResource("3_link")]
+[node name="ParentLink" parent="Main/SidePanel/SideScroll/Side/PlacesGroup/Panel/PlaceLinks" unique_id=1176394627 instance=ExtResource("3_link")]
 unique_name_in_owner = true
 text = "Parent folder"
 
-[node name="DetailsGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side"]
+[node name="DetailsGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side" unique_id=1010749324]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DetailsGroup"]
+[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DetailsGroup" unique_id=148337603]
 layout_mode = 2
 theme_type_variation = &"GroupHead"
 
-[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Head"]
+[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Head" unique_id=33192622]
 layout_mode = 2
 theme_type_variation = &"BlueLabel"
 text = "Details"
 
-[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DetailsGroup"]
+[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DetailsGroup" unique_id=1802781709]
 layout_mode = 2
 theme_type_variation = &"GroupBody"
 
-[node name="DetailsBox" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Panel"]
+[node name="DetailsBox" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Panel" unique_id=1598487383]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="DetailName" type="Label" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Panel/DetailsBox"]
+[node name="DetailName" type="Label" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Panel/DetailsBox" unique_id=160755478]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
@@ -176,79 +176,79 @@ size_flags_horizontal = 3
 theme_type_variation = &"BlueLabel"
 autowrap_mode = 1
 
-[node name="DetailInfo" type="Label" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Panel/DetailsBox"]
+[node name="DetailInfo" type="Label" parent="Main/SidePanel/SideScroll/Side/DetailsGroup/Panel/DetailsBox" unique_id=2065061135]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 1
 
-[node name="DriveGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side"]
+[node name="DriveGroup" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side" unique_id=806905067]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DriveGroup"]
+[node name="Head" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DriveGroup" unique_id=1407577927]
 layout_mode = 2
 theme_type_variation = &"GroupHead"
 
-[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Head"]
+[node name="Label" type="Label" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Head" unique_id=1380613916]
 layout_mode = 2
 theme_type_variation = &"BlueLabel"
 text = "Drive (C:)"
 
-[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DriveGroup"]
+[node name="Panel" type="PanelContainer" parent="Main/SidePanel/SideScroll/Side/DriveGroup" unique_id=903176788]
 layout_mode = 2
 theme_type_variation = &"GroupBody"
 
-[node name="DriveBox" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Panel"]
+[node name="DriveBox" type="VBoxContainer" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Panel" unique_id=1622193085]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="DriveBar" type="ProgressBar" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Panel/DriveBox"]
+[node name="DriveBar" type="ProgressBar" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Panel/DriveBox" unique_id=19443316]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 show_percentage = false
 
-[node name="DriveUsage" type="Label" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Panel/DriveBox"]
+[node name="DriveUsage" type="Label" parent="Main/SidePanel/SideScroll/Side/DriveGroup/Panel/DriveBox" unique_id=490453580]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(100, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 autowrap_mode = 1
 
-[node name="ViewPanel" type="PanelContainer" parent="Main"]
+[node name="ViewPanel" type="PanelContainer" parent="Main" unique_id=1836939712]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ViewPanel"
 
-[node name="ViewScroll" type="ScrollContainer" parent="Main/ViewPanel"]
+[node name="ViewScroll" type="ScrollContainer" parent="Main/ViewPanel" unique_id=115533090]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="View" parent="Main/ViewPanel/ViewScroll" instance=ExtResource("4_view")]
+[node name="View" parent="Main/ViewPanel/ViewScroll" unique_id=1113325535 instance=ExtResource("4_view")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="StatusBar" type="HBoxContainer" parent="."]
+[node name="StatusBar" type="HBoxContainer" parent="." unique_id=814389739]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="StatusCount" type="Label" parent="StatusBar"]
+[node name="StatusCount" type="Label" parent="StatusBar" unique_id=299819856]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"StatusLabel"
 clip_text = true
 
-[node name="StatusSel" type="Label" parent="StatusBar"]
+[node name="StatusSel" type="Label" parent="StatusBar" unique_id=376691316]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"StatusLabel"
 clip_text = true
 
-[node name="StatusFree" type="Label" parent="StatusBar"]
+[node name="StatusFree" type="Label" parent="StatusBar" unique_id=927568963]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -256,5 +256,5 @@ theme_type_variation = &"StatusLabel"
 horizontal_alignment = 2
 clip_text = true
 
-[node name="ContextMenu" type="PopupMenu" parent="."]
+[node name="ContextMenu" type="PopupMenu" parent="." unique_id=596265862]
 unique_name_in_owner = true

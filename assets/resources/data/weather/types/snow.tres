@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="WeatherType" format=3]
+[gd_resource type="Resource" script_class="WeatherType" format=3 uid="uid://7xhfnjwflrox"]
 
 [ext_resource type="Script" uid="uid://0cug2p26bdo1" path="res://scripts/systems/weather/weather_type.gd" id="1_type"]
-[ext_resource type="PackedScene" path="res://scenes/effects/weather/snow.tscn" id="2_snow"]
+[ext_resource type="PackedScene" uid="uid://b4qjsgibab1i2" path="res://scenes/effects/weather/snow.tscn" id="2_snow"]
 
 [resource]
 script = ExtResource("1_type")

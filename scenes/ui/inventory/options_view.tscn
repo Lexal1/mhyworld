@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c1mly78x6yphq"]
 
-[ext_resource type="Script" path="res://scripts/systems/inventory/options_view.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://qp50071ijcxr" path="res://scripts/systems/inventory/options_view.gd" id="1_script"]
 
-[node name="OptionsView" type="VBoxContainer"]
+[node name="OptionsView" type="VBoxContainer" unique_id=554387478]
 script = ExtResource("1_script")
 
-[node name="MusicRow" type="HBoxContainer" parent="."]
+[node name="MusicRow" type="HBoxContainer" parent="." unique_id=895159850]
 layout_mode = 2
 
-[node name="MusicLabel" type="Label" parent="MusicRow"]
+[node name="MusicLabel" type="Label" parent="MusicRow" unique_id=1167091498]
 layout_mode = 2
 text = "Music volume"
 
-[node name="Slider" type="HSlider" parent="MusicRow"]
+[node name="Slider" type="HSlider" parent="MusicRow" unique_id=1460803902]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
@@ -20,14 +20,14 @@ size_flags_vertical = 4
 max_value = 1.0
 step = 0.01
 
-[node name="GraphicsRow" type="HBoxContainer" parent="."]
+[node name="GraphicsRow" type="HBoxContainer" parent="." unique_id=1927408237]
 layout_mode = 2
 
-[node name="GraphicsLabel" type="Label" parent="GraphicsRow"]
+[node name="GraphicsLabel" type="Label" parent="GraphicsRow" unique_id=471809180]
 layout_mode = 2
 text = "Graphics"
 
-[node name="Presets" type="OptionButton" parent="GraphicsRow"]
+[node name="Presets" type="OptionButton" parent="GraphicsRow" unique_id=996401177]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0

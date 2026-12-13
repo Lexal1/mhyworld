@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="ToolDef" format=3]
+[gd_resource type="Resource" script_class="ToolDef" format=3 uid="uid://g76o6pg1f0tc"]
 
-[ext_resource type="Script" path="res://scripts/items/tool_def.gd" id="1_tool"]
-[ext_resource type="Texture2D" path="res://assets/resources/models/shovelwip.png" id="2_tex"]
-[ext_resource type="PackedScene" path="res://scenes/items/shovel_held.tscn" id="3_held"]
+[ext_resource type="Script" uid="uid://chmnaxkgawqlx" path="res://scripts/items/tool_def.gd" id="1_tool"]
+[ext_resource type="Texture2D" uid="uid://bghc7e6y5ucn2" path="res://assets/resources/models/shovelwip.png" id="2_tex"]
+[ext_resource type="PackedScene" uid="uid://by6c3dbtn7c7p" path="res://scenes/items/shovel_held.tscn" id="3_held"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_icon"]
 atlas = ExtResource("2_tex")

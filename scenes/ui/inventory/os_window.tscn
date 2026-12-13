@@ -1,25 +1,25 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c16ir2jud280d"]
 
-[ext_resource type="Script" path="res://scripts/systems/inventory/os_window.gd" id="1_win"]
+[ext_resource type="Script" uid="uid://bqiasu8v6wa2s" path="res://scripts/systems/inventory/os_window.gd" id="1_win"]
 
-[node name="OSWindow" type="PanelContainer"]
+[node name="OSWindow" type="PanelContainer" unique_id=709582331]
 theme_type_variation = &"Frame"
 script = ExtResource("1_win")
 
-[node name="Box" type="VBoxContainer" parent="."]
+[node name="Box" type="VBoxContainer" parent="." unique_id=116303236]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="TitleBar" type="PanelContainer" parent="Box"]
+[node name="TitleBar" type="PanelContainer" parent="Box" unique_id=1217842523]
 layout_mode = 2
 theme_type_variation = &"TitleBar"
 
-[node name="Row" type="HBoxContainer" parent="Box/TitleBar"]
+[node name="Row" type="HBoxContainer" parent="Box/TitleBar" unique_id=1260521297]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Icon" type="TextureRect" parent="Box/TitleBar/Row"]
+[node name="Icon" type="TextureRect" parent="Box/TitleBar/Row" unique_id=1547452342]
 unique_name_in_owner = true
 texture_filter = 1
 custom_minimum_size = Vector2(16, 16)
@@ -28,47 +28,46 @@ size_flags_vertical = 4
 mouse_filter = 2
 expand_mode = 1
 
-[node name="Title" type="Label" parent="Box/TitleBar/Row"]
+[node name="Title" type="Label" parent="Box/TitleBar/Row" unique_id=1792614592]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-mouse_filter = 2
 theme_type_variation = &"WhiteLabel"
 clip_text = true
 
-[node name="Minimize" type="Button" parent="Box/TitleBar/Row"]
+[node name="Minimize" type="Button" parent="Box/TitleBar/Row" unique_id=1758786267]
 custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 focus_mode = 0
 text = "_"
 
-[node name="Close" type="Button" parent="Box/TitleBar/Row"]
+[node name="Close" type="Button" parent="Box/TitleBar/Row" unique_id=197614698]
 custom_minimum_size = Vector2(20, 20)
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"CloseButton"
 text = "X"
 
-[node name="Content" type="PanelContainer" parent="Box"]
+[node name="Content" type="PanelContainer" parent="Box" unique_id=391010565]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"BodyPanel"
 
-[node name="GripRow" type="PanelContainer" parent="Box"]
+[node name="GripRow" type="PanelContainer" parent="Box" unique_id=2021463255]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BodyPanel"
 
-[node name="Row" type="HBoxContainer" parent="Box/GripRow"]
+[node name="Row" type="HBoxContainer" parent="Box/GripRow" unique_id=938434067]
 layout_mode = 2
 
-[node name="Spacer" type="Control" parent="Box/GripRow/Row"]
+[node name="Spacer" type="Control" parent="Box/GripRow/Row" unique_id=1851733950]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Grip" type="Control" parent="Box/GripRow/Row"]
+[node name="Grip" type="Control" parent="Box/GripRow/Row" unique_id=681836478]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(12, 12)
 layout_mode = 2

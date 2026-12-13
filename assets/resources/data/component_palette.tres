@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="ComponentPalette" format=3]
+[gd_resource type="Resource" script_class="ComponentPalette" format=3 uid="uid://drwbu8t8vt3mr"]
 
-[ext_resource type="Script" path="res://scripts/data/component_palette.gd" id="1_pal"]
+[ext_resource type="Script" uid="uid://colmgmjecsmij" path="res://scripts/data/component_palette.gd" id="1_pal"]
 
 [resource]
 script = ExtResource("1_pal")

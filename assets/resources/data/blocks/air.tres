@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="Block" format=3 uid="uid://83fmnuj8gfb2"]
 
-[ext_resource type="Script" uid="uid://bvocj4r036lxu" path="res://scripts/blocks/block.gd" id="1_2a53t"]
+[ext_resource type="Script" uid="uid://dpu3cqoygdjs1" path="res://scripts/blocks/block.gd" id="1_2a53t"]
+[ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_8jj3b"]
 
 [resource]
 script = ExtResource("1_2a53t")

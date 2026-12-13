@@ -1,7 +1,5 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cdg6sepnwkd8"]
 
-[node name="TaskLink" type="LinkButton"]
-layout_mode = 2
+[node name="TaskLink" type="LinkButton" unique_id=757351591]
 focus_mode = 0
-mouse_default_cursor_shape = 2
 underline = 1

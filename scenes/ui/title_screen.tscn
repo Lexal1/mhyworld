@@ -29,6 +29,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gvftj"]
 resource_name = "material_0"
@@ -81,6 +88,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_b3tyi"]
 _surfaces = [{
@@ -123,6 +137,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_34wct"]
 _surfaces = [{
@@ -165,6 +186,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_57qw4"]
 _surfaces = [{
@@ -207,6 +235,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_j7el6"]
 _surfaces = [{
@@ -249,6 +284,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_4ifn8"]
 _surfaces = [{
@@ -291,6 +333,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_hd28r"]
 _surfaces = [{
@@ -333,6 +382,13 @@ shader_parameter/snap_enabled = true
 shader_parameter/snap_resolution = 100.0
 shader_parameter/affine_weight = 0.50000002375
 shader_parameter/emission_energy = 1.0
+shader_parameter/albedo_color = Color(1, 1, 1, 1)
+shader_parameter/seasonal = false
+shader_parameter/atlas_tiles = Vector2(16, 16)
+shader_parameter/grass_tint_a = Color(1, 0.93, 0.62, 1)
+shader_parameter/grass_tint_b = Color(0.72, 0.95, 0.78, 1)
+shader_parameter/grass_tint_strength = 1.0
+shader_parameter/grass_tint_steps = 5
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_bug71"]
 _surfaces = [{
@@ -384,49 +440,41 @@ script = ExtResource("1_ak2if")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_mgrm8")
 mesh = SubResource("ArrayMesh_ec2i4")
-skeleton = NodePath("")
 
 [node name="H" type="MeshInstance3D" parent="Title" unique_id=1125406017]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_dc4i4")
 mesh = SubResource("ArrayMesh_icy3i")
-skeleton = NodePath("")
 
 [node name="Y" type="MeshInstance3D" parent="Title" unique_id=927307135]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0625, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_e54dn")
 mesh = SubResource("ArrayMesh_3mb51")
-skeleton = NodePath("")
 
 [node name="W" type="MeshInstance3D" parent="Title" unique_id=1518855375]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_3yumr")
 mesh = SubResource("ArrayMesh_8fcii")
-skeleton = NodePath("")
 
 [node name="O" type="MeshInstance3D" parent="Title" unique_id=1077803496]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_cs5ya")
 mesh = SubResource("ArrayMesh_ijyjg")
-skeleton = NodePath("")
 
 [node name="R" type="MeshInstance3D" parent="Title" unique_id=141760809]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_mykxm")
 mesh = SubResource("ArrayMesh_rvtl8")
-skeleton = NodePath("")
 
 [node name="L" type="MeshInstance3D" parent="Title" unique_id=862142542]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_tklts")
 mesh = SubResource("ArrayMesh_1e3uj")
-skeleton = NodePath("")
 
 [node name="D" type="MeshInstance3D" parent="Title" unique_id=1425179283]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.0625)
 material_override = SubResource("ShaderMaterial_u26n3")
 mesh = SubResource("ArrayMesh_8a2xu")
-skeleton = NodePath("")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=406492152]
 anchors_preset = 15

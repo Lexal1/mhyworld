@@ -1,11 +1,11 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://014bstbih22s"]
 
-[ext_resource type="Script" path="res://scripts/systems/inventory/folder_view.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://o4lsry73h7q3" path="res://scripts/systems/inventory/folder_view.gd" id="1_script"]
 
-[node name="FolderView" type="HFlowContainer"]
-mouse_filter = 0
+[node name="FolderView" type="HFlowContainer" unique_id=1298891280]
 size_flags_horizontal = 3
 size_flags_vertical = 3
+mouse_filter = 0
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 script = ExtResource("1_script")

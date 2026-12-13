@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b1k1l2eivag7w"]
 
-[node name="TaskButton" type="Button"]
+[node name="TaskButton" type="Button" unique_id=300283843]
 custom_minimum_size = Vector2(120, 0)
 focus_mode = 0
 toggle_mode = true

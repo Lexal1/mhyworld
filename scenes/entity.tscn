@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://foqhkm45vf8y" path="res://scripts/components/entities/entity.gd" id="1_entity"]
 
-[node name="Entity" type="CharacterBody3D"]
+[node name="Entity" type="CharacterBody3D" unique_id=279655428]
 collision_layer = 2
-collision_mask = 1
 script = ExtResource("1_entity")

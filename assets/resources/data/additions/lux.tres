@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="AdditionThreshold" format=3 uid="uid://dlfydjlmatymp"]
 
+[ext_resource type="Script" uid="uid://clt8s4gxieax2" path="res://scripts/blocks/addition_action.gd" id="1_1b3fq"]
 [ext_resource type="Script" uid="uid://2cxha1ynd3gf" path="res://scripts/blocks/addition_threshold.gd" id="1_7kccd"]
 [ext_resource type="PackedScene" uid="uid://tgyo75hvv6he" path="res://assets/resources/data/additions/scenes/light_component.tscn" id="1_ivix2"]
 

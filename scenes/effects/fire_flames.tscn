@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cvvekwr1m2wej"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flame"]
 shading_mode = 0
@@ -17,12 +17,12 @@ point_count = 2
 offsets = PackedFloat32Array(0, 0.4, 0.8, 1)
 colors = PackedColorArray(1, 0.95, 0.4, 1, 1, 0.55, 0.1, 1, 0.8, 0.15, 0.05, 1, 0.15, 0.05, 0.05, 1)
 
-[node name="FireFlames" type="CPUParticles3D"]
+[node name="FireFlames" type="CPUParticles3D" unique_id=70662889]
 cast_shadow = 0
 amount = 30
 lifetime = 0.7
-fixed_fps = 12
 lifetime_randomness = 0.4
+fixed_fps = 12
 mesh = SubResource("QuadMesh_flame")
 emission_shape = 3
 emission_box_extents = Vector3(0.55, 0.55, 0.55)
